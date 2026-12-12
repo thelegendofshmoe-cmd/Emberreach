@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612121530">
+<meta name="emberreach-build" content="202612121600">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer or Ranger, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -573,14 +573,14 @@ function mobSprKey(spr, v) { return v ? spr + '_' + v : spr; }
 const SPRITES = {};
 function initSprites() {
   for (const cls of ['warden', 'pyro', 'ranger']) SPRITES[cls] = SPRITES[heroSprite(cls, LOOK_DEFAULT[cls])];
-  for (const k in MOB_PAL) MOB_PAL[k].forEach((pal, v) => { SPRITES[mobSprKey(k, v)] = makeFigSprite({ type: 'beast', fam: k, pal, seed: 5 + v }, .9); });
-  for (const k in RARE_PAL) { const [shape, pal] = RARE_PAL[k]; SPRITES[k] = makeFigSprite({ type: 'beast', fam: shape, pal, seed: 21 }, .9); }
-  SPRITES.shade = makeFigSprite({ type: 'beast', fam: 'ghost', pal: { w: '#b9d3e6', k: '#28384a', R: '#7fe0ff' } }, 1.3);
+  for (const k in MOB_PAL) MOB_PAL[k].forEach((pal, v) => { SPRITES[mobSprKey(k, v)] = makeFigSprite({ type: 'beast', fam: k, pal, seed: 5 + v, sk: mobSprKey(k, v) }, .9); });
+  for (const k in RARE_PAL) { const [shape, pal] = RARE_PAL[k]; SPRITES[k] = makeFigSprite({ type: 'beast', fam: shape, pal, seed: 21, sk: k }, .9); }
+  SPRITES.shade = makeFigSprite({ type: 'beast', fam: 'ghost', pal: { w: '#b9d3e6', k: '#28384a', R: '#7fe0ff' }, sk: 'shade' }, 1.3);
   for (const k in NPC_FIGS) { const d = NPC_FIGS[k]; SPRITES[k] = makeFigSprite({ type: 'hum', seed: k.length * 13, skin: '#e8b98a', eye: '#2a1a14', ...d, metal: d.metal || '#9aa3ae', pants: d.pants || shade(d.col || '#6a4a2c', -45) }, 1.4); }
   SPRITES.sentry = SPRITES.skulker;
-  SPRITES.wisp = makeFigSprite({ type: 'beast', fam: 'wisp', pal: { w: '#ffb860', k: '#6a2410', R: '#fff2b0', E: '#ff6a20' }, seed: 9 }, 1);
-  SPRITES.rimewisp = makeFigSprite({ type: 'beast', fam: 'wisp', pal: { w: '#bfe6ff', k: '#1a3a5a', R: '#ffffff', E: '#5ab0ff' }, seed: 13 }, 1);
-  SPRITES.brood = makeFigSprite({ type: 'beast', fam: 'spider', pal: { k: '#1a0f16', B: '#3e1a36', b: '#7a2e5e', R: '#ffb040' }, seed: 31 }, .9);
+  SPRITES.wisp = makeFigSprite({ type: 'beast', fam: 'wisp', pal: { w: '#ffb860', k: '#6a2410', R: '#fff2b0', E: '#ff6a20' }, seed: 9, sk: 'wisp' }, 1);
+  SPRITES.rimewisp = makeFigSprite({ type: 'beast', fam: 'wisp', pal: { w: '#bfe6ff', k: '#1a3a5a', R: '#ffffff', E: '#5ab0ff' }, seed: 13, sk: 'rimewisp' }, 1);
+  SPRITES.brood = makeFigSprite({ type: 'beast', fam: 'spider', pal: { k: '#1a0f16', B: '#3e1a36', b: '#7a2e5e', R: '#ffb040' }, seed: 31, sk: 'brood' }, .9);
 }
 
 // ---------- tiles ----------
@@ -1453,6 +1453,54 @@ function drawWep(c, w, h, behind, F, o) {
 // ---------- beasts ----------
 // where pet gear sits: nx,ny is the neck (collars, bandanas, capes), hx,hy the top of the head (flowers)
 const BEAST_ANCH = { wolf: { nx: 9.2, ny: -18.6, hx: 12.6, hy: -26.2 }, boar: { nx: 7.4, ny: -13.6, hx: 9.4, hy: -20.2 }, lynx: { nx: 9.4, ny: -18, hx: 12.2, hy: -26 }, spider: { nx: 4.6, ny: -11, hx: 3.6, hy: -14.4 }, lurker: { nx: 7.6, ny: -8.8, hx: 11.2, hy: -13.6 } };
+// ---------- editable animal sheets ----------
+// Drop a PNG sheet into sprites/animals/ and list it in sprites/animals/sheets.json, and that animal is drawn
+// from the picture instead of the code below (see sprites/animals/GUIDE.md). Without a sheet nothing changes.
+// A sheet is a grid of 8 columns: row 0 idle, row 1 walk, row 2 attack. Each frame shows the animal facing right
+// with its feet on (0,0) and covers figure units x -30..30, y -44..6 (the same box the lighting pass uses).
+const SHEET = { cols: 8, rows: 3, ux0: -30, uy0: -44, uw: 60, uh: 50, dir: 'sprites/animals/' };
+const SHEETS = {};
+// the time inside one loop that each row's frames are spread over, from the figure's own clock
+function sheetPhase(F, o, row) { const sd = F.seed || 0, t = o.t || 0; return row === 1 ? (t * 12 + sd) / TAU : (t * 2.2 + sd) / TAU; }
+function loadSheets() {
+  if (IS_NODE || typeof fetch !== 'function') return;
+  const b = (document.querySelector('meta[name="emberreach-build"]') || {}).content || '0';
+  fetch(SHEET.dir + 'sheets.json?b=' + b).then(r => r.ok ? r.json() : null).then(m => {
+    const list = m && m.sheets; if (!list || typeof list !== 'object') return;
+    for (const key in list) {
+      const v = list[key], spec = typeof v === 'string' ? { file: v } : v;
+      if (!spec || typeof spec.file !== 'string' || !/^[\w.-]+\.png$/i.test(spec.file)) continue;
+      const img = new Image();
+      img.onload = () => { const sh = sheetMeasure(img, spec); if (!sh) return; SHEETS[key] = sh; for (const k in SPRITES) { const sp = SPRITES[k]; if (sp && sp.fig && sp.fig.sk === key) sp._c = null; } };
+      img.src = SHEET.dir + spec.file + '?b=' + b;
+    }
+  }).catch(() => { });
+}
+// frame size from the picture's own size, and how many frames each row really has (frames are read left to right until an empty one)
+function sheetMeasure(img, spec) {
+  const fw = Math.floor(img.width / SHEET.cols), fh = Math.floor(img.height / SHEET.rows); if (fw < 8 || fh < 8) return null;
+  const n = [SHEET.cols, SHEET.cols, SHEET.cols];
+  try {
+    const cv = mkCanvas(img.width, img.height), x = cv.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, img.width, img.height).data;
+    const full = (col, row) => { for (let y = row * fh; y < (row + 1) * fh; y += 2) for (let xx = col * fw; xx < (col + 1) * fw; xx += 2) if (d[(y * img.width + xx) * 4 + 3] > 8) return true; return false; };
+    for (let r = 0; r < SHEET.rows; r++) { let k = 0; while (k < SHEET.cols && full(k, r)) k++; n[r] = k; }
+  } catch (e) { }
+  if (!n[0]) return null;
+  const px = (v, ax) => ax === 'x' ? SHEET.ux0 + v * SHEET.uw / fw : SHEET.uy0 + v * SHEET.uh / fh;
+  const P = (a) => Array.isArray(a) && a.length === 2 && isFinite(a[0]) && isFinite(a[1]) ? [px(+a[0], 'x'), px(+a[1], 'y')] : null;
+  const ne = P(spec.neck), he = P(spec.head);
+  return { img, fw, fh, n, anch: ne || he ? { nx: ne ? ne[0] : null, ny: ne ? ne[1] : null, hx: he ? he[0] : null, hy: he ? he[1] : null } : null };
+}
+// pet gear anchors: the sheet's own, where it gives them, else the code art's
+function beastAnch(F) { const A = BEAST_ANCH[F.fam], S = F.sk && SHEETS[F.sk], O = S && S.anch; if (!O || !A) return A; return { nx: O.nx ?? A.nx, ny: O.ny ?? A.ny, hx: O.hx ?? A.hx, hy: O.hy ?? A.hy }; }
+// draw one frame of an animal's sheet; returns the body bob of that frame so gear rides along
+function drawSheetFrame(c, S, F, o) {
+  let row = 0; if ((o.atk || 0) > 0 && S.n[2]) row = 2; else if (o.mv && S.n[1]) row = 1;
+  const n = S.n[row], ph = sheetPhase(F, o, row), i = row === 2 ? Math.min(n - 1, Math.floor((1 - o.atk) * n)) : Math.floor(((ph % 1) + 1) % 1 * n) % n;
+  c.drawImage(S.img, i * S.fw, row * S.fh, S.fw, S.fh, SHEET.ux0, SHEET.uy0, SHEET.uw, SHEET.uh);
+  const q = row === 1 ? i / n * TAU : (row === 2 ? 0 : i / n * TAU);
+  return row === 1 ? Math.abs(Math.cos(q)) : Math.sin(q) * .3;
+}
 // two-bone reach: the middle joint between a and b, bending toward side (+1 or -1)
 function ik2(ax, ay, bx, by, l1, l2, side) {
   const dx = bx - ax, dy = by - ay, d = Math.min(Math.hypot(dx, dy), l1 + l2 - 1e-3), a = Math.atan2(dy, dx);
@@ -1460,6 +1508,8 @@ function ik2(ax, ay, bx, by, l1, l2, side) {
   return [ax + Math.cos(a + b) * l1, ay + Math.sin(a + b) * l1];
 }
 function figBeast(c, F, o) {
+  const S = F.sk && SHEETS[F.sk];
+  if (S) { const bob = drawSheetFrame(c, S, F, o); beastGear(c, F, o, bob); return; }
   const D = o.detail ? 1 : 0, lw = o.lw || 1, t = o.t || 0, mv = o.mv, sp = F.fam, p = F.pal;
   const cyc = t * 12 + (F.seed || 0), bob = mv ? Math.abs(Math.cos(cyc)) * 1 : Math.sin(t * 2.2 + (F.seed || 0)) * .3, breath = mv ? 0 : Math.sin(t * 2.2 + (F.seed || 0)) * .25;
   const ink = (w = 1.2) => { c.lineWidth = w * lw; c.strokeStyle = FINK; c.stroke(); };
@@ -1680,8 +1730,13 @@ function figBeast(c, F, o) {
     c.beginPath(); c.ellipse(0, base + 1.6, 3.4, 2.6, 0, 0, TAU); c.fillStyle = rgbaHex(p.E || '#ff6a20', .9); c.fill();
     for (const sx of [-1, 1]) { const ex = sx * 2.2, ey = base - 3; glowDot(ex, ey, '#fff', 2.4); c.beginPath(); c.ellipse(ex, ey, .95, 1.4, sx * .15, 0, TAU); c.fillStyle = '#fffbe8'; c.fill(); c.lineWidth = .45 * lw; c.strokeStyle = FINK; c.stroke(); c.beginPath(); c.ellipse(ex + sx * .2, ey + .2, .4, .7, 0, 0, TAU); c.fillStyle = FINK; c.fill(); }
   }
-  // pet gear
-  const A = BEAST_ANCH[sp];
+  beastGear(c, F, o, bob);
+}
+// pet gear: collars, bandanas, bells, flowers, capes, at the animal's neck and head anchors
+function beastGear(c, F, o, bob) {
+  const A = beastAnch(F), D = o.detail ? 1 : 0, lw = o.lw || 1;
+  const vol = (col, x0, y0, x1, y1, w, a) => volFill(c, col, x0, y0, x1, y1, D, lw, w === undefined ? 1.2 : w, a);
+  const line = (w, col, a) => { c.lineWidth = w * lw; c.strokeStyle = a === undefined ? col : rgbaHex(col, a); c.stroke(); };
   if (A && F.acc) {
     const col = F.accCol || '#b8312f', nx = A.nx, ny = A.ny - bob;
     if (F.acc === 1 || F.acc === 3) { c.beginPath(); c.moveTo(nx - 2.2, ny - 2.6); c.quadraticCurveTo(nx + .4, ny - .6, nx + 1.6, ny + 2.8); c.lineWidth = 2.8 * lw; c.strokeStyle = FINK; c.stroke(); c.lineWidth = 1.7 * lw; c.strokeStyle = col; c.stroke(); if (D) { c.lineWidth = .4 * lw; c.strokeStyle = 'rgba(255,255,255,.45)'; c.stroke(); } if (F.acc === 3) { c.beginPath(); c.arc(nx + 1.2, ny + 3.6, 1.4, 0, TAU); vol('#e8c040', nx, ny + 2, nx + 2, ny + 5, .8); if (D) { c.beginPath(); c.moveTo(nx + .4, ny + 4); c.lineTo(nx + 2, ny + 4); line(.4, FINK); } } else { c.beginPath(); c.arc(nx + 1.4, ny + 3.2, .8, 0, TAU); vol('#d8dde6', nx + 1, ny + 2.4, nx + 2, ny + 4, .6); } }
@@ -1759,7 +1814,7 @@ function makeFigSprite(F, hz) {
 function figCanvas(F, W, H, opt = {}) {
   const cv = mkCanvas(W, H), x = cv.getContext('2d');
   const beast = F.type === 'beast', hz = beast ? .9 : 1.4, sc = opt.head ? (beast ? H / 24 : H / 20) : H / (hz * 34 + 6);
-  x.save(); const HA = beast && opt.head && BEAST_ANCH[F.fam];
+  x.save(); const HA = beast && opt.head && beastAnch(F);
   x.translate(HA ? W / 2 - (HA.hx + 1.5) * sc : W / 2, HA ? H * .5 - (HA.hy + 7.5) * sc : opt.head ? (beast ? H * 1.15 : H * 2.25) : H - 3); x.scale(sc / (F.sc || 1), sc / (F.sc || 1));
   if (opt.head && beast && !HA) x.translate(-9, 6);
   drawFig(x, F, { t: 0, lw: opt.lw || 1 }); x.restore();
@@ -5866,7 +5921,7 @@ function boot() {
   R.c = $('#cv'); R.x = R.c.getContext('2d', { alpha: false }); R.light = document.createElement('canvas'); R.lx = R.light.getContext('2d');
   SFX = SFXx; try { G.sound = localStorage.getItem('emberreach-sound') !== '0'; } catch (e) { }
   resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200));
-  initSprites(); initWorld(); G.map = G.maps.world;
+  initSprites(); loadSheets(); initWorld(); G.map = G.maps.world;
   try { const v = (localStorage.getItem('emberreach-view') || '').split(','); if (v.length === 2) { ISO.rot = +v[0] || 0; ISO.zoom = isNaN(+v[1]) ? 1 : +v[1]; } } catch (e) { }
   G.input.toWorld = (sx, sy) => ISO.dirToWorld(sx, sy);
   const bt = (id, f) => { const b = $(id); if (b) b.addEventListener('click', e => { e.stopPropagation(); SFXx.unlock(); f(); }); };
