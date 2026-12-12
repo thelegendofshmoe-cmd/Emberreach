@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612142200">
+<meta name="emberreach-build" content="202612142300">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -7213,7 +7213,7 @@ function render() {
 function turnView(d) {
   if (!R.c) return;
   let snap = null; try { snap = mkCanvas(R.W, R.H); snap.getContext('2d').drawImage(R.c, 0, 0); } catch (e) { snap = null; }
-  ISO.rotate(d, snap);
+  ISO.rotate(d, snap); mmNow();
   try { localStorage.setItem('emberreach-view', ISO.rot + ',' + ISO.zoom); } catch (e) { }
   SFX.click && SFX.click();
 }
@@ -7354,27 +7354,34 @@ function questGoal(p) {
   for (const q of QUESTS) if (canAccept(p, q)) { const n = NPCS.find(n => n.id === q.giver); return { x: n.x, y: n.y, map: n.map, label: n.name.split(' ').slice(-1)[0] }; }
   return null;
 }
-// minimap
+// minimap: turned with the camera, so up on the minimap is always up on the screen
 let mmT = 0;
 function drawMinimap(dt) {
   mmT -= dt; if (mmT > 0) return; mmT = .12;
-  const c = $('#mm'), x = c.getContext('2d'), m = G.map, p = G.player, W = c.width, sc = W / 44; if (!p) return;
-  x.imageSmoothingEnabled = false; x.fillStyle = '#000'; x.fillRect(0, 0, W, W);
-  { const x0 = Math.max(0, p.x - 22), y0 = Math.max(0, p.y - 22), x1 = Math.min(m.w, p.x + 22), y1 = Math.min(m.h, p.y + 22); if (x1 > x0 && y1 > y0) x.drawImage(m.mini, x0, y0, x1 - x0, y1 - y0, (x0 - p.x + 22) * sc, (y0 - p.y + 22) * sc, (x1 - x0) * sc, (y1 - y0) * sc); }
-  const pt = (wx, wy) => [(wx - p.x + 22) * sc, (wy - p.y + 22) * sc];
-  for (const q of QUESTS) if (qState(p, q.id) === 'active' && q.area && (q.area.map || 'world') === m.id) { const [a, b] = pt(q.area.x, q.area.y); x.fillStyle = 'rgba(255,211,106,.25)'; x.strokeStyle = 'rgba(255,211,106,.8)'; x.lineWidth = R.dpr; x.beginPath(); x.arc(a, b, q.area.r * sc, 0, TAU); x.fill(); x.stroke(); }
+  const c = $('#mm'), x = c.getContext('2d'), m = G.map, p = G.player, W = c.width, H = W / 2, sc = W / 44, d = R.dpr; if (!p) return;
+  // the angle that turns the world direction pointing up the screen to the top of the minimap
+  const U = ISO.dirToWorld(0, -1), th = -Math.PI / 2 - Math.atan2(U[1], U[0]), cs = Math.cos(th), sn = Math.sin(th);
+  const pt = (wx, wy) => { const dx = (wx - p.x) * sc, dy = (wy - p.y) * sc; return [H + dx * cs - dy * sn, H + dx * sn + dy * cs]; };
+  // keep a far marker on the minimap's round edge
+  const edge = (a, b, r) => { const dx = a - H, dy = b - H, L = Math.hypot(dx, dy), M = H - r; return L > M ? [H + dx / L * M, H + dy / L * M] : [a, b]; };
+  const near = (wx, wy, r) => Math.hypot(wx - p.x, wy - p.y) <= r;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = false; x.fillStyle = '#000'; x.fillRect(0, 0, W, W);
+  { const x0 = Math.max(0, Math.floor(p.x - 23)), y0 = Math.max(0, Math.floor(p.y - 23)), x1 = Math.min(m.w, Math.ceil(p.x + 23)), y1 = Math.min(m.h, Math.ceil(p.y + 23)); if (x1 > x0 && y1 > y0) { x.save(); x.translate(H, H); x.rotate(th); x.drawImage(m.mini, x0, y0, x1 - x0, y1 - y0, (x0 - p.x) * sc, (y0 - p.y) * sc, (x1 - x0) * sc, (y1 - y0) * sc); x.restore(); } }
+  for (const q of QUESTS) if (qState(p, q.id) === 'active' && q.area && (q.area.map || 'world') === m.id) { const [a, b] = pt(q.area.x, q.area.y); x.fillStyle = 'rgba(255,211,106,.25)'; x.strokeStyle = 'rgba(255,211,106,.8)'; x.lineWidth = d; x.beginPath(); x.arc(a, b, q.area.r * sc, 0, TAU); x.fill(); x.stroke(); }
   for (const e of m.ents) {
-    if (Math.abs(e.x - p.x) > 23 || Math.abs(e.y - p.y) > 23 || e.dead) continue; const [a, b] = pt(e.x, e.y);
-    if (e.kind === 'mob') { x.fillStyle = e.state === 'combat' ? '#ff3a2a' : e.def.elite ? '#ffa040' : '#d06050'; x.fillRect(a - R.dpr, b - R.dpr, 2.5 * R.dpr, 2.5 * R.dpr); }
-    else if (e.kind === 'npc') { const mk = npcQuestMark(p, e.def.id); x.fillStyle = mk === '!' || mk === '?' ? '#ffe040' : '#c8b880'; x.beginPath(); x.arc(a, b, (mk ? 3.5 : 2.5) * R.dpr, 0, TAU); x.fill(); }
+    if (e.dead || !near(e.x, e.y, 23)) continue; const [a, b] = pt(e.x, e.y);
+    if (e.kind === 'mob') { x.fillStyle = e.state === 'combat' ? '#ff3a2a' : e.def.elite ? '#ffa040' : '#d06050'; x.fillRect(a - d, b - d, 2.5 * d, 2.5 * d); }
+    else if (e.kind === 'npc') { const mk = npcQuestMark(p, e.def.id); x.fillStyle = mk === '!' || mk === '?' ? '#ffe040' : '#c8b880'; x.beginPath(); x.arc(a, b, (mk ? 3.5 : 2.5) * d, 0, TAU); x.fill(); }
   }
-  for (const e of Social.drawList(m.id)) { if (e.kind === 'fpet') continue; const [a0, b0] = pt(e.x, e.y), a = clamp(a0, 4 * R.dpr, W - 4 * R.dpr), b = clamp(b0, 4 * R.dpr, W - 4 * R.dpr); x.fillStyle = e.kind === 'camp' ? '#ffa040' : Social.inGroupWith(e) ? '#4ab8ff' : '#9fe0ff'; x.strokeStyle = '#000'; x.lineWidth = R.dpr; x.beginPath(); x.arc(a, b, 3.2 * R.dpr, 0, TAU); x.fill(); x.stroke(); }
-  for (const fl of Social.flares) if (fl.m === m.id) { const [a0, b0] = pt(fl.x, fl.y), a = clamp(a0, 5 * R.dpr, W - 5 * R.dpr), b = clamp(b0, 5 * R.dpr, W - 5 * R.dpr), r = (4 + (G.t * 6 % 6)) * R.dpr; x.strokeStyle = '#ffb060'; x.lineWidth = 1.5 * R.dpr; x.beginPath(); x.arc(a, b, r, 0, TAU); x.stroke(); }
-  for (const s of m.shrines) if (!s.hide) { const [a, b] = pt(s.x, s.y); x.fillStyle = '#5aff7a'; x.fillRect(a - 1.5 * R.dpr, b - 1.5 * R.dpr, 3 * R.dpr, 3 * R.dpr); }
-  for (const po of m.portals) { const [a, b] = pt(po.x, po.y); x.fillStyle = '#c08aff'; x.beginPath(); x.arc(a, b, 3 * R.dpr, 0, TAU); x.fill(); }
-  const [a, b] = pt(p.x, p.y); x.save(); x.translate(a, b); x.rotate(Math.atan2(p._my || 0, p._mx === undefined ? 1 : p._mx)); x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = R.dpr; x.beginPath(); x.moveTo(5 * R.dpr, 0); x.lineTo(-4 * R.dpr, -4 * R.dpr); x.lineTo(-2 * R.dpr, 0); x.lineTo(-4 * R.dpr, 4 * R.dpr); x.closePath(); x.fill(); x.stroke(); x.restore();
-  pxText(x, 'N', W / 2, 13 * R.dpr, '#ffe9a8', 11 * R.dpr, 3 * R.dpr);
+  for (const e of Social.drawList(m.id)) { if (e.kind === 'fpet') continue; const [a0, b0] = pt(e.x, e.y), [a, b] = edge(a0, b0, 4 * d); x.fillStyle = e.kind === 'camp' ? '#ffa040' : Social.inGroupWith(e) ? '#4ab8ff' : '#9fe0ff'; x.strokeStyle = '#000'; x.lineWidth = d; x.beginPath(); x.arc(a, b, 3.2 * d, 0, TAU); x.fill(); x.stroke(); }
+  for (const fl of Social.flares) if (fl.m === m.id) { const [a0, b0] = pt(fl.x, fl.y), [a, b] = edge(a0, b0, 5 * d), r = (4 + (G.t * 6 % 6)) * d; x.strokeStyle = '#ffb060'; x.lineWidth = 1.5 * d; x.beginPath(); x.arc(a, b, r, 0, TAU); x.stroke(); }
+  for (const s of m.shrines) if (!s.hide && near(s.x, s.y, 24)) { const [a, b] = pt(s.x, s.y); x.fillStyle = '#5aff7a'; x.fillRect(a - 1.5 * d, b - 1.5 * d, 3 * d, 3 * d); }
+  for (const po of m.portals) if (near(po.x, po.y, 24)) { const [a, b] = pt(po.x, po.y); x.fillStyle = '#c08aff'; x.beginPath(); x.arc(a, b, 3 * d, 0, TAU); x.fill(); }
+  const [a, b] = pt(p.x, p.y); x.save(); x.translate(a, b); x.rotate(Math.atan2(p._my || 0, p._mx === undefined ? 1 : p._mx) + th); x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = d; x.beginPath(); x.moveTo(5 * d, 0); x.lineTo(-4 * d, -4 * d); x.lineTo(-2 * d, 0); x.lineTo(-4 * d, 4 * d); x.closePath(); x.fill(); x.stroke(); x.restore();
+  // N sits on the rim on the side where north is, and stays upright
+  const nr = H - 9 * d; pxText(x, 'N', H + sn * nr, H - cs * nr + 4 * d, '#ffe9a8', 11 * d, 3 * d);
 }
+function mmNow() { mmT = 0; }
 
 // ---------- input ----------
 function screenToWorld(cx, cy) { const d = R.dpr; return ISO.fromScreen(cx * d, cy * d); }
