@@ -86,6 +86,20 @@ How the older quests fit: *Smoke over the Ridge*, *Sootcap Raiders* and *Chief o
 - Grukka's warband is still out in the badlands past the ridge, and they will hear that an orc helped a Warden.
 - Borrik's clan blames him for the fall of the hall. Other Coalbeards are somewhere.
 
+## Buildings you can enter (built)
+
+Brightwater's doors now open. Rooms are drawn as cutaway boxes: the two back walls and the floor show, the front walls are cut low, and everything inside is in the game's own sprite style. Rotating the camera turns the room with it.
+
+- **The Hearthstone Inn** (Rosa Kettleby, innkeeper). Its fire was lit from the town Hearth. Tobin the Bard and a few patrons drink downstairs, and the beds are up on the loft. Rosa sells like a merchant and rents a room: full health and rested XP (bonus XP from your next kills). Quest *Something in the Cellar*: a trapdoor behind the bar leads to the cellar, where six cellar spiders have moved in.
+- **Dalla's shop**: the merchant now trades from behind her own counter. Quest *Glimmer Shards*: she wants six shards from the crystal cave in the south meadows.
+- **The chapel** (Brother Tamsin). Quest *The Chronicle of the Wardens*: read the old chronicle on the lectern. It tells how Aldric Emberward brought a coal from the Cinder Rifts and lit the Hearth, how the four beacons were lit (Old Emberwatch, the Greenflame, the Ridgefire and the Mirelight), and, in a later hand, that the Mirelight drowned when the river turned in the flood year. This sets up Act III.
+- **Wren's cottage** and **Old Pim's house**. Pim is an old man who remembers when all four lights burned and the fen still glowed at night.
+
+## Caves (built)
+
+- **Greyfang Den**, a wolf cave in the woods west of Pell's camp (level 4 to 6). Its alpha is **Greyjaw**, a rare elite wolf. Quest *The Pack Leader* from Pell, after *Wolves at the Treeline*.
+- **Glimmerdeep Grotto**, a crystal cave in the south meadows (level 2 to 4), lit violet by its crystals. Glimmerwisps, grotto spiders and the rare boar **Glimmerback** live here.
+
 ## Act III: The Mirelight (to write, levels 6 to 8)
 
 Area: the Mirefen. Old Grell's quests (*Glowcaps in the Gloom*, *Trouble in the Mire*, *A Cold Wind*) are already here.
@@ -117,6 +131,9 @@ Search for these markers:
 - `// ---- story locations` inside `genWorld()` places the Hearth, Old Emberwatch, the barrow and the Elder Stones. It runs after the rest of the world is generated, so it does not move existing trees, spawns or roads.
 - `// ---- story locations, Act II` places Grukka's camp, Hollis's chain and Coalbeard Delve.
 - `function genBarrow()` and `function genDelve()` build the two story dungeons. `INTERIOR_EXIT` says where a hero who saves inside a dungeon wakes up.
+- `function makeRoom()` builds a cutaway room; `genInn()`, `genCellar()`, `genShop()`, `genChapel()`, `genCottage()` and `genPim()` use it. `K.put` places furniture (tables, stools, counter, kegs, beds, shelves, fireplace, pews, altar and more), `K.loft` and `K.stairs` raise a floor, `K.door` adds a way in or out. An NPC with `map: 'inn'` lives in that room; `VILLAGERS` take a `map` too.
+- `function genCave()` builds a cave from round chambers and tunnels; `genDen()` and `genGrotto()` use it. In the world, `caveMouth()` places the rocky entrance.
+- `MAP_PARENT` and `goalOn()` make the quest arrow point at the right door when the goal is inside a building or cave.
 - A `use` quest can point at a beacon or at a plain object with `type: 'spot'`, an `id` and a `name` (Hollis's chain is one). `ISO.liveChain` draws the chain; copy it for a new kind of spot.
 
 ### Adding the next area
@@ -125,5 +142,5 @@ Search for these markers:
 2. **Add NPCs** to `NPCS` (map, x, y, greeting) and give each a look in `NPC_FIGS`. NPC looks can use `race: 'elf' | 'dwarf' | 'orc' | 'emberkin'`.
 3. **Add quests** to `QUESTS`. The types are `kill`, `collect`, `gather`, `talk`, `explore`, `tame` and `use`. A `use` quest points at an object id (`use: 'emberwatch'`) and finishes when the hero interacts with it; `verb` is the button word and `doing` the cast bar text. Its `lore` field shows a short text page when it completes. Give story quests `story: 1, act: 2` so they get the Story tag. Chain quests with `req`. Put `actEnd: 'Act II complete: Name'` on the last quest of an act for the closing banner.
 4. **Add a place**: put it in `LANDMARKS`, then build it in the story locations block with the helpers there (`clearTo`, `pathTo`, `standStones`, `addBeacon`, and `raise` with `stairs` for a tower). For a new beacon, add it to `BEACONS` with the id of the quest that lights it.
-5. **Add a dungeon** by copying `genBarrow()`, registering it in `initWorld()`, `INTERIOR_EXIT` and `REGIONS`, and putting a portal in the world that leads into it.
+5. **Add a dungeon or room** by copying `genBarrow()`, `genCave()` or `genInn()`, registering it in `initWorld()`, `INTERIOR_EXIT` and `REGIONS`, and putting a portal in the world that leads into it.
 6. **Raise the build stamp** in `index.html` and `sw.js` so installed copies update.
