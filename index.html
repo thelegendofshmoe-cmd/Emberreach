@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612131900">
+<meta name="emberreach-build" content="202612132000">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer or Ranger, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -3497,7 +3497,7 @@ const TALENT_LVLS = [3, 5, 7, 9];
 const MOBS = {
   boar: { name: 'Meadow Boar', spr: 'boar', fam: 'boar', sc: .95, spd: 2.6, junk: ['Cracked Tusk', 'Bristly Hide Scrap'], zone: 'Meadow' },
   wolf: { name: 'Timber Wolf', spr: 'wolf', fam: 'wolf', sc: 1, spd: 3.2, junk: ['Matted Fur', 'Wolf Fang'], zone: 'Thornwood' },
-  spider: { name: 'Webspinner', spr: 'spider', fam: 'spider', sc: .95, spd: 3.0, junk: ['Chitin Shard', 'Sticky Leg'], zone: 'Whisperwood' },
+  spider: { name: 'Webspinner', spr: 'spider', fam: 'spider', sc: .95, spd: 3.0, junk: ['Chitin Shard', 'Sticky Leg', 'Thick Cobweb'], zone: 'Whisperwood' },
   lynx: { name: 'Thornwood Lynx', spr: 'lynx', fam: 'lynx', sc: 1, spd: 3.3, junk: ['Tufted Ear', 'Lynx Claw'], zone: 'Thornwood' },
   ironhide: { name: 'Ironhide', spr: 'ironhide', fam: 'boar', rare: 1, elite: 1, lv: 3, sc: 1.2, spd: 2.8, hpM: 2, dmgM: 1.15, junk: ['Iron-gray Bristles'], zone: 'Meadow' },
   duskmane: { name: 'Duskmane', spr: 'duskmane', fam: 'lynx', rare: 1, elite: 1, lv: 5, sc: 1.15, spd: 3.4, hpM: 2, dmgM: 1.15, junk: ['Glimmering Tuft'], zone: 'Thornwood' },
@@ -3505,21 +3505,21 @@ const MOBS = {
   goblin: { name: 'Sootcap Raider', spr: 'goblin', sc: .9, spd: 2.9, junk: ['Sooty Trinket', 'Bent Spoon', 'Gnawed Bone'], zone: 'Sootcap' },
   hexer: { name: 'Sootcap Hexer', spr: 'hexer', sc: .9, spd: 2.6, ranged: 5.5, bolt: '#a85aff', junk: ['Sooty Trinket', 'Cracked Charm'], zone: 'Sootcap' },
   chief: { name: 'Chief Mukkle', spr: 'chief', sc: 1.35, spd: 2.8, elite: 1, hpM: 3, dmgM: 1.3, junk: [], zone: 'Mukkle\'s', slam: 1 },
-  lurker: { name: 'Mire Lurker', spr: 'lurker', fam: 'lurker', sc: 1.05, spd: 2.4, junk: ['Murky Scale', 'Bog Slime'], zone: 'Mirefen' },
+  lurker: { name: 'Mire Lurker', spr: 'lurker', fam: 'lurker', sc: 1.05, spd: 2.4, junk: ['Murky Scale', 'Bog Slime', 'Mossy Hollow Log'], zone: 'Mirefen' },
   skulker: { name: 'Grave Skulker', spr: 'skulker', sc: 1, spd: 2.8, junk: ['Brittle Bone', 'Rusted Ring'], zone: 'Gravewatch' },
   shade: { name: 'Wailing Shade', spr: 'shade', sc: 1, spd: 2.4, ranged: 5.5, bolt: '#7fe0ff', alpha: .78, junk: ['Ectoplasm', 'Faded Locket'], zone: 'Gravewatch' },
   ghoul: { name: 'Crypt Ghoul', spr: 'ghoul', sc: 1.05, spd: 3.0, junk: ['Grave Dust', 'Torn Shroud'], zone: 'Crypt' },
-  sentry: { name: 'Bonewarden Sentry', spr: 'skulker', sc: 1.4, spd: 2.6, elite: 1, hpM: 2.4, dmgM: 1.3, junk: ['Brittle Bone'], zone: 'Crypt', slam: 1 },
+  sentry: { name: 'Bonewarden Sentry', spr: 'skulker', sc: 1.4, spd: 2.6, elite: 1, hpM: 2.4, dmgM: 1.3, junk: ['Brittle Bone', 'Runic Grave Tablet'], zone: 'Crypt', slam: 1 },
   risen: { name: 'Risen Bones', spr: 'risen', sc: .9, spd: 3.1, hpM: .55, dmgM: .7, junk: [], zone: 'Crypt', noxp: 1 },
   // ---- story: Act I creatures
   wisp: { name: 'Ash Wisp', spr: 'wisp', sc: .85, spd: 3.0, ranged: 5, bolt: '#ff9a3a', hpM: .8, junk: ['Cooling Cinder', 'Pinch of Ash'], zone: 'Barrow' },
-  barrowskel: { name: 'Barrow Skulker', spr: 'barrowskel', sc: .95, spd: 2.7, junk: ['Brittle Bone', 'Tarnished Brooch'], zone: 'Barrow' },
+  barrowskel: { name: 'Barrow Skulker', spr: 'barrowskel', sc: .95, spd: 2.7, junk: ['Brittle Bone', 'Tarnished Brooch', 'Cracked Runic Urn'], zone: 'Barrow' },
   sentinel: { name: 'Aldric\'s Sentinel', spr: 'sentinel', sc: 1.3, spd: 2.5, elite: 1, hpM: 2.2, dmgM: 1.05, junk: [], zone: 'Barrow', slam: 1 },
-  brood: { name: 'Webspinner Broodmother', spr: 'brood', sc: 1.5, spd: 2.8, elite: 1, hpM: 2.4, dmgM: 1.1, junk: ['Broodmother Fang'], zone: 'Whisperwood' },
+  brood: { name: 'Webspinner Broodmother', spr: 'brood', sc: 1.5, spd: 2.8, elite: 1, hpM: 2.4, dmgM: 1.1, junk: ['Broodmother Fang', 'Webbed Egg Sac'], zone: 'Whisperwood' },
   // ---- story: Act II creatures
   rimewisp: { name: 'Rime Wisp', spr: 'rimewisp', sc: .85, spd: 3.0, ranged: 5, bolt: '#9ad8ff', hpM: .8, junk: ['Frozen Cinder', 'Rime Shard'], zone: 'Delve' },
-  rimeminer: { name: 'Frostbound Miner', spr: 'rimeminer', sc: .95, spd: 2.6, alpha: .88, junk: ['Frosted Pick Head', 'Dwarven Rivet'], zone: 'Delve' },
-  forgeguard: { name: 'The Rimebound Forgeguard', spr: 'forgeguard', sc: 1.7, spd: 2.4, elite: 1, hpM: 2.6, dmgM: 1.1, junk: [], zone: 'Delve', slam: 1 },
+  rimeminer: { name: 'Frostbound Miner', spr: 'rimeminer', sc: .95, spd: 2.6, alpha: .88, junk: ['Frosted Pick Head', 'Dwarven Rivet', 'Frosted Lantern'], zone: 'Delve' },
+  forgeguard: { name: 'The Rimebound Forgeguard', spr: 'forgeguard', sc: 1.7, spd: 2.4, elite: 1, hpM: 2.6, dmgM: 1.1, junk: ['Frostforged Rivet'], zone: 'Delve', slam: 1 },
   // ---- interiors and caves
   cellarspider: { name: 'Cellar Creeper', spr: 'cellarspider', sc: .62, spd: 2.8, hpM: .8, dmgM: .8, junk: ['Dusty Web', 'Cork Stopper'], zone: 'Cellar' },
   greyjaw: { name: 'Old Greyjaw', spr: 'greyjaw', fam: 'wolf', rare: 1, elite: 1, lv: 6, sc: 1.3, spd: 3.3, hpM: 2.2, dmgM: 1.15, junk: ['Torn Ear Tuft'], zone: 'Den' },
@@ -3530,7 +3530,7 @@ const MOBS = {
   tidewraith: { name: 'The Tidewraith', spr: 'tidewraith', sc: 1.8, spd: 2.3, elite: 1, hpM: 2.8, dmgM: 1.1, junk: [], zone: 'Drowned', slam: 1 },
   glimmerback: { name: 'Glimmerback', spr: 'glimmerback', fam: 'boar', rare: 1, elite: 1, lv: 4, sc: 1.2, spd: 2.7, hpM: 2, dmgM: 1.1, junk: ['Humming Crystal'], zone: 'Grotto' },
   tallstrider: { name: 'Meadow Tallstrider', spr: 'tallstrider', sc: 1.05, spd: 3.4, hpM: .9, junk: ['Bright Tail Feather', 'Tallstrider Drumstick'], zone: 'Meadow' },
-  bear: { name: 'Thornwood Bear', spr: 'bear', sc: 1.2, spd: 2.7, hpM: 1.4, dmgM: 1.1, junk: ['Matted Bear Pelt', 'Blunted Claw'], zone: 'Thornwood' },
+  bear: { name: 'Thornwood Bear', spr: 'bear', sc: 1.2, spd: 2.7, hpM: 1.4, dmgM: 1.1, junk: ['Matted Bear Pelt', 'Blunted Claw', 'Gnarled Root'], zone: 'Thornwood' },
   gryphon: { name: 'Crag Gryphon', spr: 'gryphon', sc: 1.2, spd: 3.5, hpM: 1.3, dmgM: 1.1, junk: ['Gryphon Feather', 'Golden Down'], zone: 'Whisperwood' },
   raptor: { name: 'Mire Raptor', spr: 'raptor', sc: 1, spd: 3.7, hpM: .9, dmgM: 1.05, junk: ['Raptor Talon', 'Scaled Hide Strip'], zone: 'Mirefen' },
   vargoth: { name: 'Vargoth the Bone Warden', spr: 'vargoth', sc: 1.9, spd: 2.5, boss: 1, elite: 1, hpM: 6, dmgM: .95, junk: [], zone: 'Crypt' },

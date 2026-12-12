@@ -87,6 +87,14 @@
   "it_quest_glimmershard": "it_quest_glimmershard.png",
   "it_quest_boarhide": "it_quest_boarhide.png",
   "it_quest_webspinnersilk": "it_quest_webspinnersilk.png",
-  "it_quest_glowcap": "it_quest_glowcap.png"
+  "it_quest_glowcap": "it_quest_glowcap.png",
+  "it_junk_crackedrunicurn": "it_junk_crackedrunicurn.png",
+  "it_junk_frostedlantern": "it_junk_frostedlantern.png",
+  "it_junk_frostforgedrivet": "it_junk_frostforgedrivet.png",
+  "it_junk_gnarledroot": "it_junk_gnarledroot.png",
+  "it_junk_mossyhollowlog": "it_junk_mossyhollowlog.png",
+  "it_junk_runicgravetablet": "it_junk_runicgravetablet.png",
+  "it_junk_thickcobweb": "it_junk_thickcobweb.png",
+  "it_junk_webbedeggsac": "it_junk_webbedeggsac.png"
  }
 }
