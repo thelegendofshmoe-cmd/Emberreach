@@ -25,6 +25,13 @@
     "bear": {"file": "bear.png", "ppu": 3.85, "feet": [100, 194]},
     "gryphon": {"file": "gryphon.png", "ppu": 4.0, "feet": [100, 194]},
     "raptor": {"file": "raptor.png", "ppu": 4.1, "feet": [100, 194]},
-    "tallstrider": {"file": "tallstrider.png", "ppu": 4.125, "feet": [100, 194]}
+    "tallstrider": {"file": "tallstrider.png", "ppu": 4.125, "feet": [100, 194]},
+    "greyjaw": {"file": "greyjaw.png", "ppu": 3.873, "feet": [95.9, 190.5], "neck": [143.9, 114.5], "head": [154.2, 82]},
+    "glimmerback": {"file": "glimmerback.png", "ppu": 4.605, "feet": [94.3, 190.6]},
+    "cellarspider": {"file": "cellarspider.png", "ppu": 4.768, "feet": [108.1, 191.1]},
+    "grottospider": {"file": "grottospider.png", "ppu": 5.394, "feet": [109.3, 191]},
+    "brood": {"file": "brood.png", "ppu": 5.346, "feet": [109.2, 192]},
+    "fenwisp": {"file": "fenwisp.png", "ppu": 6.5, "feet": [95.5, 236.5]},
+    "glimmerwisp": {"file": "glimmerwisp.png", "ppu": 6.462, "feet": [94, 234.2]}
   }
 }
