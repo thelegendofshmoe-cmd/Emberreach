@@ -1,0 +1,19 @@
+{
+ "art": {
+  "grass": "grass.png",
+  "dirt": "dirt.png",
+  "cobble": "cobble.png",
+  "water": "water.png",
+  "mud": "mud.png",
+  "grave": "grave.png",
+  "rocky": "rocky.png",
+  "floor": "floor.png",
+  "wall": "wall.png",
+  "bridge": "bridge.png",
+  "farm": "farm.png",
+  "forest": "forest.png",
+  "swampw": "swampw.png",
+  "void": "void.png",
+  "plank": "plank.png"
+ }
+}

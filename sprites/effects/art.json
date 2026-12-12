@@ -1,0 +1,11 @@
+{
+ "art": {
+  "arrow": "arrow.png",
+  "fire": "fire.png",
+  "bolt": "bolt.png",
+  "enemybolt": "enemybolt.png",
+  "meteor": "meteor.png",
+  "spark": "spark.png",
+  "ring": "ring.png"
+ }
+}
