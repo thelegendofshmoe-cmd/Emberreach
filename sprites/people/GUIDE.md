@@ -54,6 +54,8 @@ Enemies:
 | `rimeminer` | Frostbound Miner |
 | `forgeguard` | The Rimebound Forgeguard |
 | `vargoth` | Vargoth the Bone Warden |
+| `drowned` | Drowned Thrall |
+| `tidewraith` | The Tidewraith |
 
 ## The layout
 
@@ -66,7 +68,7 @@ Enemies:
 - **Feet point:** pixel 200, 396 inside each frame (from the frame's top-left corner), half way across and 90% of the way down. That spot sits on the ground in the game. Keep the feet on the ground line through it.
 - **Scale:** the frame is 76 game units tall, so about 5.8 pixels per unit. A grown-up is about 330 pixels tall.
 - Keep the background **transparent**.
-- Size: some people are drawn smaller by the game (the Sootcap goblins at 82%, Chief Mukkle and the Risen Bones at 90%). Their sheets are at full size like everyone else, and the game shrinks them, so don't shrink them yourself.
+- Size: some people are drawn smaller by the game (the Sootcap goblins at 82%, Chief Mukkle and the Risen Bones at 90%), and some bigger (the Tidewraith is shown almost twice as tall). Their sheets are at full size like everyone else, and the game sizes them, so don't resize them yourself.
 
 ### Fewer frames, or another size
 

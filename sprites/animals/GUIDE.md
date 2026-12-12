@@ -30,6 +30,7 @@ Each color of an animal is its own sheet, because the colors are painted in.
 | `wisp` | Ash wisp |
 | `rimewisp` | Rime wisp (the frosty wisp) |
 | `glimmerwisp` | Glimmer Wisp (the grotto wisp) |
+| `fenwisp` | Fen Wisp (the Mirelight marsh) |
 | `brood` | Broodmother (story spider) |
 
 Pets use the same sheets as the wild animal of the same color.
