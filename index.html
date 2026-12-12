@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612121230">
+<meta name="emberreach-build" content="202612121330">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer or Ranger, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -151,6 +151,10 @@ textarea.fin{font:inherit;font-size:16px;min-height:70px;padding:8px 12px;border
 .qtext{background:#efe0bf;color:#2a1c10;border-radius:8px;padding:12px 14px;font-size:16px;line-height:1.45;margin:8px 0;box-shadow:inset 0 0 0 1px #b89a60}
 .qtext h3{margin:0 0 6px;font:800 18px Cinzel,serif;color:#4a2a10}
 .qtext .obj{font-weight:800;margin-top:8px;color:#5a3a10}
+.stag{display:inline-block;font:800 10px/1 sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#2a1608;background:linear-gradient(#ffd98a,#e0a040);border-radius:5px;padding:3px 6px;margin-right:6px;vertical-align:2px;box-shadow:0 0 6px rgba(255,170,60,.45)}
+.lore{background:#efe0bf;color:#2a1c10;border-radius:8px;padding:14px 16px;font:italic 16px/1.55 Georgia,serif;margin:8px 0;box-shadow:inset 0 0 0 1px #b89a60,inset 0 0 30px rgba(120,80,30,.25)}
+.lore p{margin:0 0 10px}
+.lore p:last-child{margin:0}
 .rew{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:8px;font-weight:800}
 .slotgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .baggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
@@ -574,6 +578,8 @@ function initSprites() {
   SPRITES.shade = makeFigSprite({ type: 'beast', fam: 'ghost', pal: { w: '#b9d3e6', k: '#28384a', R: '#7fe0ff' } }, 1.3);
   for (const k in NPC_FIGS) { const d = NPC_FIGS[k]; SPRITES[k] = makeFigSprite({ type: 'hum', seed: k.length * 13, skin: '#e8b98a', eye: '#2a1a14', ...d, metal: d.metal || '#9aa3ae', pants: d.pants || shade(d.col || '#6a4a2c', -45) }, 1.4); }
   SPRITES.sentry = SPRITES.skulker;
+  SPRITES.wisp = makeFigSprite({ type: 'beast', fam: 'wisp', pal: { w: '#ffb860', k: '#6a2410', R: '#fff2b0', E: '#ff6a20' }, seed: 9 }, 1);
+  SPRITES.brood = makeFigSprite({ type: 'beast', fam: 'spider', pal: { k: '#1a0f16', B: '#3e1a36', b: '#7a2e5e', R: '#ffb040' }, seed: 31 }, .9);
 }
 
 // ---------- tiles ----------
@@ -611,7 +617,7 @@ function drawGround(x, t, px, py, r) {
   }
 }
 function pxCircle(x, cx, cy, rad, col) { x.fillStyle = col; for (let j = -rad; j <= rad; j++) { const w = Math.floor(Math.sqrt(rad * rad - j * j)); x.fillRect(cx - w, cy + j, w * 2 + 1, 1); } }
-const D_ = { NONE: 0, TREE: 1, PINE: 2, DEAD: 3, ROCK: 4, FLOWER: 5, TALL: 6, TOMB: 7, BUSH: 8, SHROOM: 9, REEDS: 10, BONES: 11, PILLAR: 12, COBWEB: 13, LAMP: 14, CROP: 15, FENCE: 16, STUMP: 17, CRATE: 18 };
+const D_ = { NONE: 0, TREE: 1, PINE: 2, DEAD: 3, ROCK: 4, FLOWER: 5, TALL: 6, TOMB: 7, BUSH: 8, SHROOM: 9, REEDS: 10, BONES: 11, PILLAR: 12, COBWEB: 13, LAMP: 14, CROP: 15, FENCE: 16, STUMP: 17, CRATE: 18, MENHIR: 19 };
 function drawDeco(x, d, px, py, r) {
   switch (d) {
     case D_.TREE: {
@@ -1661,6 +1667,17 @@ function figBeast(c, F, o) {
     // arms that end in thin fingers
     for (const s of [-1, 1]) { const ax = s * 6.6, ay = -25 + fl, hx2 = s * 11, hy2 = -16 + fl + Math.sin(t * 3 + s) * 2; c.beginPath(); c.moveTo(ax, ay - 1.6); c.quadraticCurveTo(s * 10.6, ay, hx2, hy2); c.quadraticCurveTo(s * 9, ay + 2, ax, ay + 2); c.closePath(); c.fillStyle = w; c.fill(); c.lineWidth = 1 * lw; c.strokeStyle = rgbaHex(dk, .85); c.stroke(); c.beginPath(); for (let f = -1; f <= 1; f++) { c.moveTo(hx2, hy2); c.lineTo(hx2 + s * (.8 + f * .3), hy2 + 2.2 + f * .4); } line(.6, dk, .85); }
     c.restore();
+  } else if (sp === 'wisp') {
+    // a loose spark from a dead beacon: a hovering flame with a coal heart and two bright eyes
+    const w = p.w || '#ffb860', dk = p.k || '#6a2410', hot = p.R || '#fff2b0', fl = Math.sin(t * 3.1 + (F.seed || 0)) * 1.6 - (o.atk ? 1.5 : 0), base = -14 + fl;
+    for (let i = 0; i < 5; i++) { const ph = (t * 1.6 + i * .37 + (F.seed || 0) * .1) % 1, x = Math.sin(i * 2.3 + t * 2) * 5 * ph, y = base - 6 - ph * 22; glowDot(x, y, w, 1.8 * (1 - ph)); c.fillStyle = rgbaHex(i % 2 ? hot : w, .9 * (1 - ph)); c.fillRect(x - .5, y - .5, 1, 1); }
+    c.beginPath(); c.ellipse(0, -1, 6, 1.6, 0, 0, TAU); c.fillStyle = rgbaHex(w, .18); c.fill();
+    const tongue = (sc, col, ph) => { c.beginPath(); c.moveTo(-7.4 * sc, base); for (let i = 0; i <= 4; i++) { const a = i / 4, x = -7.4 * sc + a * 14.8 * sc, tip = base - (16 + Math.sin(t * 7 + i * 1.7 + ph) * 3 + (i === 2 ? 6 : 0)) * sc; c.quadraticCurveTo(x - 2 * sc, base - 8 * sc, x, tip); c.quadraticCurveTo(x + 1.2 * sc, base - 6 * sc, x + 1.8 * sc, base - 4 * sc); } c.quadraticCurveTo(8.4 * sc, base + 5 * sc, 0, base + 6 * sc); c.quadraticCurveTo(-8.4 * sc, base + 5 * sc, -7.4 * sc, base); c.closePath(); c.fillStyle = col; c.fill(); };
+    glowDot(0, base - 6, w, 16);
+    tongue(1.05, rgbaHex(dk, .9), 0); tongue(1, w, 0); c.lineWidth = .9 * lw; c.strokeStyle = rgbaHex(dk, .95); c.stroke();
+    tongue(.66, mixHex(w, hot, .55), 1.3); tongue(.36, hot, 2.6);
+    c.beginPath(); c.ellipse(0, base + 1.6, 3.4, 2.6, 0, 0, TAU); c.fillStyle = rgbaHex(p.E || '#ff6a20', .9); c.fill();
+    for (const sx of [-1, 1]) { const ex = sx * 2.2, ey = base - 3; glowDot(ex, ey, '#fff', 2.4); c.beginPath(); c.ellipse(ex, ey, .95, 1.4, sx * .15, 0, TAU); c.fillStyle = '#fffbe8'; c.fill(); c.lineWidth = .45 * lw; c.strokeStyle = FINK; c.stroke(); c.beginPath(); c.ellipse(ex + sx * .2, ey + .2, .4, .7, 0, 0, TAU); c.fillStyle = FINK; c.fill(); }
   }
   // pet gear
   const A = BEAST_ANCH[sp];
@@ -1718,6 +1735,11 @@ const NPC_FIGS = {
   skulker: { body: 'bones', head: 'skull', bone: '#e6dfc8', eye: '#55e0a0', eyeGlow: 1, col: '#3a3a44', trim: '#2a2a30', wep: { kind: 'sword', rar: 1 }, cape: '#3a3a44' },
   risen: { body: 'bones', head: 'skull', bone: '#c8c0a8', eye: '#ff7a3a', eyeGlow: 1, col: '#3a3a44', trim: '#2a2a30', sc: .9 },
   ghoul: { body: 'rags', hair: 'wild', hairCol: '#3a3a30', skin: '#8fa08a', col: '#4a4038', trim: '#2a2018', eye: '#d0ff60', eyeGlow: 1, build: 1 },
+  // ---- story: Act I figures (see STORY.md)
+  ashvale: { body: 'robe', race: 'emberkin', ears: 1, skin: '#b4533f', hair: 'long', hairCol: '#2a1612', hairHi: '#e07a30', col: '#7a2418', trim: '#e8b040', eye: '#ffb84a', eyeGlow: 1, wep: { kind: 'staff', rar: 2 }, orb: '#ffb040', acc: 7, mark: 4, pants: '#3a1a12' },
+  lirien: { body: 'tunic', race: 'elf', ears: 2, skin: '#fae3cf', hair: 'braids', hairCol: '#e6dcb8', col: '#2e5a3a', trim: '#c8b070', eye: '#3a8a5a', bow: { rar: 2 }, cape: '#3a5a34', belt: '#5a3a24', pants: '#2a3a2a', acc: 3, height: 1.06 },
+  barrowskel: { body: 'bones', head: 'skull', bone: '#d6ccb0', eye: '#ffa040', eyeGlow: 1, col: '#5a4632', trim: '#3a2a1c', wep: { kind: 'sword', rar: 1 }, cape: '#6a3a24' },
+  sentinel: { body: 'plate', head: 'skull', bone: '#ddd2b4', eye: '#ff9a30', eyeGlow: 1, col: '#5a3a2a', trim: '#e0a040', metal: '#8a7a5a', gold: '#e0a040', cape: '#7a2a1a', wep: { kind: 'sword', rar: 2 }, shield: 1, build: 2, skin: '#ddd2b4' },
   vargoth: { body: 'plate', head: 'crown', bone: '#e6dfc8', eye: '#7fff5a', eyeGlow: 1, col: '#3c3a48', trim: '#5aff8a', metal: '#4a4858', gold: '#e8c040', cape: '#4a2a5a', wep: { kind: 'sword', rar: 4 }, build: 2, skin: '#e6dfc8' },
 };
 const BEAST_FAM = { boar: 'boar', wolf: 'wolf', lynx: 'lynx', spider: 'spider', lurker: 'lurker' };
@@ -1952,7 +1974,7 @@ const ISO = (() => {
     const F = (u, v) => { const a = pts[0], b = pts[1], d = pts[3]; return [a[0] + (b[0] - a[0]) * u + (d[0] - a[0]) * v, a[1] + (b[1] - a[1]) * u + (d[1] - a[1]) * v, a[2] + (b[2] - a[2]) * u + (d[2] - a[2]) * v]; };
     poly(c, pts, rgb(cb), 0);
     const len = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]), dep = Math.hypot(pts[3][0] - pts[0][0], pts[3][1] - pts[0][1], pts[3][2] - pts[0][2]);
-    if (style === 'thatch') {
+    if (style === 'thatch' || style === 'turf') {
       const rows = Math.max(4, Math.round(dep / .28));
       for (let r = rows - 1; r >= 0; r--) { const v0 = r / rows, v1 = Math.min(1, (r + 1.3) / rows); path3(c, [F(0, v0), F(1, v0), F(1, v1), F(0, v1)]); c.fillStyle = rgb(jit(cb, R(-.06, .05))); c.fill(); c.lineWidth = .9; c.strokeStyle = INKA; c.beginPath(); const a = P(...F(0, v0)), b = P(...F(1, v0)); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); for (let k = 0; k < len * 18; k++) { const u = rn(), q = P(...F(u, v0)), q2 = P(...F(u + R(-.01, .01), v0 + (v1 - v0) * R(.4, .9))); c.lineWidth = .5; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q2[0], q2[1]); c.stroke(); } }
     } else {
@@ -2127,7 +2149,20 @@ const ISO = (() => {
     pillar: { n: 1, draw: () => drawPillar, cast: () => [boxPts(-.4, .4, -.4, .4, 0, 2.2)], h: () => 2.4, r: .45, tall: 1 },
     tombx: { n: 1, draw: () => drawTomb(false), cast: () => [boxPts(-.3, .3, -.09, .09, 0, .7)], h: () => .9, r: .35 },
     tomby: { n: 1, draw: () => drawTomb(true), cast: () => [boxPts(-.09, .09, -.3, .3, 0, .7)], h: () => .9, r: .35 },
+    menhir: { n: 3, draw: v => c => drawMenhir(c, v), cast: v => [boxPts(-.24, .24, -.18, .18, 0, [1.9, 2.4, 1.6][v])], h: v => [1.9, 2.4, 1.6][v] + .2, r: .4, tall: 1 },
   };
+  // a standing stone of the Elder ring: rough slab, carved rune, a little moss
+  function drawMenhir(c, v) {
+    const h = [1.9, 2.4, 1.6][v], lean = [.05, -.04, .08][v];
+    stoneBox(c, -.3, .3, -.24, .24, 0, .12, MAT.stone2, .12, [.2, .3]);
+    const top = [[-.2 + lean, -.15, h], [.2 + lean, -.15, h - .12], [.2 + lean, .15, h - .1], [-.2 + lean, .15, h + .04]];
+    const fA = [[.24, -.18, .12], [.24, .18, .12], [top[2][0], .15, top[2][2]], [top[1][0], -.15, top[1][2]]];
+    const fB = [[-.24, .18, .12], [.24, .18, .12], [top[2][0], .15, top[2][2]], [top[3][0], .15, top[3][2]]];
+    poly(c, fA, rgb(col(MAT.stone2, .62)), 1.3); poly(c, fB, rgb(col(MAT.stone2, .82)), 1.3); poly(c, top, rgb(col(MAT.stone2, 1)), 1.2);
+    c.lineWidth = .7; c.strokeStyle = INKA; for (let k = 1; k < 4; k++) { const z = .12 + (h - .2) * k / 4.2; line3(c, [-.24, .18, z], [.24, .18, z - .03], .6, INKA); }
+    const m = P(lean * .5, .18, h * .55); c.lineWidth = 1.4; c.strokeStyle = 'rgba(40,70,50,.85)'; c.beginPath(); c.moveTo(m[0], m[1] - 8); c.lineTo(m[0], m[1] + 7); c.moveTo(m[0] - 4, m[1] - 3); c.lineTo(m[0], m[1] + 1); c.lineTo(m[0] + 4, m[1] - 3); c.stroke();
+    c.fillStyle = 'rgba(96,128,70,.75)'; const q = P(-.1, .18, .3); c.beginPath(); c.ellipse(q[0], q[1], 6, 3, -.3, 0, TAU); c.fill(); const q2 = P(.24, .05, .4); c.beginPath(); c.ellipse(q2[0], q2[1], 4, 2.5, .4, 0, TAU); c.fill();
+  }
   // ---------- live objects drawn each frame (fire, glowcaps, shrines, portals) ----------
   function liveFire(c, S, t, small) {
     const [x, y] = S, k = small ? .8 : 1;
@@ -2136,6 +2171,42 @@ const ISO = (() => {
     for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; c.beginPath(); c.ellipse(x + Math.cos(a) * 12 * k, y + Math.sin(a) * 6 * k, 3.4, 2.4, 0, 0, TAU); c.fillStyle = rgb(col(MAT.stone, .5 + .4 * Math.cos(a + 2.5))); c.fill(); c.lineWidth = .9; c.strokeStyle = INK; c.stroke(); }
     const fl = (w, h, colr, ph) => { const sw = Math.sin(t * 9 + ph) * 2.2; c.beginPath(); c.moveTo(x - w, y); c.bezierCurveTo(x - w, y - h * .5, x - w * .3 + sw, y - h * .7, x + sw * 1.4, y - h); c.bezierCurveTo(x + w * .3 + sw, y - h * .6, x + w, y - h * .45, x + w, y); c.closePath(); c.fillStyle = colr; c.fill(); };
     fl(9 * k, (26 + Math.sin(t * 7) * 3) * k, 'rgba(232,96,40,.95)', 0); fl(6 * k, (19 + Math.sin(t * 11) * 2) * k, 'rgba(255,170,60,.95)', 1.5); fl(3.2 * k, (11 + Math.sin(t * 13) * 2) * k, 'rgba(255,236,150,.95)', 3);
+  }
+  // a beacon: the Hearth's stone basin, a tower's iron brazier, or the Greenflame's carved plinth. lit, power (flame size) and web come from the game.
+  function liveBeacon(c, S, t, b) {
+    const [x, y] = S, green = b.green, k = b.kind;
+    const box = (a, h, y0, base, sh = .2) => {
+      const yt = y0 - h;
+      c.beginPath(); c.moveTo(x - a, yt); c.lineTo(x, yt + a / 2); c.lineTo(x, y0 + a / 2); c.lineTo(x - a, y0); c.closePath(); c.fillStyle = rgb(col(base, .78 - sh)); c.fill(); c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke();
+      c.beginPath(); c.moveTo(x + a, yt); c.lineTo(x, yt + a / 2); c.lineTo(x, y0 + a / 2); c.lineTo(x + a, y0); c.closePath(); c.fillStyle = rgb(col(base, .58 - sh)); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(x - a, yt); c.lineTo(x, yt - a / 2); c.lineTo(x + a, yt); c.lineTo(x, yt + a / 2); c.closePath(); c.fillStyle = rgb(col(base, .98 - sh)); c.fill(); c.stroke();
+      c.lineWidth = .7; c.strokeStyle = INKA; for (let j = 1; j < Math.floor(h / 6); j++) { const yy = y0 - j * 6; c.beginPath(); c.moveTo(x - a, yy); c.lineTo(x, yy + a / 2); c.lineTo(x + a, yy); c.stroke(); }
+      return yt;
+    };
+    let top;
+    if (k === 'tower') {
+      c.lineCap = 'round'; for (const [lx, ly] of [[-11, 2], [11, 2], [0, 7]]) { c.beginPath(); c.moveTo(x + lx, y + ly); c.lineTo(x + lx * .55, y - 16); c.lineWidth = 3.4; c.strokeStyle = INK; c.stroke(); c.lineWidth = 1.8; c.strokeStyle = rgb(col(MAT.iron, .9)); c.stroke(); }
+      top = y - 20; c.beginPath(); c.ellipse(x, top, 15, 7.5, 0, 0, Math.PI); c.lineTo(x - 15, top); c.closePath(); c.fillStyle = rgb(col(MAT.iron, .75)); c.fill(); c.lineWidth = 1.3; c.strokeStyle = INK; c.stroke();
+      c.beginPath(); c.ellipse(x, top + 3.5, 10, 4, 0, 0, Math.PI); c.lineWidth = .8; c.strokeStyle = 'rgba(255,255,255,.18)'; c.stroke();
+    } else if (k === 'hearth') {
+      box(24, 6, y + 2, MAT.stone2, .1); top = box(19, 16, y - 4, MAT.stone, .05); box(22, 4, top + 1, MAT.dstone, 0); top -= 2;
+      c.fillStyle = '#e0b040'; for (const s2 of [-1, 1]) { const q = [x + s2 * 10, y - 10]; c.beginPath(); c.arc(q[0], q[1] + (s2 > 0 ? 0 : 0), 2.2, 0, TAU); c.fill(); c.lineWidth = .8; c.strokeStyle = INK; c.stroke(); }
+    } else {
+      box(15, 5, y + 1, MAT.stone2, .1); top = box(11, 22, y - 4, MAT.stone2, 0); box(14, 3, top + 1, MAT.dstone, 0); top -= 2;
+      const g = b.lit ? 'rgba(140,255,150,' + (.75 + Math.sin(t * 3) * .2) + ')' : 'rgba(60,90,70,.8)'; c.lineWidth = 1.6; c.strokeStyle = g; c.beginPath(); c.moveTo(x - 5, y - 18); c.lineTo(x - 5, y - 8); c.moveTo(x - 8, y - 15); c.lineTo(x - 5, y - 12); c.lineTo(x - 2, y - 15); c.moveTo(x + 5, y - 17); c.lineTo(x + 5, y - 8); c.stroke();
+    }
+    // coals in the bowl
+    c.beginPath(); c.ellipse(x, top, k === 'tower' ? 12 : k === 'hearth' ? 16 : 10, k === 'tower' ? 4.5 : 6, 0, 0, TAU); c.fillStyle = b.lit ? (green ? '#1e4a2a' : '#4a1c10') : '#2a2226'; c.fill(); c.lineWidth = 1; c.strokeStyle = INK; c.stroke();
+    for (let i = 0; i < 7; i++) { const a = i * 2.4, rx = Math.cos(a) * (3 + i), ry = Math.sin(a) * (1.4 + i * .4); c.fillStyle = b.lit ? (green ? 'rgba(150,255,170,.9)' : 'rgba(255,170,70,.95)') : `rgba(255,90,40,${.15 + .15 * Math.max(0, Math.sin(t * 1.5 + i))})`; c.fillRect(x + rx - 1, top + ry * .5 - 1, 2, 2); }
+    if (b.lit) {
+      const s = b.power || 1, sw0 = (ph) => Math.sin(t * 9 + ph) * 2.2 * s;
+      const fl = (w, h, colr, ph) => { const sw = sw0(ph); c.beginPath(); c.moveTo(x - w, top); c.bezierCurveTo(x - w, top - h * .5, x - w * .3 + sw, top - h * .7, x + sw * 1.4, top - h); c.bezierCurveTo(x + w * .3 + sw, top - h * .6, x + w, top - h * .45, x + w, top); c.closePath(); c.fillStyle = colr; c.fill(); };
+      const C = green ? ['rgba(40,180,90,.95)', 'rgba(110,240,140,.95)', 'rgba(220,255,210,.95)'] : ['rgba(232,96,40,.95)', 'rgba(255,170,60,.95)', 'rgba(255,236,150,.95)'];
+      fl(11 * s, (32 + Math.sin(t * 7) * 4) * s, C[0], 0); fl(7.5 * s, (23 + Math.sin(t * 11) * 3) * s, C[1], 1.5); fl(4 * s, (13 + Math.sin(t * 13) * 2) * s, C[2], 3);
+    } else {
+      for (let i = 0; i < 3; i++) { const ph = (t * .35 + i / 3) % 1, sx = x + Math.sin(t * 1.2 + i * 2) * 4 * ph, sy = top - 4 - ph * 34; c.beginPath(); c.arc(sx, sy, 3 + ph * 6, 0, TAU); c.fillStyle = `rgba(120,115,120,${.35 * (1 - ph)})`; c.fill(); }
+    }
+    if (b.web) { c.lineWidth = .9; c.strokeStyle = 'rgba(240,240,250,.85)'; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI; c.beginPath(); c.moveTo(x + Math.cos(a) * 18, top - 8 + Math.sin(a) * 8); c.lineTo(x - Math.cos(a) * 18, top - 8 - Math.sin(a) * 8); c.stroke(); } for (const r2 of [6, 12, 17]) { c.beginPath(); c.ellipse(x, top - 8, r2, r2 * .5, 0, 0, TAU); c.stroke(); } c.fillStyle = 'rgba(240,240,250,.45)'; c.beginPath(); c.ellipse(x, top - 2, 14, 7, 0, 0, TAU); c.fill(); }
   }
   function liveGlowcap(c, S, on, t, ph) {
     const [x, y] = S;
@@ -2212,7 +2283,7 @@ const ISO = (() => {
       else windowOn(c, F, u - hu, u + hu, v0, v1, f.kind === 'arch');
     }
     // runes over a crypt door
-    if (T.rune && sideFace(L, 'S')) { const lp = featLocal(L, B, { side: 'S', at: B.x + B.w / 2 }); const face = sideFace(L, 'S'); const q = face === 'A' ? P(a1, lp[1], z1 - .25) : P(lp[0], b1, z1 - .25); c.fillStyle = '#7affa0'; c.strokeStyle = INK; c.lineWidth = 1; c.beginPath(); c.moveTo(q[0] - 5, q[1]); c.lineTo(q[0], q[1] - 7); c.lineTo(q[0] + 5, q[1]); c.lineTo(q[0], q[1] + 6); c.closePath(); c.fill(); c.stroke(); if (WREC) WREC.push([[...(XS ? [lp[1], a1] : [a1, lp[1]]), z1 - .25]].map(p => p)); }
+    if (T.rune && sideFace(L, 'S')) { const lp = featLocal(L, B, { side: 'S', at: B.x + B.w / 2 }); const face = sideFace(L, 'S'); const q = face === 'A' ? P(a1, lp[1], z1 - .25) : P(lp[0], b1, z1 - .25); c.fillStyle = T.runeCol || '#7affa0'; c.strokeStyle = INK; c.lineWidth = 1; c.beginPath(); c.moveTo(q[0] - 5, q[1]); c.lineTo(q[0], q[1] - 7); c.lineTo(q[0] + 5, q[1]); c.lineTo(q[0], q[1] + 6); c.closePath(); c.fill(); c.stroke(); if (WREC) WREC.push([[...(XS ? [lp[1], a1] : [a1, lp[1]]), z1 - .25]].map(p => p)); }
     // gable triangle
     const gA0 = uA ? ua0 : a0, gA1 = uA ? ua1 : a1, gB1 = uA ? ub1 : b1;
     const gf = faceY(gB1, gA0, gA1, z2, rz), gtri = [[gA0, gB1, z2], [gA1, gB1, z2], [am, gB1, rz]];
@@ -2220,7 +2291,7 @@ const ISO = (() => {
     poly(c, gtri, null, 1.3);
     if (T.rose !== false) { const cen = gf.F(.5, .34), q = P(...cen), rr = Math.min(1, rise / 2); c.beginPath(); c.ellipse(q[0], q[1], 7 * rr, 8 * rr, 0, 0, 6.28); c.fillStyle = rgb(col(MAT.timber, .6)); c.fill(); c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke(); c.beginPath(); c.ellipse(q[0], q[1], 4.6 * rr, 5.6 * rr, 0, 0, 6.28); c.fillStyle = '#4a4670'; c.fill(); c.stroke(); if (WREC) WREC.push(toViewPts([[cen[0] - .1, cen[1], cen[2] - .12], [cen[0] + .1, cen[1], cen[2] - .12], [cen[0] + .1, cen[1], cen[2] + .12], [cen[0] - .1, cen[1], cen[2] + .12]])); }
     // roof
-    const rc = mix(hx(T.roof), MAT.roof, .4), zl = z2 - .1;
+    const rc = T.roofStyle === 'turf' ? hx(T.roof) : mix(hx(T.roof), MAT.roof, .4), zl = z2 - .1;
     const left = [[ex0, ey0, zl], [ex0, ey1, zl], [am, ey1, rz], [am, ey0, rz]], right = [[am, ey0, rz], [am, ey1, rz], [ex1, ey1, zl], [ex1, ey0, zl]];
     roofSlope(c, left, [-(rz - zl), 0, am - ex0], rc, T.roofStyle); roofSlope(c, right, [(rz - zl), 0, ex1 - am], rc, T.roofStyle);
     // chimney
@@ -2310,7 +2381,7 @@ const ISO = (() => {
   }
   function drawStep(c, b) { stoneBox(c, b.x0, b.x1, b.y0, b.y1, 0, b.z, MAT.stone, .2, [.22, .4]); }
   // ---------- map prep: everything that stands up, in world coords ----------
-  const DECO_PT = { 1: 'tree', 2: 'pine', 3: 'dead', 4: 'rock', 8: 'bush', 17: 'stump', 18: 'crate', 14: 'lamp', 12: 'pillar', 7: 'tomb' };
+  const DECO_PT = { 1: 'tree', 2: 'pine', 3: 'dead', 4: 'rock', 8: 'bush', 17: 'stump', 18: 'crate', 14: 'lamp', 12: 'pillar', 7: 'tomb', 19: 'menhir' };
   const JIT = { tree: .32, pine: .3, dead: .3, rock: .25, bush: .3, stump: .2 };
   function bLook(s) {
     const span = Math.min(s.w, s.h);
@@ -2318,12 +2389,14 @@ const ISO = (() => {
     if (s.type === 'chapel') return { z1: 2.3, z2: 2.3, rise: span * .5, roof: s.roof || '#4b5263', roofStyle: 'slate', turret: 1, pilasters: 1, wall: 'stone', upper: 'stone' };
     if (s.type === 'hut') return { z1: 1.15, z2: 1.15, rise: span * .55, roof: '#c9a862', roofStyle: 'thatch', wall: 'plank', upper: 'plank', rose: false };
     if (s.type === 'crypt') return { z1: 2.0, z2: 2.0, rise: span * .3, roof: '#4a4a5a', roofStyle: 'slate', pilasters: 1, wall: 'dark', upper: 'stone', rune: 1, rose: false };
+    if (s.type === 'barrow') return { z1: 1.25, z2: 1.25, rise: span * .45, roof: '#6a8a46', roofStyle: 'turf', pilasters: 1, wall: 'dark', upper: 'stone', rune: 1, runeCol: '#ffa040', rose: false };
     return { roof: s.roof || '#7a6a4a' };
   }
   function bFeats(s, L) {
     const F = [], two = L.z2 > L.z1 + .05, sides = { S: [s.x, s.x + s.w], N: [s.x, s.x + s.w], E: [s.y, s.y + s.h], W: [s.y, s.y + s.h] };
     const doorAt = s.x + s.w / 2 + (s.w >= 5 ? -.5 : 0);
-    if (s.type !== 'crypt') F.push({ side: 'S', at: doorAt, kind: 'door', w: s.type === 'chapel' ? 1.0 : .8, z0: 0, z1: s.type === 'chapel' ? 1.5 : 1.1 });
+    const tomb = s.type === 'crypt' || s.type === 'barrow';
+    if (!tomb) F.push({ side: 'S', at: doorAt, kind: 'door', w: s.type === 'chapel' ? 1.0 : .8, z0: 0, z1: s.type === 'chapel' ? 1.5 : 1.1 });
     else F.push({ side: 'S', at: s.x + s.w / 2, kind: 'door', w: 1.2, z0: 0, z1: 1.45, dark: 1 });
     if (s.sign) F.push({ side: 'S', at: doorAt + .95, kind: 'sign', w: 0, z0: 1.0, z1: Math.min(L.z1, 1.3) - .05, col: s.sign });
     for (const side in sides) {
@@ -2332,7 +2405,7 @@ const ISO = (() => {
         const at = a0 + (a1 - a0) * (k + .5) / n;
         const nearDoor = side === 'S' && Math.abs(at - doorAt) < .9;
         if (s.type === 'chapel') { if (!nearDoor) F.push({ side, at, kind: 'arch', w: .42, z0: .85, z1: 1.85 }); continue; }
-        if (s.type === 'crypt') { if (side !== 'S' && k % 2 === 0) F.push({ side, at, kind: 'slit', w: .16, z0: .9, z1: 1.45 }); continue; }
+        if (tomb) { if (side !== 'S' && k % 2 === 0) F.push({ side, at, kind: 'slit', w: .16, z0: .9, z1: 1.45 }); continue; }
         if (!nearDoor) F.push({ side, at, kind: 'win', w: .5, z0: .45, z1: .95 });
         if (two) F.push({ side, at, kind: 'win', w: .46, z0: L.z1 + .32, z1: L.z1 + .86 });
       }
@@ -2661,7 +2734,7 @@ const ISO = (() => {
   function clearCaches() { for (const k in SPR) delete SPR[k]; }
   return {
     prep, camera, frame, toScreen, fromScreen, dirToWorld, dirToScreen, rotate, zoomStep, drawFade, charShadow, ground, worldPx,
-    liveFire, liveGlowcap, livePortal, shrineGlow, clearCaches, VIEW, HW, HH, HU,
+    liveFire, liveBeacon, liveGlowcap, livePortal, shrineGlow, clearCaches, VIEW, HW, HH, HU,
     get rot() { return ROT; }, set rot(r) { ROT = ((r % 4) + 4) % 4; VIEW.warm = true; },
     get zoom() { return VIEW.zi; }, set zoom(z) { VIEW.zi = clamp(z | 0, 0, ZOOMS.length - 1); VIEW.warm = true; },
     _t: { toV, toW, PV, behind, topo, viewOf, buildChunk, hull },
@@ -2762,6 +2835,11 @@ const MOBS = {
   ghoul: { name: 'Crypt Ghoul', spr: 'ghoul', sc: 1.05, spd: 3.0, junk: ['Grave Dust', 'Torn Shroud'], zone: 'Crypt' },
   sentry: { name: 'Bonewarden Sentry', spr: 'skulker', sc: 1.4, spd: 2.6, elite: 1, hpM: 2.4, dmgM: 1.3, junk: ['Brittle Bone'], zone: 'Crypt', slam: 1 },
   risen: { name: 'Risen Bones', spr: 'risen', sc: .9, spd: 3.1, hpM: .55, dmgM: .7, junk: [], zone: 'Crypt', noxp: 1 },
+  // ---- story: Act I creatures
+  wisp: { name: 'Ash Wisp', spr: 'wisp', sc: .85, spd: 3.0, ranged: 5, bolt: '#ff9a3a', hpM: .8, junk: ['Cooling Cinder', 'Pinch of Ash'], zone: 'Barrow' },
+  barrowskel: { name: 'Barrow Skulker', spr: 'barrowskel', sc: .95, spd: 2.7, junk: ['Brittle Bone', 'Tarnished Brooch'], zone: 'Barrow' },
+  sentinel: { name: 'Aldric\'s Sentinel', spr: 'sentinel', sc: 1.3, spd: 2.5, elite: 1, hpM: 2.2, dmgM: 1.05, junk: [], zone: 'Barrow', slam: 1 },
+  brood: { name: 'Webspinner Broodmother', spr: 'brood', sc: 1.5, spd: 2.8, elite: 1, hpM: 2.4, dmgM: 1.1, junk: ['Broodmother Fang'], zone: 'Whisperwood' },
   vargoth: { name: 'Vargoth the Bone Warden', spr: 'vargoth', sc: 1.9, spd: 2.5, boss: 1, elite: 1, hpM: 6, dmgM: .95, junk: [], zone: 'Crypt' },
 };
 
@@ -2773,16 +2851,42 @@ const NPCS = [
   { id: 'tamsin', name: 'Brother Tamsin', title: 'Chapel Keeper', map: 'world', x: 57.5, y: 80.5, spr: 'tamsin', hi: 'The light keeps the chapel warm. Something cold stirs in the north, though.' },
   { id: 'pell', name: 'Scout Pell', title: 'Ranger of the Watch', map: 'world', x: 62.5, y: 41.5, spr: 'pell', hi: 'Quiet. The wood has ears, and most of them belong to wolves.' },
   { id: 'brenna', name: 'Brenna Thistle', title: 'Beastkeeper', map: 'world', x: 68.5, y: 70.5, spr: 'brenna', hi: 'Every beast out there has a heart you can win, if you have the patience. Rangers do, mostly.' },
+  // ---- story: Act I people
+  { id: 'ashvale', name: 'Keeper Seren Ashvale', title: 'Keeper of the Hearth', map: 'world', x: 57.5, y: 71.6, spr: 'ashvale', hi: 'The Hearth has burned in this square for three hundred years. Lately it burns like it is tired. Sit with me a moment.' },
+  { id: 'lirien', name: 'Lirien Thornsong', title: 'Keeper of the Elder Stones', map: 'world', x: 52.6, y: 25.4, spr: 'lirien', hi: 'Walk softly. These stones were old when your town was a ford in the river.' },
   { id: 'grell', name: 'Old Grell', title: 'Bog Hermit', map: 'world', x: 104.5, y: 72.4, spr: 'grell', hi: 'Heh. Not many come out to the Mirefen on purpose.' },
 ];
 const VILLAGERS = [
   { spr: 'villager1', name: 'Townsfolk', x: 66, y: 70, chat: ['Lovely day for it.', 'Mind the boars past the bridge.', 'Have you tried Dalla\'s potions?'] },
-  { spr: 'villager2', name: 'Townsfolk', x: 60, y: 72, chat: ['The fountain was built by my grandmother.', 'I heard bells from the old crypt last night.', 'Captain Elra never sleeps, I swear.'] },
+  { spr: 'villager2', name: 'Townsfolk', x: 60, y: 72, chat: ['The fountain was built by my grandmother.', 'The Hearth looked so low last night. Keeper Ashvale sat up with it till dawn.', 'I heard bells from the old crypt last night.', 'Captain Elra never sleeps, I swear.'] },
   { spr: 'guard', name: 'Brightwater Guard', x: 64.5, y: 59, chat: ['Move along.', 'All quiet. For now.'], still: 1 },
 ];
 
 // quests: kill / collect / talk / explore / gather
 const QUESTS = [
+  // ---- story: Act I, The Dimming (levels 1 to 5). Story quests carry story: 1 and act. See STORY.md for the plot and how to add more.
+  { id: 'hearth', story: 1, act: 1, name: 'The Guttering Hearth', giver: 'ashvale', turnin: 'ashvale', lvl: 1, type: 'use', use: 'emberwatch', verb: 'Search', doing: 'Searching', area: { x: 80.5, y: 49, r: 4 },
+    text: 'Look at the Hearth. Every beacon out in the reach feeds it, and every night this month it burns lower. The nearest beacon, Old Emberwatch on the hill east of the meadows, went dark first. Climb the tower and search the brazier. If the watchman left anything behind, I need to see it.',
+    obj: 'Search the cold beacon at Old Emberwatch', done: 'His log. The last page is a month old. So he went into the barrow... Sit down. I will tell you what that means.',
+    lore: { title: 'The watchman\'s log', text: ['Third night the beacon has sunk to coals. No wind, no rain, and still it dies. The cold comes up through the stones of the tower like water through a boot.', 'The Keeper\'s Hearth in town is low as well. The old books say any dead beacon can be lit again from the Ember Lantern, which the first Warden carried out of the Cinder Rifts. They buried it with him.', 'I am going down into Aldric\'s barrow, in the west meadows, to borrow it. If you are reading this and I am not back, tell the Keeper I am sorry.'] }, reward: 'hands' },
+  { id: 'barrow', story: 1, act: 1, name: 'The First Warden\'s Barrow', giver: 'ashvale', turnin: 'ashvale', lvl: 3, req: 'hearth', type: 'kill', mob: ['sentinel'], count: 1, area: { x: 42.5, y: 74, r: 3 },
+    text: 'Aldric Emberward was the first of the Wardens. He carried a coal out of the Cinder Rifts in a little iron lantern, and it has never gone out. They buried the Ember Lantern with him in the barrow in the west meadows. The watchman went in to fetch it and never came out. Something has woken down there. Bring me the lantern. Mind the wisps: sparks with no beacon to belong to go wild.',
+    obj: 'Defeat Aldric\'s Sentinel and take the Ember Lantern', done: 'You have it. Feel that, warm as a hearthstone even through the iron. And the watchman never made it past the first hall... Then we owe it to him to finish what he started.', reward: 'chest' },
+  { id: 'kindle1', story: 1, act: 1, name: 'Light Old Emberwatch', giver: 'ashvale', turnin: 'ashvale', lvl: 3, req: 'barrow', type: 'use', use: 'emberwatch', verb: 'Light', doing: 'Kindling', area: { x: 80.5, y: 49, r: 4 }, xpM: .8,
+    text: 'Carry the lantern back up to Old Emberwatch and open its little door against the brazier. The coal knows what to do. Then come back here and look at the Hearth.',
+    obj: 'Light the beacon at Old Emberwatch', done: 'There! Did you see the Hearth jump? It felt that. One beacon burns again. It is a start, and a start is more than this town had yesterday.' },
+  { id: 'stones', story: 1, act: 1, name: 'The Elder Stones', giver: 'ashvale', turnin: 'lirien', lvl: 4, req: 'kindle1', type: 'talk',
+    text: 'The next light in the chain is older than Brightwater. The elves kept the Greenflame at the Elder Stones in Whisperwood before any Warden was born. Its keeper, Lirien Thornsong, sends me word every new moon. This moon, nothing. A path runs into the wood from Scout Pell\'s camp. Take the lantern and find her.',
+    obj: 'Find Lirien Thornsong at the Elder Stones', done: 'Ashvale sent you, with Aldric\'s own lantern? Then the Hearth still has friends. Keep your voice down. She is close.' },
+  { id: 'brood', story: 1, act: 1, name: 'Webs on the Stones', giver: 'lirien', turnin: 'lirien', lvl: 5, req: 'stones', type: 'kill', mob: ['brood'], count: 1, area: { x: 47.5, y: 21.5, r: 3 },
+    text: 'A Webspinner broodmother crawled out of the deep wood when the Greenflame weakened. She has wrapped the stones in silk and smothered the brazier, and she grows fatter on the cold every night. I have put four arrows in her and she did not notice. Kill her, and I will clear the brazier.',
+    obj: 'Slay the Webspinner Broodmother', done: 'She is dead. Listen: the wood is already breathing easier.', reward: 'weapon' },
+  { id: 'greenflame', story: 1, act: 1, name: 'The Greenflame', giver: 'lirien', turnin: 'lirien', lvl: 5, req: 'brood', type: 'use', use: 'greenflame', verb: 'Light', doing: 'Kindling', area: { x: 48.5, y: 22.5, r: 3 }, xpM: .8,
+    text: 'The brazier is clear. Open the lantern against it. Do not be alarmed by the color. The Greenflame has burned green since the first elves fed it with heartwood.',
+    obj: 'Light the Greenflame at the Elder Stones', done: 'Two beacons burn. But the stones remember a third light, and it is not where it should be. Stay a moment longer.' },
+  { id: 'sootrail', story: 1, act: 1, name: 'Soot on the Wind', giver: 'lirien', turnin: 'elra', lvl: 5, req: 'greenflame', type: 'talk', actEnd: 'Act I complete: The Dimming',
+    text: 'West of here the dwarves kept a beacon of their own, the Ridgefire, in a watch hall on Sootcap Ridge. A month ago the stones felt it move. Move! The wood saw little soot-faced thieves carrying an iron pot that glowed, heading west. Captain Elra should hear this. Whoever has the Ridgefire is burning it for themselves.',
+    obj: 'Tell Captain Elra about the stolen Ridgefire', done: 'The goblins have a beacon fire? That would explain the smoke over the ridge every night. Pell and I took it for a camp. If it is the Ridgefire, this is worse than raiders. Keep your blade ready. I will need you on that ridge.' },
   { id: 'boars', name: 'Tusks in the Turnips', giver: 'elra', turnin: 'elra', lvl: 1, type: 'kill', mob: ['boar'], count: 6, area: { x: 54, y: 58, r: 9 },
     text: 'Meadow boars have been tearing up the fields north of town. Thin their numbers before they charge a child. Six should send a message.', obj: 'Slay Meadow Boars', done: 'Good work. The farmers will sleep easier tonight.', reward: 'hands' },
   { id: 'hides', name: 'Hide and Seek', giver: 'odo', turnin: 'odo', lvl: 1, type: 'collect', mob: ['boar'], item: 'Boar Hide', chance: .65, count: 5, area: { x: 47, y: 74, r: 9 },
@@ -2823,8 +2927,9 @@ const REGIONS = {
   grave: { name: 'Gravewatch Hollow', lv: '8-9', tint: 'rgba(20,30,60,.25)' },
   river: { name: 'Silverrun River', lv: '', tint: null },
   crypt: { name: 'The Sunken Crypt', lv: '9-10', tint: null },
+  barrow: { name: 'The First Warden\'s Barrow', lv: '3-4', tint: null },
 };
-const ZONE_PREFIX = { Meadow: ['Meadow', 'Farmhand\'s', 'Wayfarer\'s'], Thornwood: ['Thornwood', 'Pinewood', 'Hunter\'s'], Whisperwood: ['Whisperwood', 'Silkwoven', 'Mossy'], Sootcap: ['Soot-Stained', 'Ridgeline', 'Raider\'s'], 'Mukkle\'s': ['Mukkle\'s', 'Chieftain\'s'], Mirefen: ['Mirefen', 'Boggy', 'Reedwoven'], Gravewatch: ['Gravewatch', 'Mourning', 'Pale'], Crypt: ['Crypt-Forged', 'Sepulchral', 'Bonewrought'] };
+const ZONE_PREFIX = { Meadow: ['Meadow', 'Farmhand\'s', 'Wayfarer\'s'], Thornwood: ['Thornwood', 'Pinewood', 'Hunter\'s'], Whisperwood: ['Whisperwood', 'Silkwoven', 'Mossy'], Sootcap: ['Soot-Stained', 'Ridgeline', 'Raider\'s'], 'Mukkle\'s': ['Mukkle\'s', 'Chieftain\'s'], Mirefen: ['Mirefen', 'Boggy', 'Reedwoven'], Gravewatch: ['Gravewatch', 'Mourning', 'Pale'], Crypt: ['Crypt-Forged', 'Sepulchral', 'Bonewrought'], Barrow: ['Barrow-Kept', 'Warden\'s', 'Ashen'] };
 const ARMOR_BASE = { head: ['Cap', 'Helm', 'Hood', 'Coif'], chest: ['Jerkin', 'Hauberk', 'Vest', 'Tunic', 'Breastplate'], hands: ['Gloves', 'Gauntlets', 'Grips', 'Handwraps'], legs: ['Leggings', 'Breeches', 'Greaves', 'Trousers'], trinket: ['Charm', 'Talisman', 'Pendant', 'Lucky Coin', 'Band'] };
 const SUFFIX = { stam: 'of Vigor', pow: 'of Might', both: 'of Valor', crit: 'of Precision' };
 const RARE_ADJ = ['Gleaming', 'Stalwart', 'Runebound', 'Oathkept', 'Starlit', 'Gilded'];
@@ -2969,6 +3074,44 @@ function genWorld() {
   sp('lynx', [3, 5], 38, 8, 86, 44, 6, { sp: 2.6 });
   const rareAt = (mob, rare, f) => { const c = m.spawns.filter(s => s.mob === mob && f(s)); if (c.length) c[Math.floor(r() * c.length)].rare = rare; };
   rareAt('boar', 'ironhide', s => s.y < 60); rareAt('lynx', 'duskmane', () => true); rareAt('lurker', 'mirefang', () => true);
+  // ---- story locations (Act I, see STORY.md). Their own random stream keeps the rest of the world exactly as it was.
+  const rs = mulberry32(2024), isStructT = (i) => m.solid[i] && !m.deco[i] && m.ground[i] !== T_.WATER && m.ground[i] !== T_.SWAMPW;
+  const clearTo = (cx, cy, rad, g) => {
+    for (let y = Math.floor(cy - rad); y <= cy + rad; y++) for (let x = Math.floor(cx - rad); x <= cx + rad; x++) {
+      if (!inB(m, x, y) || Math.hypot(x + .5 - cx, y + .5 - cy) > rad) continue; const i = idx(m, x, y); if (isStructT(i)) continue;
+      m.deco[i] = 0; m.solid[i] = 0; if (g !== undefined) m.ground[i] = g; else if (m.ground[i] === T_.WATER || m.ground[i] === T_.SWAMPW) m.ground[i] = T_.MUD;
+    }
+    m.spawns = m.spawns.filter(s => Math.hypot(s.x - cx, s.y - cy) > rad + 1.5); m.objects = m.objects.filter(o => o.type !== 'glowcap' || Math.hypot(o.x - cx, o.y - cy) > rad);
+  };
+  const pathTo = (pts) => { for (let k = 0; k < pts.length - 1; k++) { const [ax, ay] = pts[k], [bx, by] = pts[k + 1], L = Math.hypot(bx - ax, by - ay); for (let s2 = 0; s2 <= L * 3; s2++) { const t2 = s2 / (L * 3), cx = ax + (bx - ax) * t2 + (rs() - .5) * .5, cy = ay + (by - ay) * t2; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = Math.round(cx + dx), y = Math.round(cy + dy); if (!inB(m, x, y)) continue; const i = idx(m, x, y), d = Math.hypot(dx, dy); if (isStructT(i)) continue; if (d <= 1.05) { m.road[i] = 1; if (m.deco[i]) { m.deco[i] = 0; m.solid[i] = 0; } } if (d < .6 && m.ground[i] !== T_.WATER && m.ground[i] !== T_.BRIDGE) m.ground[i] = T_.DIRT; } } } };
+  const addBeacon = (id, x, y, kind, light) => { m.objects.push({ type: 'beacon', id, kind, x, y }); m.solid[idx(m, Math.floor(x), Math.floor(y))] = 1; m.lights.push({ x, y, beacon: id, ...light }); };
+  const standStones = (cx, cy, rad, n, gapA, gapW) => { for (let k = 0; k < n; k++) { const a = gapA + gapW / 2 + k * (TAU - gapW) / (n - 1); const x = Math.floor(cx + Math.cos(a) * rad), y = Math.floor(cy + Math.sin(a) * rad); const i = idx(m, x, y); m.deco[i] = D_.MENHIR; m.solid[i] = 1; } };
+  // The Hearth, in Brightwater's square
+  addBeacon('hearth', 59.5, 70.5, 'hearth', { z: 1.4, r: 2.6, c: '255,170,80' });
+  // Old Emberwatch: a cold watchtower beacon on the rise east of the meadow road
+  clearTo(80.5, 50.5, 5.2, T_.GRASS);
+  raise(79, 47, 82, 50, 2.2, 'tower'); stairs(79, 50, 82, 53, 2.2, 9, 'tower'); open(78, 53, 83, 54);
+  addBeacon('emberwatch', 80.5, 48.5, 'tower', { z: 1.2, r: 5, c: '255,160,70' });
+  for (const [x, y] of [[77, 48], [84, 51], [83, 46], [77, 52]]) { const i = idx(m, x, y); m.deco[i] = D_.ROCK; m.solid[i] = 1; }
+  pathTo([[64, 60], [70, 59], [76, 57], [80.5, 54.5]]);
+  m.shrines.push({ x: 79.5, y: 56, n: 'Old Emberwatch' });
+  // The First Warden's Barrow, a turf mound in the west meadows
+  clearTo(42.5, 74.5, 5.4, T_.GRASS);
+  S('barrow', 40, 72, 5, 3);
+  for (const [x, y] of [[40, 75], [44, 75]]) { const i = idx(m, x, y); m.deco[i] = D_.PILLAR; m.solid[i] = 1; }
+  for (const [x, y] of [[38, 76], [46, 77], [39, 70]]) { const i = idx(m, x, y); m.deco[i] = D_.BONES; }
+  m.portals.push({ x: 42.5, y: 75.7, r: .9, to: 'barrow', tx: 14.5, ty: 30.5, label: 'Enter the First Warden\'s Barrow', minLvl: 3, sugLvl: 3 });
+  m.lights.push({ x: 42.5, y: 75.4, z: 1, r: 2, c: '255,150,60' });
+  pathTo([[50, 68], [46, 71], [42.5, 76.5]]);
+  // The Elder Stones: a ring of standing stones around the Greenflame, deep in Whisperwood
+  clearTo(48.5, 22.5, 6.4, T_.GRASS);
+  standStones(48.5, 22.5, 4.3, 9, Math.atan2(25 - 22.5, 50.5 - 48.5), 1.15);
+  addBeacon('greenflame', 48.5, 22.5, 'stone', { z: 1.3, r: 4.5, c: '120,255,150' });
+  for (let k = 0; k < 10; k++) { const a = rs() * TAU, d = 1.6 + rs() * 3.8, x = Math.floor(48.5 + Math.cos(a) * d), y = Math.floor(22.5 + Math.sin(a) * d), i = idx(m, x, y); if (!m.solid[i]) m.deco[i] = rs() < .7 ? D_.COBWEB : D_.FLOWER; }
+  pathTo([[63, 40], [58, 34], [54, 29], [51, 25.5]]);
+  clearTo(53.5, 28.5, 1.6);
+  m.shrines.push({ x: 53.5, y: 28.5, n: 'Elder Stones' });
+  m.spawns.push({ mob: 'brood', lv: [5, 5], x: 46.5, y: 20.5, story: 1 });
   connectMap(m, 64, 74, [...m.spawns, ...m.objects, ...m.shrines, ...m.portals, ...NPCS.filter(n => n.map === 'world').map(n => ({ x: n.x, y: n.y + .8 }))]);
   m.th = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m.th[y * W + x] = heightAt(m, x + .5, y + .5);
   return m;
@@ -3020,6 +3163,31 @@ function genCrypt() {
   m.bossRoom = { x0: 6, y0: 1, x1: 30, y1: 12 };
   return m;
 }
+
+// ---- story: the First Warden's Barrow (Act I). Same shape as genCrypt: rooms on a field of wall, ember torches, spawns that stay dead until you come back.
+function genBarrow() {
+  const W = 30, H = 34, m = makeMap('barrow', W, H);
+  m.regionAt = () => 'barrow'; m.dark = 1; m.mote = '#ffb060';
+  m.ground.fill(T_.WALL); m.solid.fill(1);
+  const room = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = idx(m, x, y); m.ground[i] = T_.FLOOR; m.solid[i] = 0; } };
+  room(11, 27, 18, 32); room(14, 21, 15, 26); room(8, 14, 21, 20); room(1, 15, 6, 19); room(7, 16, 7, 18); room(23, 15, 28, 19); room(22, 16, 22, 18); room(14, 11, 15, 13); room(5, 1, 24, 10);
+  const r = mulberry32(377);
+  const P = (x, y, d = D_.PILLAR) => { const i = idx(m, x, y); m.deco[i] = d; m.solid[i] = 1; };
+  for (const [x, y] of [[10, 15], [19, 15], [10, 19], [19, 19], [8, 3], [21, 3], [8, 8], [21, 8], [12, 28], [17, 28]]) P(x, y);
+  for (const [x, y] of [[14, 2], [15, 2], [2, 15], [27, 15]]) P(x, y, D_.TOMB);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = idx(m, x, y); if (!m.solid[i] && !m.deco[i] && r() < .06) m.deco[i] = r() < .55 ? D_.BONES : D_.COBWEB; }
+  for (const [x, y] of [[11, 27], [18, 27], [8, 14], [21, 14], [1, 15], [6, 19], [23, 19], [28, 15], [5, 1], [24, 1], [5, 10], [24, 10], [14, 11]]) m.lights.push({ x: x + .5, y: y + .5, r: 3.2, c: '255,150,60', torch: 1 });
+  m.portals.push({ x: 14.5, y: 32.3, r: .9, to: 'world', tx: 42.5, ty: 77, label: 'Leave the barrow' });
+  m.shrines = [{ x: 14.5, y: 30, n: 'Barrow Entrance' }];
+  const sp = (mob, lv, x, y) => m.spawns.push({ mob, lv, x: x + .5, y: y + .5, noRespawn: 1 });
+  sp('wisp', [3, 3], 14, 23); sp('barrowskel', [3, 3], 12, 17); sp('wisp', [3, 3], 18, 18);
+  sp('barrowskel', [3, 3], 3, 17); sp('wisp', [3, 4], 4, 16);
+  sp('barrowskel', [4, 4], 26, 17); sp('wisp', [3, 4], 25, 18);
+  sp('barrowskel', [4, 4], 7, 6); sp('barrowskel', [4, 4], 22, 6);
+  sp('sentinel', [4, 4], 14, 5);
+  return m;
+}
+const INTERIOR_EXIT = { crypt: [110.5, 17], barrow: [42.5, 77] };
 
 const BLEND_P = { [T_.COBBLE]: 1, [T_.FARM]: 1, [T_.DIRT]: 2, [T_.ROCKY]: 3, [T_.MUD]: 4, [T_.GRAVE]: 5, [T_.GRASS]: 6, [T_.FOREST]: 7 };
 function blendGround(m, x, r) {
@@ -3176,7 +3344,7 @@ function populateMap(m) {
   if (m.id === 'world') for (const v of VILLAGERS) m.ents.push(makeVillager(v));
 }
 function initWorld() {
-  G.maps.world = genWorld(); G.maps.crypt = genCrypt();
+  G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow();
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -3184,7 +3352,8 @@ function enterMap(id, x, y) {
   const pt = G.pet;
   if (old && old.ents) old.ents = old.ents.filter(e => e !== p && e !== pt);
   G.map = G.maps[id];
-  if (id === 'crypt' && (!old || old.id !== 'crypt')) populateMap(G.map);
+  if (INTERIOR_EXIT[id] && (!old || old.id !== id)) populateMap(G.map);
+  G.landmark = null;
   G.map.ents.push(p); if (pt) { G.map.ents.push(pt); pt.x = x - 1; pt.y = y + .3; pt.path = null; pt.forced = null; if (!canStand(G.map, pt.x, pt.y, pt.r)) { pt.x = x; pt.y = y; } } p.x = x; p.y = y; p.mapId = id; p.path = null; p.target = null; p.cast = null; p.approach = false;
   G.cam.x = x; G.cam.y = y; G.proj = []; G.tele = []; G.region = null; G.portalCD = 1.5;
   UI.mapChanged && UI.mapChanged();
@@ -3262,6 +3431,27 @@ function unequip(p, slot) { const it = p.equip[slot]; if (!it || slot === 'weapo
 function isUpgrade(p, it) { return !it.junk && itemScore(it) > itemScore(p.equip[it.slot]) + .5; }
 
 // ---------- quests ----------
+// ---- story: beacons and landmarks. A beacon is lit once the quest named in 'by' is done. Add new ones here and place them in genWorld's story block.
+const BEACONS = {
+  hearth: { name: 'The Hearth', always: 1 },
+  emberwatch: { name: 'Old Emberwatch', by: 'kindle1' },
+  greenflame: { name: 'The Greenflame', by: 'greenflame', green: 1 },
+};
+function beaconLit(p, id) { const b = BEACONS[id]; if (!b) return false; if (b.always) return true; const s = p && qState(p, b.by); return s === 'done' || s === 'turned'; }
+function BEACONS_LIT(p) { return Object.keys(BEACONS).filter(k => beaconLit(p, k)).length; }
+function liveLights(m) { const p = G.player, n = BEACONS_LIT(p); return m.lights.filter(L => !L.beacon || beaconLit(p, L.beacon)).map(L => L.beacon === 'hearth' ? { ...L, r: L.r * (.75 + .3 * (n - 1)) } : L); }
+// named places in the world: a banner when you walk in, a name on the minimap and the world map
+const LANDMARKS = [
+  { n: 'The Hearth', x: 59.5, y: 70.5, r: 2.6, quiet: 1 },
+  { n: 'Old Emberwatch', x: 80.5, y: 50.5, r: 5.5, sub: 'A beacon tower above the meadows' },
+  { n: 'The First Warden\'s Barrow', x: 42.5, y: 74, r: 5, sub: 'Resting place of Aldric Emberward' },
+  { n: 'The Elder Stones', x: 48.5, y: 22.5, r: 6.5, sub: 'Home of the Greenflame' },
+  { n: 'Watch Camp', x: 64.5, y: 41, r: 5 },
+  { n: 'Sootcap Camp', x: 20.5, y: 50, r: 7, sub: 'Goblin territory' },
+  { n: 'Grell\'s Hut', x: 104, y: 70, r: 5 },
+  { n: 'Crypt Gate', x: 110.5, y: 15, r: 5 },
+];
+function landmarkAt(x, y) { return LANDMARKS.find(l => Math.hypot(l.x - x, l.y - y) < l.r) || null; }
 function qState(p, id) { return p.q[id] ? p.q[id].s : null; }
 function canAccept(p, q) { return !p.q[q.id] && (!q.cls || q.cls === p.cls) && (!q.req || qState(p, q.req) === 'turned') && p.lvl >= q.lvl - 1; }
 function npcQuestMark(p, npcId) {
@@ -3292,6 +3482,7 @@ function turnInQuest(p, id) {
   if (rw.item) UI.toast('Reward: ' + rw.item.name, RARITY[rw.item.rarity].c);
   UI.toast('+' + rw.gold + ' gold', '#ffd36a');
   Social.note('quest', id); gainXP(p, rw.xp); SFX.complete(); markSave(); UI.questsChanged(); UI.bagsChanged();
+  if (q.actEnd) { const [a, b] = q.actEnd.split(': '); setTimeoutG(1.4, () => UI.banner(b || a, b ? a : '')); }
 }
 function questProgress(p, kind, key) {
   for (const q of QUESTS) {
@@ -3578,6 +3769,7 @@ function updatePlayer(dt) {
       else if (c.id === 'tame') finishTame(c.target);
       else if (c.id === 'revive') { p.petDead = false; summonPet(.5); }
       else if (c.id === 'gather') { const o = c.node; o.t = 45; questProgress(p, 'gather'); burst(o.x, o.y, '#7affc0', 12, 2); SFX.loot(); }
+      else if (c.id === 'use') finishUse(p, c);
       else doAbility(p, c.id, c.target);
     }
   }
@@ -3592,6 +3784,7 @@ function updatePlayer(dt) {
     G.regionT = .4;
     const reg = m.regionAt(Math.floor(p.x), Math.floor(p.y));
     if (reg !== G.region && reg !== 'river') { const first = G.region === null; G.region = reg; const R = REGIONS[reg]; if (!first || true) UI.zone(R.name, R.lv ? 'Level ' + R.lv : ''); }
+    if (m.id === 'world') { const lm = landmarkAt(p.x, p.y); if (lm !== G.landmark) { G.landmark = lm; if (lm && !lm.quiet && G.t - (lm.seenT || -999) > 90) { lm.seenT = G.t; UI.zone(lm.n, lm.sub || REGIONS[reg].name); } } }
     if (m.id === 'world') { const cx = Math.floor(p.x / 8), cy = Math.floor(p.y / 8); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = cx + dx, Y = cy + dy; if (X >= 0 && Y >= 0 && X < 16 && Y < 12) p.explored[Y * 16 + X] = 1; } }
     for (const e of m.ents) if (e.rare && !e.dead && dist(e, p) < 13 && G.t - (e.seenT || -999) > 120) { e.seenT = G.t; UI.toast('A rare beast is near: ' + e.name + (p.cls === 'ranger' ? '. It can be tamed!' : ''), '#ffd36a'); SFX.quest(); }
     const ex = activeQuestFor(p, 'explore'); if (ex && m.id === 'world' && Math.hypot(p.x - ex.area.x, p.y - ex.area.y) < ex.area.r) { p.q[ex.id].s = 'done'; p.q[ex.id].n = 1; UI.toast(ex.name + ' (Complete)', '#ffd36a'); SFX.quest(); UI.questsChanged(); markSave(); }
@@ -3602,9 +3795,26 @@ function updatePlayer(dt) {
   if (p.cls === 'ranger' && p.target && isTameable(p.target) && dist(p, p.target) < 12 && !(p.cast && p.cast.id === 'tame')) { const t = p.target; G.ctx = { label: 'Tame', sub: t.name + (t.lvl > p.lvl ? ' (level ' + t.lvl + ')' : ''), fn: () => startTame(t) }; }
   for (const e of m.ents) if ((e.kind === 'npc') && dist(e, p) < bd) { bd = dist(e, p); G.ctx = { label: 'Talk', sub: e.name, fn: () => interact(e) }; }
   for (const o of m.objects) if (o.type === 'glowcap' && o.t <= 0 && Math.hypot(o.x - p.x, o.y - p.y) < 1.8) { G.ctx = { label: 'Gather', sub: 'Glowcap', fn: () => gather(o) }; }
-  for (const po of m.portals) if (Math.hypot(po.x - p.x, po.y - p.y) < 2.2) { G.ctx = { label: po.to === 'crypt' ? 'Enter' : 'Leave', sub: po.label + (po.minLvl && p.lvl < 9 ? ' (level 9 suggested)' : ''), fn: () => { if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a'); enterMap(po.to, po.tx, po.ty); SFX.portal(); markSave(); } }; }
+  for (const o of m.objects) if (o.type === 'beacon' && Math.hypot(o.x - p.x, o.y - p.y) < 2.6) { const q = QUESTS.find(q => q.type === 'use' && q.use === o.id && qState(p, q.id) === 'active'); if (q) G.ctx = { label: q.verb, sub: BEACONS[o.id].name, fn: () => useBeacon(o, q) }; }
+  for (const po of m.portals) if (Math.hypot(po.x - p.x, po.y - p.y) < 2.2) { G.ctx = { label: po.to !== 'world' ? 'Enter' : 'Leave', sub: po.label + (po.minLvl && p.lvl < (po.sugLvl || 9) ? ` (level ${po.sugLvl || 9} suggested)` : ''), fn: () => { if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a'); enterMap(po.to, po.tx, po.ty); SFX.portal(); markSave(); } }; }
 }
-function cancelCast(msg) { const p = G.player; if (!p.cast) return; if (p.cast.id !== 'home' && p.cast.id !== 'gather') p.gcd = 0; p.cast = null; if (msg) floatText(p.x, p.y - 1.4, msg, '#ffb0a0', 12); }
+function cancelCast(msg) { const p = G.player; if (!p.cast) return; if (p.cast.id !== 'home' && p.cast.id !== 'gather' && p.cast.id !== 'use') p.gcd = 0; p.cast = null; if (msg) floatText(p.x, p.y - 1.4, msg, '#ffb0a0', 12); }
+// ---- story: 'use' quests ask you to search or light a beacon (see BEACONS and STORY.md)
+function useBeacon(o, q) {
+  const p = G.player;
+  if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a');
+  p.cast = { id: 'use', t: 0, total: 2, name: q.doing || 'Working', node: o, qid: q.id };
+}
+function finishUse(p, c) {
+  const q = QMAP[c.qid], o = c.node; if (qState(p, q.id) !== 'active') return;
+  p.q[q.id].s = 'done'; p.q[q.id].n = 1;
+  const B = BEACONS[o.id], lit = beaconLit(p, o.id);
+  burst(o.x, o.y - .4, B.green ? '#8affa0' : '#ffb040', lit ? 30 : 12, lit ? 3.5 : 1.5, lit ? 1.1 : .7); if (lit) G.shake = Math.max(G.shake, .25);
+  UI.toast(q.name + ' (Complete)', '#ffd36a'); SFX.quest();
+  if (lit) setTimeoutG(.5, () => UI.banner(B.name + ' burns again', BEACONS_LIT(p) + ' of ' + Object.keys(BEACONS).length + ' beacons lit'));
+  if (q.lore) setTimeoutG(.6, () => UI.show('lore', q.lore));
+  UI.questsChanged(); markSave();
+}
 function gather(o) {
   const p = G.player, q = activeQuestFor(p, 'gather');
   if (!q) return UI.toast('You have no use for glowcaps yet', '#ccc');
@@ -3742,7 +3952,7 @@ const SAVE_KEY = 'emberreach-save-1';
 function markSave() { G.dirty = true; }
 function serialize() {
   const p = G.player;
-  return { v: 1, t: Date.now(), cls: p.cls, name: p.name, lvl: p.lvl, xp: p.xp, gold: p.gold, hp: Math.round(p.hp), res: Math.round(p.res), map: p.mapId === 'crypt' ? 'world' : p.mapId, x: p.mapId === 'crypt' ? 110.5 : +p.x.toFixed(2), y: p.mapId === 'crypt' ? 17 : +p.y.toFixed(2), q: p.q, qrew: p.qrew, equip: p.equip, bags: p.bags, potions: p.potions, talents: p.talents, stats: p.stats, explored: p.explored.join(''), flags: p.flags, look: p.look, pets: p.pets, petIdx: p.petIdx, petOut: p.petOut, petDead: p.petDead, petHpF: G.pet && !G.pet.dead ? +(G.pet.hp / G.pet.maxhp).toFixed(2) : p.petHpF, journal: p.journal, realm: p.realm || null, ev: p.ev || [], uid: UID };
+  return { v: 1, t: Date.now(), cls: p.cls, name: p.name, lvl: p.lvl, xp: p.xp, gold: p.gold, hp: Math.round(p.hp), res: Math.round(p.res), map: INTERIOR_EXIT[p.mapId] ? 'world' : p.mapId, x: INTERIOR_EXIT[p.mapId] ? INTERIOR_EXIT[p.mapId][0] : +p.x.toFixed(2), y: INTERIOR_EXIT[p.mapId] ? INTERIOR_EXIT[p.mapId][1] : +p.y.toFixed(2), q: p.q, qrew: p.qrew, equip: p.equip, bags: p.bags, potions: p.potions, talents: p.talents, stats: p.stats, explored: p.explored.join(''), flags: p.flags, look: p.look, pets: p.pets, petIdx: p.petIdx, petOut: p.petOut, petDead: p.petDead, petHpF: G.pet && !G.pet.dead ? +(G.pet.hp / G.pet.maxhp).toFixed(2) : p.petHpF, journal: p.journal, realm: p.realm || null, ev: p.ev || [], uid: UID };
 }
 function deserialize(d) {
   UID = Math.max(UID, d.uid || 1000);
@@ -3979,7 +4189,7 @@ const GROUP_MAX = 5;
 function realmClean(s) { return String(s || '').toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '').slice(0, 24); }
 function realmNew() { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)]; return pick(['ember', 'oak', 'lantern', 'thorn', 'river', 'ash', 'wolf', 'hearth']) + '-' + s; }
 function socZone(mapId, x, y) {
-  const m = G.maps[mapId]; if (!m) return 'somewhere far away'; if (mapId === 'crypt') return 'the Crypt';
+  const m = G.maps[mapId]; if (!m) return 'somewhere far away'; if (mapId === 'crypt') return 'the Crypt'; if (mapId === 'barrow') return 'the Barrow';
   const z = m.regionAt(Math.floor(clamp(x, 0, m.w - 1)), Math.floor(clamp(y, 0, m.h - 1))); return (REGIONS[z === 'river' ? 'meadow' : z] || REGIONS.meadow).name;
 }
 function agoText(t) { const s = Math.max(0, (Date.now() - t) / 1000); if (s < 90) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400 * 2) return Math.round(s / 3600) + ' h ago'; return Math.round(s / 86400) + ' days ago'; }
@@ -4313,7 +4523,7 @@ const UIx = {
     $('#ufResBar').querySelector('i').style.background = p.cls === 'warden' ? 'linear-gradient(#e85a4a,#9a2018)' : p.cls === 'pyro' ? 'linear-gradient(#5a9aff,#2a5ac0)' : 'linear-gradient(#f0d060,#b08a20)';
     document.querySelector('.mb[data-p="pets"]').hidden = p.cls !== 'ranger';
     this.buildAbilities(); this.questsChanged(); this.bagsChanged(); this.alerts(); this.petChanged();
-    if (!p.flags.tip1) { p.flags.tip1 = 1; this.tip('Drag anywhere on the left side of the screen to walk. Tap people and creatures to interact.<br><br>Start with <b>Captain Elra</b> in the town square, the one with a gold <b>!</b> over her head.'); }
+    if (!p.flags.tip1) { p.flags.tip1 = 1; this.tip('Drag anywhere on the left side of the screen to walk. Tap people and creatures to interact.<br><br>Start with <b>Keeper Ashvale</b> beside the Hearth in the town square. Look for the gold <b>!</b> over the keeper\'s head.'); }
   },
   frame(dt) {
     this.frameT -= dt; if (this.frameT > 0) return; this.frameT = .08;
@@ -4350,7 +4560,7 @@ const UIx = {
     if (p.cast) { cb.hidden = false; cb.querySelector('i').style.transform = `scaleX(${p.cast.t / p.cast.total})`; cb.querySelector('b').textContent = p.cast.name; } else cb.hidden = true;
     const cx = $('#ctxBtn');
     if (G.ctx && !p.dead) { cx.hidden = false; const h = `${esc(G.ctx.label)}<small>${esc(G.ctx.sub)}</small>`; if (cx.dataset.h !== h) { cx.innerHTML = h; cx.dataset.h = h; } } else cx.hidden = true;
-    const zn = G.map.regionAt(Math.floor(p.x), Math.floor(p.y)); $('#mmZone').textContent = REGIONS[zn === 'river' ? (G.region || 'meadow') : zn].name;
+    const zn = G.map.regionAt(Math.floor(p.x), Math.floor(p.y)), lmk = G.map.id === 'world' && landmarkAt(p.x, p.y); $('#mmZone').textContent = lmk ? lmk.n : REGIONS[zn === 'river' ? (G.region || 'meadow') : zn].name;
     $('#joyHint').hidden = p.stats.play > 40;
     if (p.hp < p.maxhp * .3 && !p.flags.tipHp && inCombat(p)) { p.flags.tipHp = 1; this.tip('Health is low! Press the red <b>potion</b> button to heal. Out of combat, health comes back quickly on its own.'); }
   },
@@ -4385,9 +4595,9 @@ const UIx = {
   close() { $('#panel').hidden = true; this.open = null; this.sel = null; this.vendor = false; this.nextTip(); },
   show(name, arg) {
     this.open = name; this.sel = null; $('#panel').hidden = false; $('#tip').hidden = true;
-    const T = { hero: 'Hero', quests: 'Quest Log', abilities: 'Abilities', talents: 'Talents', map: 'World Map', menu: 'Menu', talk: '', vendor: 'Dalla\'s Wares', pets: 'Pets' };
+    const T = { hero: 'Hero', quests: 'Quest Log', abilities: 'Abilities', talents: 'Talents', map: 'World Map', menu: 'Menu', talk: '', vendor: 'Dalla\'s Wares', pets: 'Pets', lore: '' };
     $('#pTitle').textContent = T[name] || '';
-    if (name === 'hero') this.renderHero(); else if (name === 'quests') this.renderQuests(); else if (name === 'talents') this.renderTalents(); else if (name === 'abilities') this.renderAbilities(); else if (name === 'map') this.renderMap(); else if (name === 'menu') this.renderMenu(); else if (name === 'talk') this.renderTalk(arg); else if (name === 'vendor') this.renderVendor(); else if (name === 'pets') this.renderPets();
+    if (name === 'hero') this.renderHero(); else if (name === 'quests') this.renderQuests(); else if (name === 'talents') this.renderTalents(); else if (name === 'abilities') this.renderAbilities(); else if (name === 'map') this.renderMap(); else if (name === 'menu') this.renderMenu(); else if (name === 'talk') this.renderTalk(arg); else if (name === 'vendor') this.renderVendor(); else if (name === 'pets') this.renderPets(); else if (name === 'lore') this.renderLore(arg);
     $('#pBody').scrollTop = 0;
   },
   // ---- hero ----
@@ -4438,13 +4648,18 @@ const UIx = {
     on('iDel', e => { if (e.target.dataset.c) { p.bags = p.bags.filter(b => b.uid !== it.uid); this.sel = null; markSave(); this.bagsChanged(); this.renderHero(); } else { e.target.dataset.c = 1; e.target.textContent = 'Tap again to destroy'; } });
   },
   // ---- quests ----
+  renderLore(L) {
+    $('#pTitle').textContent = L.title;
+    $('#pBody').innerHTML = `<div class="lore">${L.text.map(t => `<p>${esc(t)}</p>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn pri" id="loreOk">Close</button></div>`;
+    $('#loreOk').onclick = () => this.close();
+  },
   renderQuests() {
     const p = G.player, b = $('#pBody');
     const act = QUESTS.filter(q => ['active', 'done'].includes(qState(p, q.id)));
     const doneN = QUESTS.filter(q => qState(p, q.id) === 'turned').length;
     let h = `<p style="color:var(--dim)">${doneN} of ${QUESTS.length} quests finished.</p>`;
     if (!act.length) h += `<p>No active quests. Look for people with a gold <b style="color:var(--gold)">!</b> over their heads.${nextQuestHint(p)}</p>`;
-    h += `<div class="qlog">` + act.map(q => { const st = p.q[q.id], done = st.s === 'done'; const prog = done ? 'Complete. Return to ' + NPCS.find(n => n.id === q.turnin).name + '.' : (q.count ? `${q.type === 'kill' ? q.obj : q.item}: ${st.n}/${q.count}` : q.obj); return `<div class="ql${done ? ' done' : ''}"><b>${esc(q.name)}</b> <small>Level ${q.lvl}</small><div>${esc(prog)}</div><p style="font-size:14px;color:var(--dim)">${esc(q.text)}</p><button class="btn" data-ab="${q.id}" style="min-height:36px;font-size:13px">Abandon</button></div>`; }).join('') + `</div>`;
+    h += `<div class="qlog">` + act.map(q => { const st = p.q[q.id], done = st.s === 'done'; const prog = done ? 'Complete. Return to ' + NPCS.find(n => n.id === q.turnin).name + '.' : (q.count ? `${q.type === 'kill' ? q.obj : q.item}: ${st.n}/${q.count}` : q.obj); return `<div class="ql${done ? ' done' : ''}">${q.story ? '<span class="stag">Story</span>' : ''}<b>${esc(q.name)}</b> <small>Level ${q.lvl}</small><div>${esc(prog)}</div><p style="font-size:14px;color:var(--dim)">${esc(q.text)}</p><button class="btn" data-ab="${q.id}" style="min-height:36px;font-size:13px">Abandon</button></div>`; }).join('') + `</div>`;
     b.innerHTML = h;
     b.querySelectorAll('[data-ab]').forEach(x => x.onclick = () => { if (x.dataset.c) { delete p.q[x.dataset.ab]; markSave(); this.questsChanged(); this.renderQuests(); } else { x.dataset.c = 1; x.textContent = 'Tap again to abandon'; } });
   },
@@ -4543,7 +4758,7 @@ const UIx = {
   // ---- map ----
   renderMap() {
     const p = G.player, m = G.map, b = $('#pBody');
-    b.innerHTML = `<canvas id="mapC"></canvas><div class="legend"><span><i style="background:#fff"></i>You</span><span><i style="background:#ffd36a"></i>Quest giver</span><span><i style="background:#ffd36a55;border:1px solid #ffd36a"></i>Quest area</span><span><i style="background:#5aff7a"></i>Shrine</span></div>`;
+    b.innerHTML = `<canvas id="mapC"></canvas><div class="legend"><span><i style="background:#fff"></i>You</span><span><i style="background:#ffd36a"></i>Quest giver</span><span><i style="background:#ffd36a55;border:1px solid #ffd36a"></i>Quest area</span><span><i style="background:#5aff7a"></i>Shrine</span><span><i style="background:#ffa040"></i>Beacon</span></div>`;
     const c = $('#mapC'), sc = 5; c.width = m.w * sc; c.height = m.h * sc; const x = c.getContext('2d');
     x.imageSmoothingEnabled = false; x.drawImage(m.mini, 0, 0, c.width, c.height);
     if (m.id === 'world') {
@@ -4552,6 +4767,9 @@ const UIx = {
       const labels = [['Brightwater', 64, 58], ['Whisperwood', 60, 22], ['Sootcap Ridge', 18, 38], ['The Mirefen', 108, 50], ['Gravewatch Hollow', 108, 5], ['Goldenreach', 44, 88]];
       x.font = `800 ${sc * 3.2}px Cinzel,serif`; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#000';
       for (const [n, lx, ly] of labels) { x.strokeText(n, lx * sc, ly * sc); x.fillStyle = '#ffe9b0'; x.fillText(n, lx * sc, ly * sc); }
+      x.font = `700 ${sc * 2.2}px Cinzel,serif`; x.lineWidth = 3;
+      for (const l of LANDMARKS) { if (l.quiet || !p.explored[Math.floor(l.y / 8) * 16 + Math.floor(l.x / 8)] || ['Watch Camp', 'Grell\'s Hut', 'Crypt Gate'].includes(l.n)) continue; const ly = l.y + 5; x.strokeText(l.n, l.x * sc, ly * sc); x.fillStyle = '#f0dcc0'; x.fillText(l.n, l.x * sc, ly * sc); }
+      for (const o of m.objects) if (o.type === 'beacon') { const lit = beaconLit(p, o.id), cx = o.x * sc, cy = o.y * sc; x.fillStyle = lit ? (BEACONS[o.id].green ? '#7aff9a' : '#ffa040') : '#6a6470'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy - 9); x.quadraticCurveTo(cx + 7, cy - 1, cx, cy + 5); x.quadraticCurveTo(cx - 7, cy - 1, cx, cy - 9); x.fill(); x.stroke(); }
     }
     for (const s of m.shrines) { x.fillStyle = '#5aff7a'; x.beginPath(); x.arc(s.x * sc, s.y * sc, 4, 0, TAU); x.fill(); }
     for (const e of m.ents) if (e.kind === 'npc') { const mk = npcQuestMark(p, e.def.id); x.fillStyle = mk === '!' || mk === '?' ? '#ffd36a' : '#c0a070'; x.beginPath(); x.arc(e.x * sc, e.y * sc, mk ? 6 : 4, 0, TAU); x.fill(); if (mk === '!' || mk === '?') { x.fillStyle = '#000'; x.font = `800 ${10}px sans-serif`; x.fillText(mk, e.x * sc, e.y * sc + 4); } }
@@ -4584,18 +4802,20 @@ const UIx = {
     if (qid) {
       const q = QMAP[qid], st = qState(p, qid), rw = questReward(p, q);
       const turning = st === 'done' && q.turnin === def.id;
-      h += `<div class="qtext"><h3>${esc(q.name)}</h3>${esc(turning ? q.done : q.text)}${!turning ? `<div class="obj">${esc(q.obj)}${q.count ? ' (' + (st ? p.q[qid].n : 0) + '/' + q.count + ')' : ''}</div>` : ''}</div>`;
+      h += `<div class="qtext"><h3>${q.story ? '<span class="stag">Story</span>' : ''}${esc(q.name)}</h3>${esc(turning ? q.done : q.text)}${!turning ? `<div class="obj">${esc(q.obj)}${q.count ? ' (' + (st ? p.q[qid].n : 0) + '/' + q.count + ')' : ''}</div>` : ''}</div>`;
       h += `<div class="rew"><span>Reward:</span>${rw.xp ? `<span style="color:#c89cff">${rw.xp} XP</span>` : ''}<span style="color:var(--gold)">${rw.gold} gold</span>${rw.item ? `<button class="slot" id="rwI" style="width:46px;border-color:${RARITY[rw.item.rarity].c}"><img alt="" src="${itemIcon(rw.item)}"></button><span style="color:${RARITY[rw.item.rarity].c}">${esc(rw.item.name)}</span>` : ''}</div>`;
       if (rw.item) h += `<div style="color:var(--dim);font-size:14px;margin-top:4px">${statLine(rw.item).join(' · ')}</div>`;
       h += `<div class="row" style="margin-top:14px">`;
       if (!st && canAccept(p, q)) h += `<button class="btn pri" id="qAcc">Accept</button>`;
       if (turning) h += `<button class="btn pri" id="qDone">Complete quest</button>`;
+      if (q.lore && st) h += `<button class="btn" id="qLore">Read ${esc(q.lore.title.replace(/^The /, 'the '))}</button>`;
       h += `<button class="btn" id="qBack">Back</button></div>`;
       b.innerHTML = h;
       const on = (id, fn) => { const e = $('#' + id); if (e) e.onclick = fn; };
       on('qAcc', () => { acceptQuest(p, qid); if (QUESTS.some(n => (n.giver === def.id && canAccept(p, n)) || (n.turnin === def.id && qState(p, n.id) === 'done'))) this.renderTalk(def); else this.close(); });
       on('qDone', () => { turnInQuest(p, qid); if (qState(p, qid) === 'turned') { const nx = QUESTS.find(n => n.giver === def.id && canAccept(p, n)); if (nx) this.renderTalk(def, nx.id); else this.renderTalk(def); } });
       on('qBack', () => this.renderTalk(def));
+      on('qLore', () => this.show('lore', q.lore));
       return;
     }
     h += `<p style="font-size:16px">${esc(def.hi)}</p>`;
@@ -5185,6 +5405,10 @@ function render() {
     if (o.type === 'fire') {
       items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 18, h: 34, draw: (c, sx, sy) => ISO.liveFire(c, [sx, sy], t, false) });
       if (Math.random() < .2) G.fx.push({ x: o.x + rnd(-.15, .15), y: o.y - .6, gy: o.y, vx: rnd(-.2, .2), vy: -1.5, t: 0, dur: .7, col: '#ffb040', sz: .07 });
+    } else if (o.type === 'beacon') {
+      const lit = beaconLit(p, o.id), B = BEACONS[o.id], n = BEACONS_LIT(p), b = { kind: o.kind, lit, green: B.green, power: o.id === 'hearth' ? .55 + .22 * n : o.kind === 'tower' ? 1 : .85, web: o.id === 'greenflame' && !lit && qState(p, 'brood') !== 'turned' };
+      items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 44, h: 76, draw: (c, sx, sy) => ISO.liveBeacon(c, [sx, sy], t, b) });
+      if (lit && Math.random() < .3) G.fx.push({ x: o.x + rnd(-.2, .2), y: o.y - .9, gy: o.y, vx: rnd(-.2, .2), vy: -1.6, t: 0, dur: .9, col: B.green ? '#9affb0' : '#ffb040', sz: .07 });
     } else if (o.type === 'glowcap') {
       const on = o.t <= 0, q = p && activeQuestFor(p, 'gather');
       items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 22, h: 30, draw: (c, sx, sy) => ISO.liveGlowcap(c, [sx, sy], on, t, o.x) });
@@ -5193,7 +5417,7 @@ function render() {
   }
   for (const po of m.portals) {
     if (!inView(po, v, 2)) continue;
-    const col = po.to === 'crypt' ? '120,255,140' : '255,220,140';
+    const col = po.to === 'crypt' ? '120,255,140' : po.to === 'barrow' ? '255,150,60' : '255,220,140';
     items.push({ x: po.x, y: po.y, z: heightAt(m, po.x, po.y), w: 30, h: 66, draw: (c, sx, sy) => ISO.livePortal(c, [sx, sy], t, col) });
     if (Math.random() < .25) { const a = Math.random() * TAU; G.fx.push({ x: po.x + Math.cos(a) * .5, y: po.y - 1 + Math.sin(a) * .7, gy: po.y, vx: 0, vy: -.8, t: 0, dur: .8, col: `rgb(${col})`, sz: .07 }); }
   }
@@ -5253,7 +5477,7 @@ function render() {
   const res = ISO.frame(x, m, { items, ground, air, t, night: m.dark ? 0 : night });
   // lights (additive glows)
   worldXf(x); x.globalCompositeOperation = 'lighter';
-  for (const L of m.lights.concat(Social.lights(m.id))) {
+  for (const L of liveLights(m).concat(Social.lights(m.id))) {
     if (!inView(L, v, 4)) continue; const q = ISO.worldPx(L.x, L.y, (L.z || .35) + heightAt(m, L.x, L.y)), r = L.r * 44 * (1 + Math.sin(t * 5 + L.x) * .04);
     const g = x.createRadialGradient(q[0], q[1], 0, q[0], q[1], r); g.addColorStop(0, `rgba(${L.c},${.18 + night * .14})`); g.addColorStop(1, `rgba(${L.c},0)`); x.fillStyle = g; x.fillRect(q[0] - r, q[1] - r, r * 2, r * 2);
   }
@@ -5305,7 +5529,7 @@ const AMB = {
 };
 function ambient(m, v) {
   const p = G.player || { x: G.cam.x, y: G.cam.y }; if (!G.dt || G.fx.length > 300) return;
-  if (m.dark) { if (Math.random() < G.dt * 3) G.fx.push({ x: rnd(v.x0, v.x1), y: rnd(v.y0, v.y1), vx: 0, vy: -.1, t: 0, dur: 4, col: '#7affa0', sz: .06, float: 1.5, ph: Math.random() * 9, blink: 1 }); return; }
+  if (m.dark) { if (Math.random() < G.dt * 3) G.fx.push({ x: rnd(v.x0, v.x1), y: rnd(v.y0, v.y1), vx: 0, vy: -.1, t: 0, dur: 4, col: m.mote || '#7affa0', sz: .06, float: 1.5, ph: Math.random() * 9, blink: 1 }); return; }
   const reg = m.regionAt(Math.floor(p.x), Math.floor(p.y)), list = (AMB[reg] || []).slice();
   const tod = timeOfDay(); if (tod.night > .5 && reg !== 'grave' && reg !== 'swamp') list.push({ col: '#e8ff80', n: 3 * tod.night, vy: -.05, dur: 4, sz: .07, blink: 1 });
   for (const a of list) if (Math.random() < a.n * G.dt) G.fx.push({ x: rnd(v.x0 + 1, v.x1 - 1), y: rnd(v.y0 + 1, v.y1 - 1), vx: (a.vx || 0) * rnd(.6, 1.4), vy: a.vy * rnd(.6, 1.4), t: 0, dur: a.dur * rnd(.7, 1.3), col: a.col, sz: a.sz, float: rnd(1, 2.5), ph: Math.random() * 9, blink: a.blink });
@@ -5319,7 +5543,7 @@ function drawDark(m, a, v, wins) {
   const holeS = (sx, sy, r, k) => { const rr = r * 44 * SC / q; const g = lx.createRadialGradient(sx / q, sy / q, 0, sx / q, sy / q, rr); g.addColorStop(0, `rgba(0,0,0,${k})`); g.addColorStop(.6, `rgba(0,0,0,${k * .6})`); g.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = g; lx.fillRect(sx / q - rr, sy / q - rr, rr * 2, rr * 2); };
   const hole = (wx, wy, z, r, k) => { const s = ISO.toScreen(wx, wy, z + heightAt(m, wx, wy)); holeS(s[0], s[1], r, k); };
   const p = G.player; if (p) hole(p.x, p.y, .6, 6, 1);
-  for (const Li of m.lights.concat(Social.lights(m.id))) if (inView(Li, v, 4)) hole(Li.x, Li.y, Li.z || .35, Li.r * 1.3, .9);
+  for (const Li of liveLights(m).concat(Social.lights(m.id))) if (inView(Li, v, 4)) hole(Li.x, Li.y, Li.z || .35, Li.r * 1.3, .9);
   for (const po of m.portals) hole(po.x, po.y, .8, 3, .8);
   for (const q2 of G.proj) if (q2.kind === 'fire') hole(q2.x, q2.y + .5, .6, 2, .7);
   for (const tl of G.tele) hole(tl.x, tl.y, 0, tl.r + 1, .6);
