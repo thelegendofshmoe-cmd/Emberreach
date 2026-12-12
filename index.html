@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612120212">
+<meta name="emberreach-build" content="202612120440">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer or Ranger, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -35,14 +35,15 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .bar i{position:absolute;inset:0;width:100%;transform-origin:left;background:linear-gradient(#5fe06a,#2a9a36)}
 .bar.res i{background:linear-gradient(#5a9aff,#2a5ac0)}
 .bar b{position:relative;display:block;text-align:center;font-size:11px;line-height:12px;font-weight:800;text-shadow:0 0 3px #000,0 0 2px #000}
-#uf{top:calc(var(--st) + 8px);left:calc(var(--sl) + 8px);width:190px}
-#tf{top:calc(var(--st) + 8px);left:calc(var(--sl) + 206px);width:178px;padding-left:9px}
-#pf{top:calc(var(--st) + 64px);left:calc(var(--sl) + 8px);width:156px;padding:3px 6px 3px 3px;gap:5px}
+/* left column: your frame, pet, target, gold and quests stack without overlapping */
+#lcol{position:absolute;top:calc(var(--st) + 8px);left:calc(var(--sl) + 8px);display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none;max-width:calc(100vw - 140px)}
+#lcol>.frame{position:relative;pointer-events:auto}
+#uf{width:190px;order:0}#pf{order:1}#tf{order:2}#gold{order:3}#track{order:4}
+#tf{width:190px;padding-left:9px}
+#pf{width:156px;padding:3px 6px 3px 3px;gap:5px}
 #pf .port{width:28px;height:28px;border-width:1.5px;background-size:92%}
 #pf .bar{height:10px}#pf .bar b{font-size:9.5px;line-height:9px}
 #pf.dead{filter:grayscale(1) brightness(.7)}
-#hud.haspet #gold{top:calc(var(--st) + 100px)}
-#hud.haspet #track{top:calc(var(--st) + 120px)}
 .petcard{display:flex;gap:12px;align-items:center;background:#1c140eea;border:1.5px solid var(--gold2);border-radius:12px;padding:10px}
 .petcard canvas,.pj canvas,.stab canvas{image-rendering:pixelated}
 .petcard canvas{width:84px;height:72px;background:radial-gradient(#3a2a18,#120d0a 70%);border-radius:10px;flex:none}
@@ -59,14 +60,19 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .elite{border-color:#e9c46a;box-shadow:0 0 0 1px #e9c46a66,0 2px 8px #0008}
 #tfAur{display:flex;gap:3px;min-height:0;font-size:10px}
 #tfAur span{background:#000a;border-radius:3px;padding:0 3px}
-#mmWrap{position:absolute;top:calc(var(--st) + 8px);right:calc(var(--sr) + 8px);width:100px;display:grid;gap:4px;justify-items:center}
-#viewBtns{display:flex;gap:6px}#viewBtns button{width:34px;height:34px;border-radius:50%;border:2px solid var(--gold2);background:#1c1820e0;color:#f3e3b8;font-size:19px;line-height:1;padding:0;box-shadow:0 2px 6px #0008;touch-action:manipulation}#viewBtns button:active{transform:scale(.92);background:#3a3024}
+/* right column: minimap, view buttons, then the menu, stacked so nothing covers the map */
+#rcol{position:absolute;top:calc(var(--st) + 8px);right:calc(var(--sr) + 8px);display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
+#rcol>*{pointer-events:auto}
+#mmWrap{width:112px;display:grid;gap:4px;justify-items:center}
+#viewBtns{display:flex;gap:6px}#viewBtns button{width:32px;height:32px;border-radius:50%;border:2px solid var(--gold2);background:#1c1820e0;color:#f3e3b8;font-size:19px;line-height:1;padding:0;box-shadow:0 2px 6px #0008;touch-action:manipulation}#viewBtns button:active{transform:scale(.92);background:#3a3024}
 #mmBtn{position:relative;padding:0;border:0;background:none;border-radius:50%;cursor:pointer;display:block}#mmBtn:active{transform:scale(.96)}#mmHint{position:absolute;left:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:linear-gradient(#33261b,#1a130e);border:1.5px solid var(--gold2);display:grid;place-items:center}#mmHint svg{width:15px;height:15px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #mm{display:block;width:100px;height:100px;border-radius:50%;border:2px solid var(--gold2);background:#000;box-shadow:0 2px 8px #0008;image-rendering:pixelated}
 #mmZone{font-size:11px;font-weight:800;text-align:center;text-shadow:0 1px 2px #000,0 0 3px #000;line-height:1.1;color:var(--gold)}
-#menu{position:absolute;display:flex;gap:6px;flex-direction:column;top:calc(var(--st) + 140px);right:calc(var(--sr) + 8px)}
-.mb{width:44px;height:44px;border-radius:10px;background:linear-gradient(#33261b,#1a130e);border:1.5px solid var(--gold2);display:grid;place-items:center;position:relative;padding:0}
-.mb svg{width:24px;height:24px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#menu{display:grid;grid-template-columns:auto;gap:6px}
+.mb{width:50px;height:50px;border-radius:10px;background:linear-gradient(#33261b,#1a130e);border:1.5px solid var(--gold2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;padding:0;box-shadow:0 2px 6px #0008}
+.mb:active{transform:scale(.94)}
+.mb svg{width:22px;height:22px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mb .lb{font:800 9.5px/1 'Alegreya Sans',system-ui,sans-serif;color:var(--dim);letter-spacing:.02em}
 .mb .dot{position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#ffcf3a;border:2px solid #1a120c;display:none}
 .mb.alert .dot{display:block;animation:pulse 1s infinite}
 .mb .cnt{position:absolute;bottom:-5px;right:-5px;min-width:17px;height:17px;border-radius:9px;background:#3a9ae0;color:#fff;font:800 11px/17px system-ui,sans-serif;text-align:center;padding:0 3px;border:1.5px solid #0e1a24}
@@ -82,8 +88,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .fnote{color:var(--dim);font-size:13px;margin:6px 0}
 textarea.fin{font:inherit;font-size:16px;min-height:70px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--gold2);background:#120d0a;color:var(--ink);width:100%;resize:vertical}
 @keyframes pulse{50%{transform:scale(1.25)}}
-#gold{position:absolute;top:calc(var(--st) + 70px);left:calc(var(--sl) + 8px);font-size:12px;font-weight:800;color:var(--gold);text-shadow:0 1px 2px #000;display:flex;gap:10px}
-#track{position:absolute;top:calc(var(--st) + 90px);left:calc(var(--sl) + 8px);width:200px;display:grid;gap:5px;font-size:12.5px;text-shadow:0 1px 2px #000,0 0 4px #000;pointer-events:none}
+#gold{padding-left:4px;font-size:12px;font-weight:800;color:var(--gold);text-shadow:0 1px 2px #000;display:flex;gap:10px}
+#track{width:200px;padding-left:4px;display:grid;gap:5px;font-size:12.5px;text-shadow:0 1px 2px #000,0 0 4px #000;pointer-events:none}
 #track .tq b{color:var(--gold);display:block;font-size:13px}
 #track .tq.done b{color:#7aff8a}
 #abil{position:absolute;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 18px);width:250px;height:230px;pointer-events:none}
@@ -100,7 +106,7 @@ textarea.fin{font:inherit;font-size:16px;min-height:70px;padding:8px 12px;border
 .ab.sm{width:46px;height:46px}
 .ab.flash{animation:abf .25s}
 @keyframes abf{0%{transform:scale(.88)}100%{transform:scale(1)}}
-#ctxBtn{position:absolute;right:calc(var(--sr) + 22px);bottom:calc(var(--sb) + 262px);padding:10px 16px;min-height:44px;border-radius:22px;background:linear-gradient(#f0cf7a,#b88a30);color:#1a1008;border:2px solid #fff3c0;font-weight:800;box-shadow:0 3px 10px #000a;max-width:60vw;text-align:left;line-height:1.1}
+#ctxBtn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 24px);padding:10px 16px;min-height:44px;border-radius:22px;background:linear-gradient(#f0cf7a,#b88a30);color:#1a1008;border:2px solid #fff3c0;font-weight:800;box-shadow:0 3px 10px #000a;max-width:min(60vw,280px);text-align:center;line-height:1.1}
 #ctxBtn small{display:block;font-size:11px;font-weight:700;opacity:.8}
 #castbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 120px);width:min(260px,60vw);height:20px;background:#0a0807;border:1.5px solid var(--gold2);border-radius:6px;overflow:hidden}
 #castbar i{position:absolute;inset:0;background:linear-gradient(#ffd36a,#c08a20);transform-origin:left}
@@ -167,6 +173,22 @@ h4{margin:14px 0 6px;font:800 15px Cinzel,serif;color:var(--gold)}
 .tal.on{border-color:var(--gold);background:#3a2a12;box-shadow:0 0 0 1px var(--gold)}
 .tal:disabled{opacity:.4}
 .tlvl{font-size:12px;color:var(--dim);margin:4px 0}
+/* abilities */
+.abtop{display:flex;flex-wrap:wrap;gap:6px}.abtop span{background:#120d0a;border:1.5px solid var(--line);border-radius:14px;padding:3px 10px;font-size:13px}.abtop b{color:var(--gold);margin-right:3px}
+.abnote{color:var(--dim);font-size:13.5px;margin-top:8px}
+.ablist{display:grid;gap:8px}
+.abc{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:start;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:#1e160f}
+.abc.locked{background:#15100c}.abc.locked .abi img{filter:grayscale(1) brightness(.5)}.abc.locked .abh b{color:var(--dim)}
+.abi{position:relative;width:52px;height:52px}.abi img{width:52px;height:52px;border-radius:50%;border:2px solid var(--gold2);display:block}
+.abi span{position:absolute;right:-4px;bottom:-4px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:#1a120c;border:1.5px solid var(--gold);color:var(--gold);font:800 11px/17px system-ui,sans-serif;text-align:center}
+.abh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px}.abh b{font:800 16px Cinzel,serif;color:var(--gold)}.abh em{font-style:normal;font-size:12px;color:#ff9a7a;font-weight:800}.abh em.ok{color:var(--dim);font-weight:700}
+.abtags{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0}.abtags span{font-size:12px;font-weight:800;padding:1px 8px;border-radius:10px;background:#120d0a;border:1px solid #4a3820;color:var(--ink)}
+.abtags span:first-child{color:#9fd0ff;border-color:#2a4a6a}
+.abdmg{font-size:15px}.abdmg b{color:#ffd36a;font-size:17px}.abdmg small{color:var(--dim)}
+.abc p{margin:4px 0!important;font-size:14px}
+.abc ul{margin:4px 0 0;padding-left:18px;font-size:13.5px;color:#e4d6b6}.abc li{margin:2px 0}
+.abtal{margin-top:6px;font-size:13px;color:var(--dim);border-top:1px dashed #4a3820;padding-top:5px}.abtal span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}.abtal b{color:var(--ink)}
+.abtal.on{color:#e8dcc0}.abtal.on span{color:#7aff8a}
 #mapC{width:100%;border-radius:8px;border:1.5px solid var(--gold2);image-rendering:pixelated;background:#000}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:6px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
@@ -242,45 +264,49 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 #death{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(#0006,#300a0acc)}
 #death .tbox b{font:800 40px Cinzel,serif;color:#ff8a7a;text-shadow:0 3px 0 #300}
 @media (orientation:portrait){
-  #tf{top:calc(var(--st) + 66px);left:calc(var(--sl) + 8px);width:190px}
-  #gold{top:auto;bottom:calc(var(--sb) + 172px);left:calc(var(--sl) + 12px)}
-  #track{top:calc(var(--st) + 124px);width:170px}
-  #hud.haspet #tf{top:calc(var(--st) + 98px)}
-  #hud.haspet #track{top:calc(var(--st) + 154px)}
-  #hud.haspet #gold{top:auto}
+  #menu{grid-template-columns:repeat(2,auto)}
+  #track{width:170px}
   #toasts{top:calc(var(--st) + 190px)}
+  #ctxBtn{bottom:calc(var(--sb) + 262px);max-width:min(56vw,240px)}
 }
+@media (orientation:portrait) and (max-height:700px){.mb{width:46px;height:46px}.mb svg{width:20px;height:20px}#menu{gap:5px}}
+@media (orientation:portrait) and (max-height:600px){#menu{grid-template-columns:repeat(3,auto);gap:4px}.mb{width:42px;height:42px}.mb svg{width:19px;height:19px}}
 @media (orientation:landscape) and (max-height:500px){
-  #menu{flex-direction:row;top:calc(var(--st) + 8px);right:calc(var(--sr) + 116px)}
-  #track{left:auto;right:calc(var(--sr) + 8px);top:calc(var(--st) + 136px);width:180px;text-align:right}
-  #hud.haspet #track{top:calc(var(--st) + 136px)}
+  #rcol{flex-direction:row-reverse;align-items:flex-start}
+  #menu{grid-auto-flow:column;grid-template-columns:none;gap:5px}
+  .mb{width:42px;height:42px}.mb svg{width:19px;height:19px}.mb .lb{font-size:9px}
+  #lcol{gap:3px}
   #abil{transform:scale(.88);transform-origin:bottom right}
-  #ctxBtn{bottom:calc(var(--sb) + 230px)}
-  #toasts{top:calc(var(--st) + 70px)}
-  #castbar{bottom:calc(var(--sb) + 30px)}
+  #ctxBtn{bottom:calc(var(--sb) + 16px);max-width:40vw}
+  #toasts{top:calc(var(--st) + 64px)}
+  #castbar{bottom:calc(var(--sb) + 72px)}
   #joyHint{bottom:calc(var(--sb) + 24px)}
 }
-@media (orientation:portrait) and (max-height:760px){#menu{gap:4px}.mb{width:40px;height:40px}.mb svg{width:21px;height:21px}}
-@media (orientation:portrait) and (max-height:640px){#menu{top:calc(var(--st) + 128px)}.mb{width:36px;height:36px}.mb svg{width:19px;height:19px}}
+@media (orientation:landscape) and (max-height:380px){#track .tq:nth-child(n+3){display:none}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div id="hud" hidden>
+  <div id="lcol">
   <div id="uf" class="frame"><div class="port" id="ufPort"><b id="ufLvl">1</b></div><div class="fbody"><div class="fname"><span id="ufName"></span></div><div class="bar hp"><i id="ufHp"></i><b id="ufHpT"></b></div><div class="bar res" id="ufResBar"><i id="ufRes"></i><b id="ufResT"></b></div></div></div>
   <div id="tf" class="frame" hidden><div class="fbody"><div class="fname"><span id="tfName"></span><span id="tfLvl"></span></div><div class="bar hp"><i id="tfHp"></i><b id="tfHpT"></b></div><div id="tfAur"></div></div></div>
   <div id="pf" class="frame" hidden><div class="port" id="pfPort"></div><div class="fbody"><div class="fname"><span id="pfName"></span></div><div class="bar hp"><i id="pfHp"></i><b id="pfHpT"></b></div></div></div>
   <div id="gold"><span id="goldT"></span><span id="potT"></span></div>
   <div id="track"></div>
+  </div>
+  <div id="rcol">
   <div id="mmWrap"><button id="mmBtn" aria-label="Open the world map"><canvas id="mm" width="100" height="100"></canvas><span id="mmHint"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span></button><div id="mmZone"></div><div id="viewBtns"><button id="rotL" aria-label="Turn view left">&#x21BA;</button><button id="zoomB" aria-label="Zoom">&#x2295;</button><button id="rotR" aria-label="Turn view right">&#x21BB;</button></div></div>
   <div id="menu">
-    <button class="mb" data-p="hero" aria-label="Hero and bags"><svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="dot"></span></button>
-    <button class="mb" data-p="quests" aria-label="Quest log"><svg viewBox="0 0 24 24"><path d="M7 3h11v15a3 3 0 0 1-3 3H6a2 2 0 0 1-2-2v-1h11"/><path d="M9 8h6M9 12h6"/></svg><span class="dot"></span></button>
-    <button class="mb" data-p="talents" aria-label="Talents"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><span class="dot"></span></button>
-    <button class="mb" data-p="pets" aria-label="Pets" hidden><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="5.5" cy="10" r="2"/><circle cx="9.5" cy="6" r="2"/><circle cx="14.5" cy="6" r="2"/><circle cx="18.5" cy="10" r="2"/></svg><span class="dot"></span></button>
-    <button class="mb" data-p="friends" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.9.2 5 2.3 5 5.3"/></svg><span class="dot"></span><span class="cnt" hidden></span></button>
-    <button class="mb" data-p="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span class="dot"></span></button>
+    <button class="mb" data-p="hero" aria-label="Hero and bags"><svg viewBox="0 0 24 24"><path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="lb">Hero</span><span class="dot"></span></button>
+    <button class="mb" data-p="quests" aria-label="Quest log"><svg viewBox="0 0 24 24"><path d="M7 3h11v15a3 3 0 0 1-3 3H6a2 2 0 0 1-2-2v-1h11"/><path d="M9 8h6M9 12h6"/></svg><span class="lb">Quests</span><span class="dot"></span></button>
+    <button class="mb" data-p="abilities" aria-label="Abilities"><svg viewBox="0 0 24 24"><path d="M12 6.5C9.6 4.8 6.6 4.4 3.5 5v13.5c3.1-.6 6.1-.2 8.5 1.5 2.4-1.7 5.4-2.1 8.5-1.5V5c-3.1-.6-6.1-.2-8.5 1.5z"/><path d="M12 6.5V20"/><path d="M7.5 9.5l.6 1.2 1.3.2-1 .9.3 1.3-1.2-.7-1.2.7.3-1.3-1-.9 1.3-.2z"/></svg><span class="lb">Skills</span><span class="dot"></span></button>
+    <button class="mb" data-p="talents" aria-label="Talents"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg><span class="lb">Talents</span><span class="dot"></span></button>
+    <button class="mb" data-p="pets" aria-label="Pets" hidden><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="5.5" cy="10" r="2"/><circle cx="9.5" cy="6" r="2"/><circle cx="14.5" cy="6" r="2"/><circle cx="18.5" cy="10" r="2"/></svg><span class="lb">Pets</span><span class="dot"></span></button>
+    <button class="mb" data-p="friends" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.9.2 5 2.3 5 5.3"/></svg><span class="lb">Friends</span><span class="dot"></span><span class="cnt" hidden></span></button>
+    <button class="mb" data-p="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span class="lb">Menu</span><span class="dot"></span></button>
+  </div>
   </div>
   <div id="joyHint">Drag here<br>to move</div>
   <div id="abil"></div>
@@ -300,6 +326,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 <script>{
 // ---------- utilities ----------
 const IS_NODE = typeof document === 'undefined';
+const IS_TOUCH = !IS_NODE && typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches;
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -3102,7 +3129,7 @@ function gainXP(p, amt) {
     p.xp -= XP_NEED[p.lvl]; p.lvl++; recalc(p); p.hp = p.maxhp; if (p.cls === 'pyro') p.res = p.resMax;
     SFX.level(); burst(p.x, p.y, '#ffd36a', 40, 4); G.levelFx = 1.6;
     UI.banner('Level ' + p.lvl, 'You feel stronger'); Social.note('lvl', p.lvl);
-    for (const id of CLASSES[p.cls].abil) if (ABIL[id].lvl === p.lvl) UI.toast('New ability: ' + ABIL[id].name, '#9fe8ff');
+    for (const id of CLASSES[p.cls].abil) if (ABIL[id].lvl === p.lvl) UI.toast('New ability: ' + ABIL[id].name + '. Read it under Skills', '#9fe8ff');
     if (TALENT_LVLS.includes(p.lvl)) UI.toast('Talent point available', '#ffd36a');
     UI.abilitiesChanged(); UI.questsChanged();
   }
@@ -4049,7 +4076,7 @@ const UIx = {
       const b = el('button', 'ab ' + (cls || ''), `<img alt="" src="${abilityIcon(icon, col)}"><span class="cd"></span><span class="t"></span><span class="n"></span>`);
       const size = cls === 'big' ? 84 : cls === 'sm' ? 46 : 58;
       b.style.left = (x - size / 2) + 'px'; b.style.top = (y - size / 2) + 'px';
-      b.setAttribute('aria-label', id === 'attack' ? 'Attack' : (ABIL[id] ? ABIL[id].name : id));
+      const lab = id === 'attack' ? 'Attack' : id === 'potion' ? 'Healing Potion' : id === 'home' ? 'Waystone' : (ABIL[id] ? ABIL[id].name : id); b.setAttribute('aria-label', lab); b.title = lab;
       b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); SFX.unlock(); if (id === 'attack') attackButton(); else { const st = abilityState(p, id); if (st.locked) { this.toast(st.lockMsg || ABIL[id].name + ' unlocks at level ' + ABIL[id].lvl, '#ccc'); return; } useAbility(id); } b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); });
       b.addEventListener('contextmenu', e => e.preventDefault());
       box.appendChild(b); this.abBtns[id] = b; if (key) b.querySelector('.n').textContent = key;
@@ -4127,7 +4154,7 @@ const UIx = {
   alerts() {
     const p = G.player; if (!p) return;
     const set = (k, on) => document.querySelector(`.mb[data-p="${k}"]`).classList.toggle('alert', !!on);
-    set('talents', talentPoints(p) > 0); set('hero', p.bags.some(it => isUpgrade(p, it)));
+    set('talents', talentPoints(p) > 0); set('abilities', CLASSES[p.cls].abil.some(id => ABIL[id].lvl <= p.lvl && ABIL[id].lvl > (p.flags.abSeen || 0))); set('hero', p.bags.some(it => isUpgrade(p, it)));
   },
   bagsChanged() {
     this.alerts(); const p = G.player;
@@ -4140,16 +4167,16 @@ const UIx = {
     const html = act.slice(0, 3).map(q => { const st = p.q[q.id], done = st.s === 'done'; let line = done ? 'Return to ' + NPCS.find(n => n.id === q.turnin).name : (q.type === 'kill' || q.type === 'collect' || q.type === 'gather') ? `${q.type === 'kill' ? q.obj : q.item}: ${st.n}/${q.count}` : q.obj; return `<div class="tq${done ? ' done' : ''}"><b>${esc(q.name)}</b>${esc(line)}</div>`; }).join('');
     if (html !== this.lastQ) { $('#track').innerHTML = html; this.lastQ = html; }
     if (this.open === 'quests') this.renderQuests();
-    if (p.q.boars && !p.flags.tipFight) { p.flags.tipFight = 1; this.tip('Find the boars in the fields north of town. Tap one to target it, then press the big <b>Attack</b> button. Your skills sit around it, numbered 1 to 5.'); }
+    if (p.q.boars && !p.flags.tipFight) { p.flags.tipFight = 1; this.tip('Find the boars in the fields north of town. Tap one to target it, then press the big <b>Attack</b> button. Your skills sit around it, numbered 1 to 5. The <b>Skills</b> button explains each one.'); }
   },
   mapChanged() { },
   died() { $('#death').hidden = false; $('#deathT').textContent = 'You will rise at the nearest shrine with most of your health. Nothing is lost.'; this.close(); },
   close() { $('#panel').hidden = true; this.open = null; this.sel = null; this.vendor = false; this.nextTip(); },
   show(name, arg) {
     this.open = name; this.sel = null; $('#panel').hidden = false; $('#tip').hidden = true;
-    const T = { hero: 'Hero', quests: 'Quest Log', talents: 'Talents', map: 'World Map', menu: 'Menu', talk: '', vendor: 'Dalla\'s Wares', pets: 'Pets' };
+    const T = { hero: 'Hero', quests: 'Quest Log', abilities: 'Abilities', talents: 'Talents', map: 'World Map', menu: 'Menu', talk: '', vendor: 'Dalla\'s Wares', pets: 'Pets' };
     $('#pTitle').textContent = T[name] || '';
-    if (name === 'hero') this.renderHero(); else if (name === 'quests') this.renderQuests(); else if (name === 'talents') this.renderTalents(); else if (name === 'map') this.renderMap(); else if (name === 'menu') this.renderMenu(); else if (name === 'talk') this.renderTalk(arg); else if (name === 'vendor') this.renderVendor(); else if (name === 'pets') this.renderPets();
+    if (name === 'hero') this.renderHero(); else if (name === 'quests') this.renderQuests(); else if (name === 'talents') this.renderTalents(); else if (name === 'abilities') this.renderAbilities(); else if (name === 'map') this.renderMap(); else if (name === 'menu') this.renderMenu(); else if (name === 'talk') this.renderTalk(arg); else if (name === 'vendor') this.renderVendor(); else if (name === 'pets') this.renderPets();
     $('#pBody').scrollTop = 0;
   },
   // ---- hero ----
@@ -4209,6 +4236,81 @@ const UIx = {
     b.innerHTML = h;
     b.querySelectorAll('[data-ab]').forEach(x => x.onclick = () => { if (x.dataset.c) { delete p.q[x.dataset.ab]; markSave(); this.questsChanged(); this.renderQuests(); } else { x.dataset.c = 1; x.textContent = 'Tap again to abandon'; } });
   },
+  // ---- abilities ----
+  abilInfo(p, id) {
+    const ap = p.ap, wd = p.wdmg, M = dmgMult(p), n = v => Math.max(1, Math.round(v * M)), T = t => hasTal(p, t), C = CLASSES[p.cls];
+    const tal = (t, on) => ({ t, on: T(t) });
+    switch (id) {
+      case 'attack': return p.cls === 'warden'
+        ? { dmg: n(wd + ap * .25), fx: ['Swings every ' + C.swing + ' sec while you have an enemy targeted.', 'Each melee hit gives you 9 Rage.'] }
+        : p.cls === 'pyro' ? { dmg: n(wd * .9 + ap * .2), fx: ['Fires a spark bolt every ' + C.swing + ' sec while you have an enemy targeted. Costs no mana.'] }
+          : { dmg: n(wd + ap * .25), fx: ['Shoots an arrow every ' + C.swing + ' sec while you have an enemy targeted. Costs no Focus.'] };
+      case 'heavy': return { dmg: n(wd + ap * .9 + 8), fx: ['Also gives you 9 Rage back, like any melee hit.'], tal: [tal('bloodthirst')] };
+      case 'charge': return { dmg: n(6 + ap * .2), fx: [T('unstoppable') && 'With Unstoppable the stun lasts 2 sec.', 'Start it at least 2 away from the enemy.'], tal: [tal('unstoppable')] };
+      case 'stomp': return { dmg: n(ap * .7 + 6), each: 1, fx: ['Reaches ' + ABIL.stomp.aoe + ' around you and slows enemies by half for 5 sec.'], tal: [tal('rampage')] };
+      case 'wind': return { heal: Math.round(p.maxhp * (T('secondlife') ? .45 : .25)), fx: [T('secondlife') && 'Second Life raises it to 45% of your health.'], tal: [tal('secondlife')] };
+      case 'finish': return { dmg: n(wd * 1.5 + ap * 2.4), fx: [T('executioner') && 'With Executioner it works below 45% health.'], tal: [tal('executioner')] };
+      case 'firebolt': { const b = n(ap * .12 * (T('searing') ? 2 : 1)); return { dmg: n(14 + ap), fx: ['Sets the target burning for ' + b + ' damage a second for 6 sec (' + b * 6 + ' in all).', 'You stand still while casting.'], tal: [tal('kindling'), tal('searing')] }; }
+      case 'rime': return { dmg: n(ap * .3 + 4), each: 1, fx: ['Reaches ' + ABIL.rime.aoe + ' around you.', T('glacial') && 'With Glacial the freeze lasts 6 sec.', 'Bosses are slowed by half instead.'], tal: [tal('glacial')] };
+      case 'flameburst': return { dmg: n(ap * .85 + 10), fx: [], tal: [tal('ignition')] };
+      case 'ward': return { shield: Math.round(p.maxhp * .3 * (T('mirror') ? 1.5 : 1)), fx: ['Lasts up to 15 sec or until it breaks.'], tal: [tal('mirror')] };
+      case 'meteor': return { dmg: n((ap * 2.4 + 30) * (T('cataclysm') ? 1.35 : 1)), each: 1, fx: ['Lands a moment after the cast and hits your target and every enemy within 2 of it.', 'You stand still while casting.'], tal: [tal('cataclysm')] };
+      case 'aimed': return { dmg: n(wd * 1.1 + ap * 1.05 + 8), fx: [] };
+      case 'trap': { const bl = n(ap * .15); return { dmg: n(5), fx: ['Bosses are slowed by half for 6 sec instead.', T('barbed') && 'The target also bleeds for ' + bl + ' a second for 8 sec.'], tal: [tal('barbed')] }; }
+      case 'multi': { const k = T('split') ? 3 : 2; return { dmg: n(wd * .8 + ap * .6), each: 1, fx: [T('split') && 'With Split Shot it hits up to ' + k + ' more enemies.'], tal: [tal('split')] }; }
+      case 'roll': return { fx: ['Also clears slows.'], tal: [tal('lightfeet')] };
+      case 'volley': return { dmg: n((wd * 1.4 + ap * 2.1) * (T('deadeye') ? 1.35 : 1)), fx: ['Fires five arrows at one target. The last one carries the big hit.'], tal: [tal('deadeye')] };
+      case 'pet': return { fx: ['Tap once to call your pet.', 'With your pet out, tap it again to send the pet at your target.', 'If your pet has fallen, this revives it (3 sec cast).'] };
+      case 'mend': return { fx: ['Your pet has to be with you.'] };
+      case 'potion': return { heal: Math.round(p.maxhp * .4), fx: ['You carry ' + p.potions + '. Dalla the merchant in Brightwater sells more.', '45 sec before you can drink another.'] };
+      case 'home': return { fx: ['Takes you back to Brightwater after a 6 sec cast.', 'Can\'t be used in combat. 2 min before you can use it again.'] };
+    }
+    return { fx: [] };
+  },
+  abilCard(p, id) {
+    const C = CLASSES[p.cls], k = C.abil.indexOf(id), info = this.abilInfo(p, id); info.fx = info.fx.filter(Boolean);
+    const util = { attack: ['Attack', 'attack', '#8a5a2a'], potion: ['Healing Potion', 'potion', '#5a2a2a'], home: ['Waystone', 'home', '#2a4a7a'] }[id];
+    const a = ABIL[id], name = util ? util[0] : a.name, icon = util ? abilityIcon(util[1], util[2]) : abilityIcon(a.icon, a.col);
+    const locked = a && !util && id !== 'pet' && id !== 'mend' && p.lvl < a.lvl;
+    const tags = [];
+    if (id === 'attack') { tags.push('Free', 'Repeats', p.range <= 2 ? 'Melee' : 'Range ' + p.range); }
+    else if (id === 'potion') tags.push('Free', '45 sec cooldown', 'Instant');
+    else if (id === 'home') tags.push('Free', '2 min cooldown', '6 sec cast');
+    else {
+      const cost = abilCost(p, id), cd = abilCD(p, id), ct = abilCast(p, id);
+      tags.push(cost ? cost + ' ' + C.res : 'Free');
+      tags.push(cd ? cd + ' sec cooldown' : 'No cooldown');
+      tags.push(ct ? ct + ' sec cast' : 'Instant');
+      tags.push(a.aoe ? 'Around you' : a.self ? 'On yourself' : a.min ? 'Range ' + a.min + ' to ' + a.range : a.range <= 2 ? 'Melee' : 'Range ' + a.range);
+    }
+    let big = '';
+    if (info.dmg) big = `<b>${info.dmg}</b> damage${info.each ? ' to each enemy' : ''}`;
+    else if (info.heal) big = `Heals <b>${info.heal}</b> health`;
+    else if (info.shield) big = `Absorbs <b>${info.shield}</b> damage`;
+    const desc = util ? '' : a.desc;
+    const tl = (info.tal || []).map(x => { const d = (TALENTS[p.cls] || []).flat().find(t => t.id === x.t); return d ? `<div class="abtal${x.on ? ' on' : ''}"><span>${x.on ? '✦ Talent on' : 'Talent'}</span> <b>${esc(d.n)}</b>: ${esc(d.d)}</div>` : ''; }).join('');
+    const key = id === 'attack' ? 'Space' : k >= 0 ? String(k + 1) : id === 'potion' ? 'Q' : id === 'home' ? 'H' : '';
+    return `<div class="abc${locked ? ' locked' : ''}"><div class="abi"><img alt="" src="${icon}">${key && !IS_TOUCH ? `<span>${key}</span>` : k >= 0 ? `<span>${k + 1}</span>` : ''}</div><div class="abm">
+      <div class="abh"><b>${esc(name)}</b>${locked ? `<em>Unlocks at level ${a.lvl}</em>` : a && !util && a.lvl > 1 ? `<em class="ok">Learned at level ${a.lvl}</em>` : ''}</div>
+      <div class="abtags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+      ${big ? `<div class="abdmg">${big}${locked ? ' <small>at your current level</small>' : ''}</div>` : ''}
+      ${desc ? `<p>${esc(desc)}</p>` : ''}
+      ${info.fx.length ? `<ul>${info.fx.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}${tl}</div></div>`;
+  },
+  renderAbilities() {
+    const p = G.player, C = CLASSES[p.cls], b = $('#pBody');
+    const resTxt = { warden: 'Rage starts empty. You gain it by landing melee hits and by taking damage, and it drains away out of combat.', pyro: 'Mana refills slowly in a fight and quickly out of combat. Spells cost a little more each level, and your mana grows to match.', ranger: 'Focus refills by itself, ' + (10 + (hasTal(p, 'steady') ? 3 : 0)) + ' every second.' }[p.cls];
+    let h = `<div class="abtop"><span><b>Power</b> ${Math.round(p.ap)}</span><span><b>Weapon</b> ${p.wdmg} dmg</span><span><b>Crit</b> ${Math.round(p.crit * 100)}%</span>${hasTal(p, 'fury') || hasTal(p, 'instinct') ? '<span><b>Talent</b> +10% damage</span>' : ''}</div>`;
+    h += `<p class="abnote">Numbers use your current gear, level and talents. Hits vary a little, and a critical hit does double. ${esc(resTxt)}</p>`;
+    h += `<h4>Skills</h4><p class="abnote">${IS_TOUCH ? 'They sit in an arc around the Attack button, numbered 1 to 5.' : 'They sit in an arc around the Attack button. Keys 1 to 5 use them.'}</p><div class="ablist">${C.abil.map(id => this.abilCard(p, id)).join('')}</div>`;
+    h += `<h4>Basic attack</h4><div class="ablist">${this.abilCard(p, 'attack')}</div>`;
+    const ut = ['potion', 'home']; if (p.cls === 'ranger') ut.unshift('pet', 'mend');
+    h += `<h4>${p.cls === 'ranger' ? 'Pet, potion and waystone' : 'Potion and waystone'}</h4><div class="ablist">${ut.map(id => this.abilCard(p, id)).join('')}</div>`;
+    h += `<div class="row" style="margin-top:12px"><button class="btn" id="abTal">Talents</button></div>`;
+    b.innerHTML = h;
+    $('#abTal').onclick = () => { SFX.click(); this.show('talents'); };
+    if ((p.flags.abSeen || 0) < p.lvl) { p.flags.abSeen = p.lvl; markSave(); this.alerts(); }
+  },
   // ---- talents ----
   renderTalents() {
     const p = G.player, b = $('#pBody'), T = TALENTS[p.cls], pts = talentPoints(p);
@@ -4245,8 +4347,8 @@ const UIx = {
     b.innerHTML = `<div class="stats"><div><span>Hero</span><b>${esc(p.name)}</b></div><div><span>Time played</span><b>${fmtTime(p.stats.play)}</b></div><div><span>Foes defeated</span><b>${p.stats.kills}</b></div><div><span>Deaths</span><b>${p.stats.deaths}</b></div></div>
     <div class="row"><button class="btn pri" id="mRes">Resume</button><button class="btn" id="mSnd">Sound: ${G.sound ? 'on' : 'off'}</button><button class="btn" id="mSave">Save now</button></div>
     <h4>How to play</h4>
-    <p><b>Move:</b> drag on the left side of the screen, or tap the ground to walk there.<br><b>Fight:</b> tap a creature to target it, then press Attack. Skills 1 to 5 unlock as you level. A red ring means you're out of range: the hero walks closer by itself.<br><b>Talk, gather and enter:</b> walk up close and press the gold button that appears.<br><b>Gear:</b> loot goes to your bag. Green arrows mark upgrades.<br><b>Waystone</b> (blue house button) takes you home to Brightwater.<br>Your progress saves by itself every few seconds.</p>
-    <p style="color:var(--dim);font-size:13px">Keyboard: WASD to move, 1-5 skills, Space attack, Tab next target, E interact, Q potion, M map, B bag, L quests, N talents.</p>
+    <p><b>Move:</b> drag on the left side of the screen, or tap the ground to walk there.<br><b>Fight:</b> tap a creature to target it, then press Attack. Skills 1 to 5 unlock as you level: the <b>Skills</b> button explains what each one does. A red ring means you're out of range: the hero walks closer by itself.<br><b>Talk, gather and enter:</b> walk up close and press the gold button that appears.<br><b>Gear:</b> loot goes to your bag. Green arrows mark upgrades.<br><b>Waystone</b> (blue house button) takes you home to Brightwater.<br>Your progress saves by itself every few seconds.</p>
+    <p style="color:var(--dim);font-size:13px">Keyboard: WASD to move, 1-5 skills, Space attack, Tab next target, E interact, Q potion, H waystone, M map, B bag, L quests, K skills, N talents.</p>
     <h4>Move your hero</h4><p style="color:var(--dim)">Playing in another place, like the installed app? Copy your hero code here and load it there.</p><div class="row"><button class="btn" id="mExp">Copy hero code</button><button class="btn" id="mImp">Load hero code</button></div><div id="mCode" hidden><textarea id="mCodeT" rows="4" style="width:100%;font:12px monospace;background:#1a130e;color:#f3e6cc;border:1.5px solid var(--gold2);border-radius:8px;padding:6px" spellcheck="false"></textarea><div class="row"><button class="btn pri" id="mCodeGo" hidden>Load this hero</button><span id="mCodeMsg" style="color:var(--dim);font-size:13px"></span></div></div>
     <h4>Start over</h4><p style="color:var(--dim)">Creates a new hero and replaces this one.</p><button class="btn dng" id="mNew">New hero</button>`;
     $('#mRes').onclick = () => this.close();
@@ -5119,7 +5221,7 @@ function bindInput() {
     const k = e.key.toLowerCase(); keys[k] = 1;
     if (G.mode !== 'play') return;
     if (k === 'escape') { if (UIx.open) UIx.close(); else UIx.show('menu'); return; }
-    if (UIx.open) { if ('mbln'.includes(k) && k.length === 1) UIx.close(); return; }
+    if (UIx.open) { if ('mblnk'.includes(k) && k.length === 1) UIx.close(); return; }
     const p = G.player; const C = CLASSES[p.cls];
     if (k >= '1' && k <= '5') useAbility(C.abil[+k - 1]);
     else if (k === ' ') { attackButton(); e.preventDefault(); }
@@ -5128,7 +5230,7 @@ function bindInput() {
     else if (k === 'q') useAbility('potion');
     else if (k === 'h') useAbility('home');
     else if (k === '[' || k === ',') turnView(-1); else if (k === ']' || k === '.') turnView(1); else if (k === 'z') zoomView();
-    else if (k === 'm') UIx.show('map'); else if (k === 'b' || k === 'c') UIx.show('hero'); else if (k === 'l') UIx.show('quests'); else if (k === 'n') UIx.show('talents');
+    else if (k === 'k') UIx.show('abilities'); else if (k === 'm') UIx.show('map'); else if (k === 'b' || k === 'c') UIx.show('hero'); else if (k === 'l') UIx.show('quests'); else if (k === 'n') UIx.show('talents');
   });
   addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
   R.keys = keys;
