@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612131600">
+<meta name="emberreach-build" content="202612131700">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer or Ranger, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -3195,7 +3195,7 @@ const ISO = (() => {
     if (!build) return null;
     ch = buildChunk(m, V, cx, cy); ch.used = FRN; V.chunks.set(k, ch);
     const all = []; for (const vv of m.iso.R) if (vv) for (const [kk, c2] of vv.chunks) all.push([c2.used, vv, kk]);
-    const cap = Math.max(30, (V.need || 0) + 12);
+    const cap = Math.max(30, (V.need || 0) + 12, (V.needL || 0) + 12);
     if (all.length > cap) { all.sort((a, b) => a[0] - b[0]); for (let i = 0; i < all.length - cap && all[i][0] < FRN; i++) all[i][1].chunks.delete(all[i][2]); }
     return ch;
   }
@@ -3232,7 +3232,7 @@ const ISO = (() => {
     Object.assign(VIEW, { rx0, rx1, ry0, ry1 });
     // ground chunks that touch a box of the view (world px). With no context it only marks them as in use.
     const corner = (px, py) => { const a = px / HW, b = py / HH; return [(a + b) / 2, (b - a) / 2]; };
-    const chunkBox = (X, bx0, bx1, by0, by1) => {
+    const chunkBox = (X, bx0, bx1, by0, by1, vb) => {
       const cs = [corner(bx0, by0), corner(bx1, by0), corner(bx0, by1 + 60), corner(bx1, by1 + 60)];
       const vx0 = Math.min(...cs.map(p => p[0])) - 1, vx1 = Math.max(...cs.map(p => p[0])) + 1, vy0 = Math.min(...cs.map(p => p[1])) - 1, vy1 = Math.max(...cs.map(p => p[1])) + 1;
       const want = []; let need = 0;
@@ -3242,7 +3242,8 @@ const ISO = (() => {
         need++;
         let ch = chunkOf(m, V, cx, cy, false);
         if (!X) continue;
-        if (!ch && budget > 0) { budget--; ch = chunkOf(m, V, cx, cy, true); }
+        // a missing piece that is on screen is built now, past the budget, so it never shows as a flat patch
+        if (!ch && (budget > 0 || (vb && !(b[0] < vb[0] || a[0] > vb[1] || top[1] > vb[3] || bot[1] + 40 < vb[2])))) { budget--; ch = chunkOf(m, V, cx, cy, true); }
         if (ch) X.drawImage(ch.img, ch.bb[0], ch.bb[1], ch.img.width / ch.img._rs, ch.img.height / ch.img._rs);
         else { want.push([cx, cy]); X.beginPath(); const p = [PV(X0, Y0), PV(X1, Y0), PV(X1, Y1), PV(X0, Y1)]; X.moveTo(p[0][0], p[0][1]); for (const q of p) X.lineTo(q[0], q[1]); X.closePath(); X.fillStyle = m.dark ? '#2a2632' : '#8f9a64'; X.fill(); }
       }
@@ -3260,8 +3261,9 @@ const ISO = (() => {
         const L = GLy.cv, lx = GLy.x; if (L.width !== W + 2 * M || L.height !== H + 2 * M) { L.width = W + 2 * M; L.height = H + 2 * M; }
         lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalAlpha = 1; lx.globalCompositeOperation = 'source-over'; lx.fillStyle = bg; lx.fillRect(0, 0, L.width, L.height);
         lx.setTransform(SC, 0, 0, SC, oxr + M, oyr + M); lx.imageSmoothingEnabled = true;
-        const r = chunkBox(lx, (-oxr - M) / SC, (W + M - oxr) / SC, (-oyr - M) / SC, (H + M - oyr) / SC);
+        const r = chunkBox(lx, (-oxr - M) / SC, (W + M - oxr) / SC, (-oyr - M) / SC, (H + M - oyr) / SC, [rx0, rx1, ry0, ry1]);
         Object.assign(GLy, { V, key, ox: oxr, oy: oyr, dirty: r.want.length > 0, want: r.want });
+        V.needL = Math.max(V.needL || 0, r.need);
       }
       x.drawImage(GLy.cv, oxr - GLy.ox - M, oyr - GLy.oy - M);
       vis = chunkBox(null, rx0, rx1, ry0, ry1); vis.want = GLy.want;
