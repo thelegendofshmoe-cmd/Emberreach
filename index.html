@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612132100">
+<meta name="emberreach-build" content="202612140100">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer or Ranger, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -343,6 +343,7 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 <div id="death" hidden><div class="tbox"><b>You have fallen</b><p id="deathT"></p><button class="btn pri" id="rise" style="font-size:18px;min-height:54px;padding:0 28px">Rise again</button></div></div>
 <div id="panel" hidden><div class="pbox"><header><h2 id="pTitle"></h2><button id="pClose" aria-label="Close">✕</button></header><div id="pBody"></div></div></div>
 
+<script src="firebase-config.js"></script>
 <script>{
 // ---------- utilities ----------
 const IS_NODE = typeof document === 'undefined';
@@ -5034,12 +5035,77 @@ function saveGame() {
   Cloud.save(json, s.t);
 }
 function loadLocal() { try { const j = localStorage.getItem(SAVE_KEY); return j ? JSON.parse(j) : null; } catch (e) { return null; } }
+// ---------- friends off claude.ai: a Firebase bridge shaped like the page's db, user and room ----------
+// Turns on only when firebase-config.js holds a Firebase web config; on claude.ai the page's own services are used as before.
+const FireBridge = {
+  p: null, failed: false,
+  cfg() { const c = !IS_NODE && window.EMBERREACH_FIREBASE; return c && typeof c === 'object' && c.apiKey && c.databaseURL && c.projectId ? c : null; },
+  start() {
+    if (this.p) return this.p;
+    const c = this.cfg(); if (!c) return Promise.resolve(null);
+    this.failed = false;
+    return this.p = (async () => {
+      if (!window.EmberFB) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'firebase-lite.js?b=' + ((document.querySelector('meta[name="emberreach-build"]') || {}).content || '0'); s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+      const F = window.EmberFB, app = F.initializeApp(c), auth = F.initializeAuth(app, { persistence: [F.indexedDBLocalPersistence, F.browserLocalPersistence] });
+      const uid = (await F.signInAnonymously(auth)).user.uid, D = F.getDatabase(app);
+      return { db: this.mkDb(F, D), user: { id: async () => uid, can: async () => true }, room: this.mkRoom(F, D, uid) };
+    })().catch(e => { this.p = null; this.failed = true; return null; });
+  },
+  clean(v) { if (v === undefined) return null; return JSON.parse(JSON.stringify(v, (k, x) => (k && /[.#$\[\]\/]/.test(k)) ? undefined : x)); },
+  mkDb(F, D) {
+    const doc = (id, v) => ({ id, exists: v != null, data: () => v }), clean = v => this.clean(v);
+    return {
+      doc: path => ({ get: async () => { const s = await F.get(F.ref(D, path)); return doc(s.key, s.val()); }, set: v => F.set(F.ref(D, path), clean(v)) }),
+      collection: name => ({
+        add: v => F.push(F.ref(D, name), clean(v)),
+        where: (f, op, val) => ({ onSnapshot: (cb, err) => F.onValue(F.query(F.ref(D, name), F.orderByChild(f), F.equalTo(val)), s => { const docs = []; s.forEach(c => { docs.push(doc(c.key, c.val())); }); cb({ docs }); }, e => { if (err) err(e); }) }),
+      }),
+    };
+  },
+  mkRoom(F, D, uid) {
+    const clean = v => this.clean(v);
+    return {
+      join: async name => {
+        const path = 'rooms/' + String(name).replace(/[.#$\[\]\/]/g, ''), me = F.push(F.ref(D, path)), key = me.key, pRef = F.ref(D, path + '/' + key + '/p');
+        let last = {}, full = null, pend = null, tm = null, lastT = 0, conn = false, connCb = null, sig = '', live = true;
+        const offs = [];
+        const register = async () => { await F.onDisconnect(me).remove(); last = {}; const p = full ? clean(full) : {}; for (const k in p) last[k] = JSON.stringify(p[k]); await F.set(me, { by: uid, p }); };
+        const flush = () => {
+          tm = null; if (!pend || !live) return; const st = pend; pend = null; lastT = Date.now();
+          const ch = {}; let n = 0;
+          for (const k in st) { const v = clean(st[k]), j = JSON.stringify(v); if (last[k] !== j) { ch[k] = v; last[k] = j; n++; } }
+          for (const k in last) if (!(k in st)) { ch[k] = null; delete last[k]; n++; }
+          if (n) F.update(pRef, ch).catch(() => { });
+        };
+        register().catch(() => { });
+        offs.push(F.onValue(F.ref(D, '.info/connected'), s => { const was = conn; conn = !!s.val(); if (conn && !was) register().catch(() => { }); if (connCb) connCb(conn); }));
+        return {
+          onPeers(cb, onClose) {
+            offs.push(F.onValue(F.ref(D, path), s => {
+              const peers = []; let o = '';
+              s.forEach(c => { const v = c.val() || {}; if (c.key !== key) o += c.key + JSON.stringify(v); peers.push({ peer: c.key, sameTab: c.key === key, isMe: v.by === uid && c.key !== key, kind: 'viewer', by: typeof v.by === 'string' ? v.by : null, presence: v.p && typeof v.p === 'object' ? v.p : {} }); });
+              if (o === sig) return; sig = o; cb({ peers });
+            }, () => { if (onClose) onClose(); }));
+          },
+          onConnection(cb) { connCb = cb; cb(conn); },
+          presence(st) { full = st; pend = st; if (!tm) tm = setTimeout(flush, Math.max(0, 200 - (Date.now() - lastT))); return Promise.resolve(); },
+          leave() { live = false; clearTimeout(tm); offs.forEach(f => { try { f(); } catch (e) { } }); F.onDisconnect(me).cancel().catch(() => { }); F.remove(me).catch(() => { }); },
+        };
+      },
+    };
+  },
+};
+async function claudeUse(kind) {
+  if (window.claude && window.claude.use) return window.claude.use(kind);
+  const B = await FireBridge.start(); return B ? B[kind] : null;
+}
+const friendsAvail = () => !IS_NODE && !!((window.claude && window.claude.use) || FireBridge.cfg());
 const Cloud = {
   db: null, id: null, last: 0, pending: null, remote: null,
   async init() {
     try {
-      if (IS_NODE || !window.claude || !window.claude.use) return;
-      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      if (!friendsAvail()) return;
+      const [db, user] = await Promise.all([claudeUse('db'), claudeUse('user')]);
       if (!db || !user) return; const id = await user.id(); if (!id) return;
       this.db = db; this.id = id;
       const snap = await db.doc('data/users/' + id + '/game').get();
@@ -5273,9 +5339,9 @@ const Social = {
   seq: 0, evq: [], hitBuf: {}, hitT: 0, presT: 0, lastPres: '', group: null, invites: [], chat: [], flares: [],
   heroT: 0, heroSig: '', heroDue: 0, writing: false, bossT: 0, prevSeen: 0, onlineSeen: new Set(),
   async init() {
-    if (IS_NODE || !window.claude || !window.claude.use) { this.why = 'none'; return; }
+    if (!friendsAvail()) { this.why = 'none'; return; }
     try {
-      const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); let room = null; try { room = await window.claude.use('room'); } catch (e) { room = null; }
+      const [db, user] = await Promise.all([claudeUse('db'), claudeUse('user')]); let room = null; try { room = await claudeUse('room'); } catch (e) { room = null; }
       this.db = db; this.user = user; this.room = room;
       if (!db || !user) { this.why = 'signin'; UI.friendsChanged && UI.friendsChanged(); return; }
       this.myId = await user.id(); if (!this.myId) { this.why = 'signin'; return; }
@@ -5290,7 +5356,7 @@ const Social = {
   // ---- realm ----
   async join(code, quiet) {
     const p = G.player; code = realmClean(code); if (!p || code.length < 3) { UI.toast('Realm codes are at least 3 letters or numbers', '#ff6a5a'); return false; }
-    if (!this.ready) { UI.toast('Friends need the game opened on claude.ai while signed in', '#ff6a5a'); return false; }
+    if (!this.ready) { UI.toast(FireBridge.cfg() ? 'Couldn\'t reach the friends world. Check your connection and try again.' : 'Friends need the game opened on claude.ai while signed in', '#ff6a5a'); return false; }
     if (this.joining) return false; this.joining = true;
     try {
       if (this.realm && this.realm !== code) await this.leave(true);
@@ -6213,6 +6279,10 @@ Object.assign(UIx, {
   renderFriends(keep) {
     const p = G.player, b = $('#pBody'), S = Social, st = this.fState, top = keep ? b.scrollTop : 0;
     let h = '';
+    if (!S.ready && FireBridge.cfg()) {
+      h += `<div class="clsinfo">${FireBridge.failed || S.why ? 'Couldn\'t reach the friends world just now. Check your connection, then try again.' : 'Connecting to the friends world...'}</div>${FireBridge.failed || S.why ? '<div class="petbtns"><button class="btn pri" data-a="retry">Try again</button></div>' : ''}`;
+      b.innerHTML = h; const r = b.querySelector('[data-a="retry"]'); if (r) r.onclick = () => { SFX.click(); S.why = ''; FireBridge.failed = false; this.renderFriends(); S.init().then(() => { if (!Cloud.db) Cloud.init(); this.renderFriends(); }); }; return;
+    }
     if (!S.ready) {
       h += `<div class="clsinfo">Playing with friends works when the game is opened on claude.ai while signed in. Each friend needs their own Claude account and access to this game, which you give them from the Share menu.</div>`;
       b.innerHTML = h; return;
