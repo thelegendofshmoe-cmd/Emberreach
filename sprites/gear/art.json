@@ -9,9 +9,6 @@
   "axe_3": "axe_3.png",
   "axe_4": "axe_4.png",
   "club": "club.png",
-  "club_2": "club_2.png",
-  "club_3": "club_3.png",
-  "club_4": "club_4.png",
   "staff": "staff.png",
   "staff_2": "staff_2.png",
   "staff_3": "staff_3.png",
@@ -30,6 +27,13 @@
   "pet_bandana": "pet_bandana.png",
   "pet_bell": "pet_bell.png",
   "pet_flowers": "pet_flowers.png",
-  "pet_cape": "pet_cape.png"
+  "pet_cape": "pet_cape.png",
+  "dagger": "dagger.png",
+  "dagger_3": "dagger_3.png",
+  "dagger_4": "dagger_4.png",
+  "mace": "mace.png",
+  "mace_2": "mace_2.png",
+  "mace_3": "mace_3.png",
+  "mace_4": "mace_4.png"
  }
 }
