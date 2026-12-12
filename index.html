@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612131400">
+<meta name="emberreach-build" content="202612131600">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer or Ranger, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -160,6 +160,7 @@ textarea.fin{font:inherit;font-size:16px;min-height:70px;padding:8px 12px;border
 .baggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
 .slot{aspect-ratio:1;border-radius:8px;border:2px solid #3a2c20;background:#120d0a;display:grid;place-items:center;position:relative;padding:3px}
 .slot img{width:100%;height:100%;image-rendering:pixelated}
+img[src^="sprites/icons/"]{image-rendering:auto}
 .slot .lbl{font-size:10px;color:#7a6a50;text-align:center;line-height:1}
 .slot .up{position:absolute;top:1px;right:3px;color:#5aff6a;font-weight:800;font-size:14px;text-shadow:0 0 3px #000}
 .slot.sel{outline:2px solid #fff}
@@ -721,13 +722,40 @@ function drawStructure(x, s) {
 }
 // ---------- icons (ability + items) ----------
 const ICON_CACHE = {};
+// redrawn icons: sprites/icons/icons.json maps an icon key (ab_fire, it_sword, or it_sword_3 for one rarity)
+// to a picture in that folder; any icon it leaves out keeps the one drawn in code
+const ICON_ART = {};
+function iconArt(key) { return ICON_ART[key] || (/^it_.+_[0-4]$/.test(key) ? ICON_ART[key.replace(/_[0-4]$/, '')] : null) || null; }
 function iconURL(key, size, draw) {
+  const art = iconArt(key); if (art) return art;
   if (ICON_CACHE[key]) return ICON_CACHE[key];
   const c = mkCanvas(size, size), x = c.getContext('2d'); draw(x, size);
   return ICON_CACHE[key] = c.toDataURL();
 }
-function abilityIcon(kind, color) {
-  return iconURL('ab_' + kind, 64, (x, s) => {
+function loadIcons() {
+  if (IS_NODE || typeof fetch !== 'function') return;
+  const b = (document.querySelector('meta[name="emberreach-build"]') || {}).content || '0', dir = 'sprites/icons/';
+  fetch(dir + 'icons.json?b=' + b).then(r => r.ok ? r.json() : null).then(m => {
+    const list = m && m.icons; if (!list || typeof list !== 'object') return;
+    for (const key in list) {
+      const file = list[key];
+      if (!/^(ab_[a-z]+|it_[a-z]+(_[0-4])?)$/.test(key) || typeof file !== 'string' || !/^[\w.-]+\.png$/i.test(file)) continue;
+      const url = dir + file + '?b=' + b, img = new Image();
+      img.onload = () => {
+        ICON_ART[key] = url;
+        // swap any copy of the old icon already on screen
+        for (const k in ICON_CACHE) {
+          const now = iconArt(k); if (!now) continue;
+          for (const im of document.querySelectorAll('img')) if (im.getAttribute('src') === ICON_CACHE[k]) im.src = now;
+        }
+      };
+      img.src = url;
+    }
+  }).catch(() => { });
+}
+function abilityIcon(kind, color) { return iconURL('ab_' + kind, 64, (x, s) => drawAbilityIcon(x, s, kind, color)); }
+function drawAbilityIcon(x, s, kind, color) {
+  {
     const g = x.createRadialGradient(s / 2, s / 2, 4, s / 2, s / 2, s / 2); g.addColorStop(0, shade(color, 40)); g.addColorStop(1, shade(color, -70));
     x.fillStyle = g; x.fillRect(0, 0, s, s);
     x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#fff6dc'; x.fillStyle = '#fff6dc'; x.lineWidth = 5;
@@ -758,7 +786,7 @@ function abilityIcon(kind, color) {
       case 'rain': for (const [a, b] of [[16, 10], [30, 4], [44, 12], [22, 24], [38, 24]]) { line(a, b, a + 4, b + 18); x.beginPath(); x.moveTo(a + 6, b + 24); x.lineTo(a + 0.5, b + 17); x.lineTo(a + 8, b + 15); x.closePath(); x.fill(); } x.lineWidth = 3; x.beginPath(); x.ellipse(C, 52, 22, 6, 0, 0, TAU); x.stroke(); break;
       case 'attack': line(14, 50, 50, 14); line(14, 14, 50, 50); x.lineWidth = 3; line(10, 42, 22, 54); line(42, 54, 54, 42); break;
     }
-  });
+  }
 }
 const ITEM_ROWS = {
   sword: ["..........ww", ".........wWw", "........wWw.", ".......wWw..", "......wWw...", ".....wWw....", "..g.wWw.....", "..ggWw......", "...gg.......", "..hgg.......", ".hh..g......", "hh.........."],
@@ -776,12 +804,13 @@ const ITEM_ROWS = {
 function itemIcon(it) {
   const kind = it.junk ? 'junk' : it.slot === 'weapon' ? it.wtype : it.slot;
   const key = 'it_' + kind + '_' + it.rarity;
-  return iconURL(key, 14, x => {
-    const metal = ['#8a8a8a', '#c8ccd2', '#b8d8b0', '#a8c8f0', '#d8b8f8'][it.rarity];
-    const orb = ['#888', '#e0e0ff', '#60e070', '#50a0ff', '#c070ff'][it.rarity];
-    const s = buildSprite(ITEM_ROWS[kind] || ITEM_ROWS.junk, { w: '#e8eef4', W: metal, m: shade(metal, -70), g: '#d0a040', h: '#7a5232', O: shade(orb, -50), o: orb, s: '#d0a040' }, '#140d12', { shade: false });
-    x.drawImage(s.c, 0, 0);
-  });
+  return iconURL(key, 14, x => drawItemIcon(x, kind, it.rarity));
+}
+function drawItemIcon(x, kind, rarity) {
+  const metal = ['#8a8a8a', '#c8ccd2', '#b8d8b0', '#a8c8f0', '#d8b8f8'][rarity];
+  const orb = ['#888', '#e0e0ff', '#60e070', '#50a0ff', '#c070ff'][rarity];
+  const s = buildSprite(ITEM_ROWS[kind] || ITEM_ROWS.junk, { w: '#e8eef4', W: metal, m: shade(metal, -70), g: '#d0a040', h: '#7a5232', O: shade(orb, -50), o: orb, s: '#d0a040' }, '#140d12', { shade: false });
+  x.drawImage(s.c, 0, 0);
 }
 
 // ---------- ink and light figures: heroes, people, beasts (all drawn in code) ----------
@@ -6719,7 +6748,7 @@ function boot() {
   R.c = $('#cv'); R.x = R.c.getContext('2d', { alpha: false }); R.light = document.createElement('canvas'); R.lx = R.light.getContext('2d');
   SFX = SFXx; try { G.sound = localStorage.getItem('emberreach-sound') !== '0'; } catch (e) { }
   resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200));
-  initSprites(); loadSheets(); initWorld(); G.map = G.maps.world;
+  initSprites(); loadSheets(); loadIcons(); initWorld(); G.map = G.maps.world;
   try { const v = (localStorage.getItem('emberreach-view') || '').split(','); if (v.length === 2) { ISO.rot = +v[0] || 0; ISO.zoom = isNaN(+v[1]) ? 1 : +v[1]; } } catch (e) { }
   G.input.toWorld = (sx, sy) => ISO.dirToWorld(sx, sy);
   const bt = (id, f) => { const b = $(id); if (b) b.addEventListener('click', e => { e.stopPropagation(); SFXx.unlock(); f(); }); };
