@@ -22,9 +22,14 @@ Each color of an animal is its own sheet, because the colors are painted in.
 | `spider`, `spider_1`, `spider_2` | Spider: Violet, Moss, Crimson |
 | `lurker`, `lurker_1`, `lurker_2` | Lurker: Bog, Tidal, Ochre |
 | `ironhide`, `duskmane`, `mirefang` | The rare boar, lynx and lurker |
+| `greyjaw` | Old Greyjaw (the pack leader wolf) |
+| `glimmerback` | Glimmerback (the crystal boar in the grotto) |
+| `cellarspider` | Cellar Creeper (the inn cellar) |
+| `grottospider` | Grotto Skitterer |
 | `shade` | The shade (ghost) |
 | `wisp` | Ash wisp |
 | `rimewisp` | Rime wisp (the frosty wisp) |
+| `glimmerwisp` | Glimmer Wisp (the grotto wisp) |
 | `brood` | Broodmother (story spider) |
 
 Pets use the same sheets as the wild animal of the same color.
@@ -44,7 +49,11 @@ Pets use the same sheets as the wild animal of the same color.
 
 - The game counts the frames in each row from the left until it reaches an empty one. A 4-frame walk works: draw frames 1 to 4 and leave 5 to 8 empty.
 - An empty walk row means the idle frames are used while walking. An empty attack row means no attack frames.
-- The frame size comes from the picture: the width divided by 8, the height divided by 3. A sheet at double size (480 x 400 frames) works too, as long as the grid stays 8 x 3 and the feet stay at the same spot in each frame.
+- **Any size works.** The game reads the frame size from the picture: the width divided by 8, the height divided by 3. Then it scales the frame so its height matches the game size, and puts the feet at the same share of the frame as in the originals (half way across, 88% of the way down). So a 3200 x 1320 sheet (400 x 440 frames) works with no settings, as long as the grid stays 8 x 3 and the paws stand on the same line in every frame.
+- If your frames have the feet somewhere else, or you want the animal bigger or smaller than its frame, say so per sheet in `sheets.json`:
+  - `"feet": [x, y]`: the feet point in pixels inside a frame.
+  - `"ppu": 6`: pixels per game unit. Bigger means a smaller animal in the game. The default is the frame height divided by 50.
+  - `"frame": [w, h]`: the frame size in pixels, if the sheet has extra space at the edges.
 
 ## Pet gear
 
@@ -67,12 +76,13 @@ Glows in a sheet are painted as normal color. The wisp's light halo in the code 
 {
   "sheets": {
     "wolf": "wolf.png",
-    "boar": { "file": "boar.png", "neck": [150, 122], "head": [158, 95] }
+    "boar": { "file": "boar.png", "neck": [150, 122], "head": [158, 95] },
+    "lynx": { "file": "lynx.png", "feet": [200, 400], "ppu": 7 }
   }
 }
 ```
 
-The name on the left is the animal (the file names in the table above). `neck` and `head` are optional, in pixels on idle frame 1.
+The name on the left is the animal (the file names in the table above). `neck`, `head`, `feet`, `ppu` and `frame` are all optional; `neck` and `head` are in pixels on idle frame 1.
 
 One sheet can stand in for several colors: `"wolf_1": "wolf.png"` makes the black wolf use your gray wolf picture.
 
@@ -80,11 +90,12 @@ Or send the PNGs in the chat and I'll put them in and update the site.
 
 ## Re-exporting the originals
 
-`tools/export-animal-sheets.mjs` draws the code art into these sheets again:
+`tools/export-sheets.mjs` draws the code art into these sheets again:
 
 ```
 npm i @napi-rs/canvas
-node tools/export-animal-sheets.mjs sprites/animals/originals 4
+node tools/export-sheets.mjs animals
+node tools/export-sheets.mjs animals my-folder 400 440
 ```
 
-The last number is pixels per game unit (4 gives 240 x 200 frames).
+The two numbers are the frame width and height (240 x 200 by default).

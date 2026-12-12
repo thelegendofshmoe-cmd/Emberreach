@@ -11,7 +11,7 @@ export function loadGame(htmlPath) {
   // real canvases instead of the Node stub
   src = src.replace("if (IS_NODE) return { width: w, height: h, getContext: () => STUBCTX, toDataURL: () => '' };", 'if (IS_NODE) return __mk(w, h);');
   const names = ['SPRITES', 'initSprites', 'drawFig', 'BEAST_ANCH', 'PET_ACCS', 'PET_ACC_COLS', 'MOB_PAL', 'RARE_PAL', 'MOB_VAR_NAMES', 'MOBS', 'TAU', 'figCanvas', 'drawPortrait',
-    'SHEET', 'SHEETS', 'beastAnch', 'sheetMeasure', 'sheetPhase', 'drawSheetFrame'];
+    'SHEET_KINDS', 'SHEET_COLS', 'SHEETS', 'beastAnch', 'sheetMeasure', 'sheetPhase', 'drawSheetFrame', 'sheetBob', 'NPC_FIGS'];
   src = src.slice(0, -1) + '\nglobalThis.__E = {' + names.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(', ') + '};\n}';
   globalThis.__mk = (w, h) => createCanvas(Math.max(1, w | 0), Math.max(1, h | 0));
   vm.runInThisContext(src, { filename: htmlPath });
