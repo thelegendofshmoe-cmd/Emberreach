@@ -100,14 +100,31 @@ Brightwater's doors now open. Rooms are drawn as cutaway boxes: the two back wal
 - **Greyfang Den**, a wolf cave in the woods west of Pell's camp (level 4 to 6). Its alpha is **Greyjaw**, a rare elite wolf. Quest *The Pack Leader* from Pell, after *Wolves at the Treeline*.
 - **Glimmerdeep Grotto**, a crystal cave in the south meadows (level 2 to 4), lit violet by its crystals. Glimmerwisps, grotto spiders and the rare boar **Glimmerback** live here.
 
-## Act III: The Mirelight (to write, levels 6 to 8)
+## Act III: The Mirelight (built, levels 7 to 8)
 
-Area: the Mirefen. Old Grell's quests (*Glowcaps in the Gloom*, *Trouble in the Mire*, *A Cold Wind*) are already here.
+Area: the Mirefen, east of the river. Old Grell's older quests (*Glowcaps in the Gloom*, *Trouble in the Mire*, *A Cold Wind*) still run alongside.
 
-Hooks:
-- Grell was a Warden's apprentice forty years ago and ran when Vargoth went into the crypt. He is ashamed, which is why he lives alone in the bog.
-- The Mirelight's tower sank into the swamp. Glowcaps grow where its light used to fall, and that is why Grell's remedy works.
-- Raising or reaching the drowned light could be a gather and escort quest. The mad lurkers are fleeing the Pale rising from Gravewatch to the north.
+New places: **the Mirelight Pool** (the wide black water in the south of the fen), **the Mirelight's crown** (the top of the drowned tower, standing out of the pool, reached by a plank causeway from the south shore), **the Old Weir** (a sluice gate with a big wooden wheel on the pool's west bank, where the river feeds it), and **the Drowned Tower** (a dungeon down the hatch in the crown: flooded stone floors, and at the bottom the lamp room).
+
+New enemies: **Drowned Thralls** (the tower's dead from the flood year, pulled out of the water by the Pale), **Fen Wisps** (cold sea-green sparks), and the boss **the Tidewraith** (the Pale itself, gathered into a shape around the last warm thing in the fen).
+
+### The twist
+
+The chronicle says the river turned in the flood year and the tower drowned. **The river did not turn by itself. Grell turned it.**
+
+Forty years ago Grell was apprentice to Vargoth, the last Warden-Captain. Vargoth went looking for a way to bind the restless dead of Gravewatch with fire, and he came to the Mirelight to carry its flame down into the crypt for the binding. Grell had read enough of his master's notes to be afraid of what the binding would do. The night before Vargoth came, Grell opened the Old Weir and let the river into the pool. The tower went under with its light still burning, sealed in a pocket of air in the lamp room. Vargoth went into Gravewatch without it, the binding went wrong, and he came back out as the Bone Warden.
+
+**The Mirelight never went out.** It has been burning under the fen for forty years. That is why glowcaps grow over the pool, and why the lurkers, the only beasts warm enough to live near it, went mad when the Pale started to close in. Grell has lived alone beside the water all this time, guarding a light he drowned, too ashamed to tell anyone.
+
+### Act III quests (they show a gold Story tag)
+
+1. **News from the Fen** (level 7, Keeper Ashvale to Grell). Ashvale's news from the end of Act II: green-white light has been seen under the fen water at night. The chronicle says the Mirelight drowned. Old Grell knows the fen better than anyone.
+2. **The Drowned Shore** (level 7, Grell). Grell is evasive. The dead have started walking out of the pool. Put down six Drowned Thralls on the shore. Grell knows some of their names, which he should not.
+3. **The Old Weir** (level 7, Grell). Close the sluice on the pool's west bank so the water drops and the crown's hatch is clear. The wheel turns far too easily: someone has kept it greased for forty years, and there is a Warden's mark and the letter G on the gatepost (a lore page).
+4. **The Drowned Tower** (level 8, Grell). Go down through the hatch and destroy the Tidewraith in the lamp room.
+5. **The Light Below** (level 8, Grell, taken with *The Drowned Tower*). In the lamp room the Mirelight is still burning. Lift it into the lantern. Beside it is an oilskin packet: Grell's own letter, written the night he opened the weir (a lore page). The twist lands here.
+6. **The Mirelight** (level 8, Grell). Grell confesses everything when the hero comes back. Relight the Mirelight in the brazier on the tower's crown. Four beacons burn.
+7. **The Apprentice's Road** (level 8, Grell to Brother Tamsin). Grell asks the hero to take the truth to Tamsin: the Bone Warden in the Sunken Crypt is their own captain. Grell will follow when he has put his hut in order. Ends Act III and points at Act IV.
 
 ## Act IV: The Bone Warden (to write, levels 8 to 10)
 
@@ -132,6 +149,7 @@ Search for these markers:
 - `// ---- story locations, Act II` places Grukka's camp, Hollis's chain and Coalbeard Delve.
 - `function genBarrow()` and `function genDelve()` build the two story dungeons. `INTERIOR_EXIT` says where a hero who saves inside a dungeon wakes up.
 - `function makeRoom()` builds a cutaway room; `genInn()`, `genCellar()`, `genShop()`, `genChapel()`, `genCottage()` and `genPim()` use it. `K.put` places furniture (tables, stools, counter, kegs, beds, shelves, fireplace, pews, altar and more), `K.loft` and `K.stairs` raise a floor, `K.door` adds a way in or out. An NPC with `map: 'inn'` lives in that room; `VILLAGERS` take a `map` too.
+- `// ---- story locations, Act III` places the Mirelight Pool, the crown, the causeway and the Old Weir. `function genMirelight()` builds the Drowned Tower. A portal with `needQ` stays shut, with a message, until that quest is done.
 - `function genCave()` builds a cave from round chambers and tunnels; `genDen()` and `genGrotto()` use it. In the world, `caveMouth()` places the rocky entrance.
 - `MAP_PARENT` and `goalOn()` make the quest arrow point at the right door when the goal is inside a building or cave.
 - A `use` quest can point at a beacon or at a plain object with `type: 'spot'`, an `id` and a `name` (Hollis's chain is one). `ISO.liveChain` draws the chain; copy it for a new kind of spot.

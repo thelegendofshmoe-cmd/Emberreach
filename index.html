@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612121900">
+<meta name="emberreach-build" content="202612122030">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer or Ranger, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -584,6 +584,7 @@ function initSprites() {
   SPRITES.rimewisp = makeFigSprite({ type: 'beast', fam: 'wisp', pal: { w: '#bfe6ff', k: '#1a3a5a', R: '#ffffff', E: '#5ab0ff' }, seed: 13, sk: 'rimewisp' }, 1);
   SPRITES.cellarspider = makeFigSprite({ type: 'beast', fam: 'spider', pal: { k: '#2a2018', B: '#5a4a38', b: '#8a7458', R: '#ffcf6a' }, seed: 33, sk: 'cellarspider' }, .9);
   SPRITES.grottospider = makeFigSprite({ type: 'beast', fam: 'spider', pal: { k: '#14102a', B: '#2e2a5a', b: '#5a4aa8', R: '#e0c0ff' }, seed: 35, sk: 'grottospider' }, .9);
+  SPRITES.fenwisp = makeFigSprite({ type: 'beast', fam: 'wisp', pal: { w: '#9affe0', k: '#0e3a34', R: '#f0fffa', E: '#3ad8b8' }, seed: 21, sk: 'fenwisp' }, 1);
   SPRITES.glimmerwisp = makeFigSprite({ type: 'beast', fam: 'wisp', pal: { w: '#d8b8ff', k: '#3a1a6a', R: '#ffffff', E: '#a070ff' }, seed: 17, sk: 'glimmerwisp' }, 1);
   SPRITES.brood = makeFigSprite({ type: 'beast', fam: 'spider', pal: { k: '#1a0f16', B: '#3e1a36', b: '#7a2e5e', R: '#ffb040' }, seed: 31, sk: 'brood' }, .9);
 }
@@ -1815,6 +1816,9 @@ const NPC_FIGS = {
   borrik: { body: 'plate', race: 'dwarf', ears: 3, skin: '#d99a7c', hair: 'short', hairCol: '#141014', beard: 6, beardCol: '#141014', col: '#4a4652', trim: '#e0a040', metal: '#8a8070', gold: '#e0a040', wep: { kind: 'axe', rar: 3 }, build: 2, acc: 2 },
   rimeminer: { body: 'tunic', race: 'dwarf', ears: 3, skin: '#a8c4dc', hair: 'short', hairCol: '#e8f4ff', beard: 3, beardCol: '#e8f4ff', col: '#34506a', trim: '#9ad8ff', eye: '#bff4ff', eyeGlow: 1, pants: '#24384c', wep: { kind: 'axe', rar: 1 }, build: 2 },
   forgeguard: { body: 'plate', head: 'helm', race: 'dwarf', ears: 3, skin: '#7a9ab8', beard: 3, beardCol: '#dff2ff', col: '#2a3848', trim: '#9ad8ff', metal: '#8aa8c4', gold: '#bfe8ff', eye: '#9ff0ff', eyeGlow: 1, wep: { kind: 'axe', rar: 3 }, shield: 1, build: 2, cape: '#2a4a6a' },
+  // ---- story: Act III figures
+  drowned: { body: 'rags', hair: 'wild', hairCol: '#2e4a36', skin: '#9ab8a8', col: '#3e5048', trim: '#1e2a24', eye: '#9affe0', eyeGlow: 1, pants: '#2a3630', build: 1 },
+  tidewraith: { body: 'robe', head: 'hood', hood: '#1e4a4a', skin: '#a8e8e0', col: '#1a3a3e', trim: '#6af0d8', eye: '#d8fff8', eyeGlow: 1, wep: { kind: 'staff', rar: 3 }, orb: '#7affe8', build: 2, cape: '#14302e' },
   vargoth: { body: 'plate', head: 'crown', bone: '#e6dfc8', eye: '#7fff5a', eyeGlow: 1, col: '#3c3a48', trim: '#5aff8a', metal: '#4a4858', gold: '#e8c040', cape: '#4a2a5a', wep: { kind: 'sword', rar: 4 }, build: 2, skin: '#e6dfc8' },
 };
 const BEAST_FAM = { boar: 'boar', wolf: 'wolf', lynx: 'lynx', spider: 'spider', lurker: 'lurker' };
@@ -2510,7 +2514,7 @@ const ISO = (() => {
   }
   // a beacon: the Hearth's stone basin, a tower's iron brazier, or the Greenflame's carved plinth. lit, power (flame size) and web come from the game.
   function liveBeacon(c, S, t, b) {
-    const [x, y] = S, green = b.green, k = b.kind;
+    const [x, y] = S, green = b.green, sea = b.sea, k = b.kind;
     const box = (a, h, y0, base, sh = .2) => {
       const yt = y0 - h;
       c.beginPath(); c.moveTo(x - a, yt); c.lineTo(x, yt + a / 2); c.lineTo(x, y0 + a / 2); c.lineTo(x - a, y0); c.closePath(); c.fillStyle = rgb(col(base, .78 - sh)); c.fill(); c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke();
@@ -2532,12 +2536,12 @@ const ISO = (() => {
       const g = b.lit ? 'rgba(140,255,150,' + (.75 + Math.sin(t * 3) * .2) + ')' : 'rgba(60,90,70,.8)'; c.lineWidth = 1.6; c.strokeStyle = g; c.beginPath(); c.moveTo(x - 5, y - 18); c.lineTo(x - 5, y - 8); c.moveTo(x - 8, y - 15); c.lineTo(x - 5, y - 12); c.lineTo(x - 2, y - 15); c.moveTo(x + 5, y - 17); c.lineTo(x + 5, y - 8); c.stroke();
     }
     // coals in the bowl
-    c.beginPath(); c.ellipse(x, top, k === 'tower' ? 12 : k === 'hearth' ? 16 : 10, k === 'tower' ? 4.5 : 6, 0, 0, TAU); c.fillStyle = b.lit ? (green ? '#1e4a2a' : '#4a1c10') : '#2a2226'; c.fill(); c.lineWidth = 1; c.strokeStyle = INK; c.stroke();
-    for (let i = 0; i < 7; i++) { const a = i * 2.4, rx = Math.cos(a) * (3 + i), ry = Math.sin(a) * (1.4 + i * .4); c.fillStyle = b.lit ? (green ? 'rgba(150,255,170,.9)' : 'rgba(255,170,70,.95)') : `rgba(255,90,40,${.15 + .15 * Math.max(0, Math.sin(t * 1.5 + i))})`; c.fillRect(x + rx - 1, top + ry * .5 - 1, 2, 2); }
+    c.beginPath(); c.ellipse(x, top, k === 'tower' ? 12 : k === 'hearth' ? 16 : 10, k === 'tower' ? 4.5 : 6, 0, 0, TAU); c.fillStyle = b.lit ? (sea ? '#123a3a' : green ? '#1e4a2a' : '#4a1c10') : '#2a2226'; c.fill(); c.lineWidth = 1; c.strokeStyle = INK; c.stroke();
+    for (let i = 0; i < 7; i++) { const a = i * 2.4, rx = Math.cos(a) * (3 + i), ry = Math.sin(a) * (1.4 + i * .4); c.fillStyle = b.lit ? (sea ? 'rgba(150,255,240,.9)' : green ? 'rgba(150,255,170,.9)' : 'rgba(255,170,70,.95)') : `rgba(255,90,40,${.15 + .15 * Math.max(0, Math.sin(t * 1.5 + i))})`; c.fillRect(x + rx - 1, top + ry * .5 - 1, 2, 2); }
     if (b.lit) {
       const s = b.power || 1, sw0 = (ph) => Math.sin(t * 9 + ph) * 2.2 * s;
       const fl = (w, h, colr, ph) => { const sw = sw0(ph); c.beginPath(); c.moveTo(x - w, top); c.bezierCurveTo(x - w, top - h * .5, x - w * .3 + sw, top - h * .7, x + sw * 1.4, top - h); c.bezierCurveTo(x + w * .3 + sw, top - h * .6, x + w, top - h * .45, x + w, top); c.closePath(); c.fillStyle = colr; c.fill(); };
-      const C = green ? ['rgba(40,180,90,.95)', 'rgba(110,240,140,.95)', 'rgba(220,255,210,.95)'] : ['rgba(232,96,40,.95)', 'rgba(255,170,60,.95)', 'rgba(255,236,150,.95)'];
+      const C = sea ? ['rgba(30,150,150,.95)', 'rgba(90,225,210,.95)', 'rgba(225,255,250,.95)'] : green ? ['rgba(40,180,90,.95)', 'rgba(110,240,140,.95)', 'rgba(220,255,210,.95)'] : ['rgba(232,96,40,.95)', 'rgba(255,170,60,.95)', 'rgba(255,236,150,.95)'];
       fl(11 * s, (32 + Math.sin(t * 7) * 4) * s, C[0], 0); fl(7.5 * s, (23 + Math.sin(t * 11) * 3) * s, C[1], 1.5); fl(4 * s, (13 + Math.sin(t * 13) * 2) * s, C[2], 3);
     } else {
       for (let i = 0; i < 3; i++) { const ph = (t * .35 + i / 3) % 1, sx = x + Math.sin(t * 1.2 + i * 2) * 4 * ph, sy = top - 4 - ph * 34; c.beginPath(); c.arc(sx, sy, 3 + ph * 6, 0, TAU); c.fillStyle = `rgba(120,115,120,${.35 * (1 - ph)})`; c.fill(); }
@@ -2586,7 +2590,7 @@ const ISO = (() => {
     if (mat) { fillPts(c, dia(x, y, .34, .34), '#7a3a2a', INK, 1.2); fillPts(c, dia(x, y, .26, .26), null, '#d8a848', 1); }
     const k = (t * .8) % 1; c.strokeStyle = `rgba(${colr},${.7 * (1 - k)})`; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, y, 10 + k * 14, (10 + k * 14) * .5, 0, 0, TAU); c.stroke();
   }
-  function liveTrap(c, S, t, up) {
+  function liveTrap(c, S, t, up, wet) {
     const [x, y] = S;
     if (!up) {
       const L = (a, b) => [x + (a - b) * HW, y + (a + b) * HH];
@@ -2595,6 +2599,7 @@ const ISO = (() => {
       c.lineWidth = 1; c.strokeStyle = 'rgba(30,18,10,.75)'; for (const u of [-.19, 0, .19]) { const a1 = L(u, -.38), b1 = L(u, .38); c.beginPath(); c.moveTo(a1[0], a1[1]); c.lineTo(b1[0], b1[1]); c.stroke(); }
       for (const v2 of [-.24, .24]) { const a1 = L(-.38, v2), b1 = L(.38, v2); c.lineWidth = 2.2; c.strokeStyle = '#3a3036'; c.beginPath(); c.moveTo(a1[0], a1[1]); c.lineTo(b1[0], b1[1]); c.stroke(); }
       const rq = L(.2, 0); c.beginPath(); c.ellipse(rq[0], rq[1], 4, 2.2, 0, 0, TAU); c.lineWidth = 2.2; c.strokeStyle = INK; c.stroke(); c.lineWidth = 1.2; c.strokeStyle = '#a8a8b0'; c.stroke();
+      if (wet) { fillPts(c, [L(-.5, -.5), L(.5, -.5), L(.5, .5), L(-.5, .5)], 'rgba(60,110,110,.72)', null); const k = (t * .7) % 1; c.lineWidth = 1.2; c.strokeStyle = `rgba(200,250,250,${.55 * (1 - k)})`; c.beginPath(); c.ellipse(x, y, 6 + k * 16, (6 + k * 16) * .5, 0, 0, TAU); c.stroke(); }
     } else { const g = c.createRadialGradient(x, y, 0, x, y, 30); g.addColorStop(0, `rgba(255,220,150,${.3 + Math.sin(t * 2) * .06})`); g.addColorStop(1, 'rgba(255,220,150,0)'); c.save(); c.scale(1, .5); c.fillStyle = g; c.beginPath(); c.arc(x, y * 2, 30, 0, TAU); c.fill(); c.restore(); }
   }
   // a cave mouth out in the world: a heap of mossy boulders with a dark way in on the side that faces the portal
@@ -2622,6 +2627,39 @@ const ISO = (() => {
     }
     rock(x - 66, y - 6, 18, 12, 6); rock(x + 68, y - 4, 17, 11, 7);
     if (front) { rock(x + ox - 30, y + 2, 12, 8, 8); rock(x + ox + 31, y + 3, 11, 8, 9); }
+  }
+  // ---- Act III: the Old Weir's sluice wheel, and the Mirelight burning in its bubble of air at the bottom of the drowned tower
+  function liveWheel(c, S, t, shut) {
+    const [x, y] = S;
+    c.beginPath(); c.ellipse(x, y + 2, 26, 10, 0, 0, TAU); c.fillStyle = 'rgba(0,0,0,.22)'; c.fill();
+    for (const dx of [-16, 16]) { fillPts(c, [[x + dx - 3, y + 2], [x + dx + 3, y + 3], [x + dx + 3, y - 46], [x + dx - 3, y - 47]], '#6a4a2e', INK, 1.6); }
+    fillPts(c, [[x - 20, y - 46], [x + 20, y - 44], [x + 20, y - 39], [x - 20, y - 41]], '#7a5636', INK, 1.4);
+    const gy = shut ? y - 4 : y - 26; fillPts(c, [[x - 13, gy - 14], [x + 13, gy - 13], [x + 13, gy + 6], [x - 13, gy + 5]], '#5a4a3a', INK, 1.4);
+    c.strokeStyle = 'rgba(30,20,12,.6)'; c.lineWidth = 1; for (const k of [-6, 0, 6]) { c.beginPath(); c.moveTo(x + k, gy - 13); c.lineTo(x + k, gy + 5); c.stroke(); }
+    if (!shut) { const k = (t * 1.6) % 1; c.fillStyle = 'rgba(120,190,200,.55)'; c.beginPath(); c.ellipse(x, y - 2, 12, 4 + k * 2, 0, 0, TAU); c.fill(); c.strokeStyle = `rgba(220,250,255,${.6 * (1 - k)})`; c.beginPath(); c.ellipse(x, y, 10 + k * 8, (10 + k * 8) * .4, 0, 0, TAU); c.stroke(); }
+    const wx = x + 22, wy = y - 40, a = shut ? .6 : t * .15;
+    c.lineWidth = 4; c.strokeStyle = INK; c.beginPath(); c.arc(wx, wy, 11, 0, TAU); c.stroke(); c.lineWidth = 2.4; c.strokeStyle = '#8a6440'; c.stroke();
+    for (let i = 0; i < 6; i++) { const q = a + i / 6 * TAU, ex = wx + Math.cos(q) * 15, ey = wy + Math.sin(q) * 15; c.lineWidth = 3.4; c.strokeStyle = INK; c.beginPath(); c.moveTo(wx, wy); c.lineTo(ex, ey); c.stroke(); c.lineWidth = 1.8; c.strokeStyle = '#a8784a'; c.stroke(); c.beginPath(); c.arc(ex, ey, 2, 0, TAU); c.fillStyle = '#a8784a'; c.fill(); }
+    c.beginPath(); c.arc(wx, wy, 3, 0, TAU); c.fillStyle = '#3a3a40'; c.fill(); c.lineWidth = 1; c.strokeStyle = INK; c.stroke();
+    c.fillStyle = '#5a7a3a'; c.beginPath(); c.ellipse(x - 16, y - 46, 5, 2.4, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(x + 15, y - 44, 4, 2, 0, 0, TAU); c.fill();
+  }
+  function liveDrownedLight(c, S, t, gone) {
+    const [x, y] = S;
+    for (const [dx, h] of [[-14, 26], [14, 26]]) fillPts(c, [[x + dx - 3, y + 1], [x + dx + 3, y + 1], [x + dx + 2, y - h], [x + dx - 2, y - h]], '#5a6a6a', INK, 1.2);
+    fillPts(c, [[x - 16, y - 24], [x + 16, y - 24], [x + 12, y - 30], [x - 12, y - 30]], '#4a5658', INK, 1.4);
+    const top = y - 30;
+    c.beginPath(); c.ellipse(x, top, 12, 4.5, 0, 0, TAU); c.fillStyle = gone ? '#2a3234' : '#123a3a'; c.fill(); c.lineWidth = 1; c.strokeStyle = INK; c.stroke();
+    if (!gone) {
+      const g = c.createRadialGradient(x, top - 14, 2, x, top - 14, 34); g.addColorStop(0, 'rgba(200,255,245,.35)'); g.addColorStop(.7, 'rgba(120,230,210,.12)'); g.addColorStop(1, 'rgba(120,230,210,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(x, top - 14, 34, 0, TAU); c.fill();
+      c.lineWidth = 1.4; c.strokeStyle = `rgba(210,255,250,${.35 + Math.sin(t * 2) * .1})`; c.beginPath(); c.arc(x, top - 14, 30 + Math.sin(t * 1.3) * 1.5, 0, TAU); c.stroke();
+      c.lineWidth = .8; c.strokeStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.arc(x - 9, top - 25, 8, Math.PI * 1.1, Math.PI * 1.6); c.stroke();
+      const fl = (w, h, colr, ph) => { const sw = Math.sin(t * 6 + ph) * 1.8; c.beginPath(); c.moveTo(x - w, top); c.bezierCurveTo(x - w, top - h * .5, x - w * .3 + sw, top - h * .7, x + sw * 1.4, top - h); c.bezierCurveTo(x + w * .3 + sw, top - h * .6, x + w, top - h * .45, x + w, top); c.closePath(); c.fillStyle = colr; c.fill(); };
+      fl(9, 26 + Math.sin(t * 5) * 3, 'rgba(30,150,150,.95)', 0); fl(6, 18 + Math.sin(t * 8) * 2, 'rgba(90,225,210,.95)', 1.5); fl(3, 10, 'rgba(225,255,250,.95)', 3);
+    } else { for (let i = 0; i < 2; i++) { const ph = (t * .3 + i / 2) % 1; c.beginPath(); c.arc(x + Math.sin(t + i) * 3, top - 4 - ph * 26, 2 + ph * 4, 0, TAU); c.fillStyle = `rgba(150,170,170,${.3 * (1 - ph)})`; c.fill(); } }
+    // the oilskin packet lying at the foot of the stand
+    fillPts(c, [[x + 18, y + 2], [x + 30, y + 6], [x + 26, y + 10], [x + 14, y + 6]], gone ? '#5a4a34' : '#7a6a44', INK, 1.1);
+    c.strokeStyle = '#3a2a1a'; c.lineWidth = .8; c.beginPath(); c.moveTo(x + 16, y + 4); c.lineTo(x + 28, y + 8); c.stroke();
   }
   function liveLadder(c, S) {
     const [x, y] = S, top = y - 96;
@@ -3181,7 +3219,7 @@ const ISO = (() => {
   function clearCaches() { for (const k in SPR) delete SPR[k]; }
   return {
     prep, camera, frame, toScreen, fromScreen, dirToWorld, dirToScreen, rotate, zoomStep, drawFade, charShadow, ground, worldPx,
-    liveFire, liveBeacon, liveChain, liveGlowcap, livePortal, liveDoor, liveTrap, liveLadder, liveBook, liveCave, shrineGlow, clearCaches, VIEW, HW, HH, HU,
+    liveFire, liveBeacon, liveChain, liveGlowcap, livePortal, liveDoor, liveTrap, liveLadder, liveBook, liveCave, liveWheel, liveDrownedLight, shrineGlow, clearCaches, VIEW, HW, HH, HU,
     get rot() { return ROT; }, set rot(r) { ROT = ((r % 4) + 4) % 4; VIEW.warm = true; },
     get zoom() { return VIEW.zi; }, set zoom(z) { VIEW.zi = clamp(z | 0, 0, ZOOMS.length - 1); VIEW.warm = true; },
     _t: { toV, toW, PV, behind, topo, viewOf, buildChunk, hull },
@@ -3296,6 +3334,9 @@ const MOBS = {
   greyjaw: { name: 'Old Greyjaw', spr: 'greyjaw', fam: 'wolf', rare: 1, elite: 1, lv: 6, sc: 1.3, spd: 3.3, hpM: 2.2, dmgM: 1.15, junk: ['Torn Ear Tuft'], zone: 'Den' },
   glimmerwisp: { name: 'Glimmer Wisp', spr: 'glimmerwisp', sc: .8, spd: 3.0, ranged: 5, bolt: '#c8a0ff', hpM: .8, junk: ['Faint Glimmer', 'Pinch of Crystal Dust'], zone: 'Grotto' },
   grottospider: { name: 'Grotto Skitterer', spr: 'grottospider', sc: .8, spd: 3.0, junk: ['Violet Chitin', 'Sticky Leg'], zone: 'Grotto' },
+  drowned: { name: 'Drowned Thrall', spr: 'drowned', sc: .98, spd: 2.4, alpha: .92, junk: ['Waterlogged Key', 'Weedy Rag'], zone: 'Drowned' },
+  fenwisp: { name: 'Fen Wisp', spr: 'fenwisp', sc: .85, spd: 3.0, ranged: 5, bolt: '#9affe0', hpM: .8, junk: ['Damp Cinder', 'Glowcap Spore'], zone: 'Drowned' },
+  tidewraith: { name: 'The Tidewraith', spr: 'tidewraith', sc: 1.8, spd: 2.3, elite: 1, hpM: 2.8, dmgM: 1.1, junk: [], zone: 'Drowned', slam: 1 },
   glimmerback: { name: 'Glimmerback', spr: 'glimmerback', fam: 'boar', rare: 1, elite: 1, lv: 4, sc: 1.2, spd: 2.7, hpM: 2, dmgM: 1.1, junk: ['Humming Crystal'], zone: 'Grotto' },
   vargoth: { name: 'Vargoth the Bone Warden', spr: 'vargoth', sc: 1.9, spd: 2.5, boss: 1, elite: 1, hpM: 6, dmgM: .95, junk: [], zone: 'Crypt' },
 };
@@ -3386,6 +3427,30 @@ const QUESTS = [
   { id: 'keeperword', story: 1, act: 2, name: 'Word for the Keeper', giver: 'borrik', turnin: 'ashvale', lvl: 7, req: 'ridgefire', type: 'talk', actEnd: 'Act II complete: Soot and Stone',
     text: 'Your Keeper in Brightwater will have felt the Ridgefire come home. She will not know the rest. Go and tell her that her watchman is alive, and why he is not coming back yet. That is news that should come from a face, not a crow.',
     obj: 'Tell Keeper Ashvale the watchman lives', done: 'Hollis is alive? I wrote his name in the Keepers\' book with the dead. Give me a moment. ... He gave the fire to goblins, and stayed with them? That is the most foolish, decent thing I have ever heard. Three beacons, Warden. The Hearth has not burned like this in years. But I have news too, and it comes from the Mirefen.' },
+  // ---- story: Act III, The Mirelight (see STORY.md)
+  { id: 'fenword', story: 1, act: 3, name: 'News from the Fen', giver: 'ashvale', turnin: 'grell', lvl: 7, req: 'keeperword', type: 'talk',
+    text: 'Fishers on the Silverrun say that on still nights a green-white light shows under the water of the Mirefen, out in the deep pool south of Grell\'s hut. The Chronicle says the Mirelight drowned with its tower in the flood year. Three beacons burn, Warden. If the fourth is not as dead as we were told, I want to know. Old Grell has lived beside that water longer than anyone. Ask him.',
+    obj: 'Ask Old Grell about the light in the fen', done: 'A light under the water? Fishers\' tales. Marsh gas. ... That lantern on your belt. I would know it anywhere. So the Keeper finally sent someone. Then you had better hear what is out on that pool.' },
+  { id: 'drownedshore', story: 1, act: 3, name: 'The Drowned Shore', giver: 'grell', turnin: 'grell', lvl: 7, req: 'fenword', type: 'kill', mob: ['drowned'], count: 6, area: { x: 111, y: 83, r: 12 },
+    text: 'You want to go out to the pool. Then you will have to get past the ones who walk out of it. Since the cold came down from Gravewatch, the dead of the flood year have been climbing out of the water at night. They leave alone anyone who keeps away. You will not keep away. Put six of them back to sleep.',
+    obj: 'Put down Drowned Thralls around the Mirelight Pool', done: 'Six. Was one of them a tall woman with a ring of keys at her belt? That was Marda. She kept the tower stair. ... Never mind how I know.' },
+  { id: 'weir', story: 1, act: 3, name: 'The Old Weir', giver: 'grell', turnin: 'grell', lvl: 7, req: 'drownedshore', type: 'use', use: 'weir', verb: 'Close the sluice', doing: 'Turning the wheel', area: { x: 93.5, y: 75.5, r: 2.5 }, xpM: .8,
+    text: 'The tower\'s crown still stands out of the pool, but the hatch on top is under a foot of water. On the west bank, where the river runs into the pool, there is an old weir with a wheel. Close the sluice and the pool will drop enough to open the hatch. The wheel will turn. Trust me.',
+    obj: 'Close the sluice at the Old Weir', done: 'The water is going down. I could hear the pool draining from here. ... Yes. I know what is cut into that post. Go down first. We will talk when you come back up.',
+    lore: { title: 'The Old Weir', text: ['The wheel should be rusted solid after forty years in the fen. It turns at a push. Someone has kept its axle greased, and not long ago: the grease is still soft and black.', 'As the sluice gate grinds down, the river stops pouring into the pool. Scratched into the gatepost, half hidden under moss, is the ember mark of the Wardens. Under it, smaller, someone has cut a single letter: G.'] } },
+  { id: 'drownedtower', story: 1, act: 3, name: 'The Drowned Tower', giver: 'grell', turnin: 'grell', lvl: 8, req: 'weir', type: 'kill', mob: ['tidewraith'], count: 1, area: { x: 15, y: 7, r: 4, map: 'mirelight' }, rare: 1, reward: 'weapon',
+    text: 'The hatch on the crown is clear now. The stair goes down through the flooded floors to the lamp room. Something lives down there that is not a drowned man: a cold so deep it has taken a shape. It has wrapped itself around the last warm thing in the fen and it will not let go. Break it. When it draws the water in around itself, get out of the ring, or it will pull you under.',
+    obj: 'Destroy the Tidewraith in the Drowned Tower', done: 'You came back up. I was not sure anyone would, from that room.' },
+  { id: 'lightbelow', story: 1, act: 3, name: 'The Light Below', giver: 'grell', turnin: 'grell', lvl: 8, req: 'weir', type: 'use', use: 'drownedlight', verb: 'Lift the light', doing: 'Opening the lantern', area: { x: 15.5, y: 5, r: 2.5, map: 'mirelight' }, xpM: .8,
+    text: 'If the light is still down there, and I think you know by now that it is, open your lantern over it. It will come to Aldric\'s coal the way the others did. And Warden: there will be something lying beside it. Read it. I would rather you read it than hear me say it.',
+    obj: 'Lift the Mirelight into the Ember Lantern', done: 'So now you know. I opened the weir. I drowned my own tower so that Vargoth could not carry that light into Gravewatch. I told myself I had saved the reach. Then he went down without it, and came out as the thing that sits in the crypt. For forty years I have greased that wheel, so that one day someone could close it.',
+    lore: { title: 'A letter in oilskin', text: ['To whoever finds the light. My name is Grell, apprentice to Vargoth, Warden-Captain of Brightwater.', 'My master has found a way to bind the dead of Gravewatch with fire, so that they can never rise again. To do it he means to carry the Mirelight down into the crypt and feed it to the binding. I have read his notes. The binding does not care whose fire it burns. When the light runs out, it will take his.', 'He comes for the light at dawn. Tonight I will open the old weir and let the river into the pool. The tower will go under with the light still in it, and the lamp room will hold its air. I begged Marda and the night watch to leave the tower. They laughed and told me to go to bed.', 'If you are reading this, the water is gone, and so is the reason I did it. Take the light home. Forgive me if you can. I will not.'] } },
+  { id: 'rekindle', story: 1, act: 3, name: 'The Mirelight', giver: 'grell', turnin: 'grell', lvl: 8, req: 'lightbelow', type: 'use', use: 'mirelight', verb: 'Light', doing: 'Kindling', area: { x: 112, y: 81, r: 3 }, xpM: .8,
+    text: 'Not in my hut. Not hidden away again. Light it where it belongs, in the brazier on the crown, where the whole fen can see it and everyone will know what I did. Go on.',
+    obj: 'Light the Mirelight on the drowned tower\'s crown', done: 'Green-white, the way I remember it. Four beacons. Look at the pool: the glowcaps are opening all the way to the shore. ... I have one more thing to ask of you, and it is the hardest.' },
+  { id: 'apprentice', story: 1, act: 3, name: 'The Apprentice\'s Road', giver: 'grell', turnin: 'tamsin', lvl: 8, req: 'rekindle', type: 'talk', actEnd: 'Act III complete: The Mirelight',
+    text: 'The bone thing in the Sunken Crypt is not some old lord of the dead. It is Vargoth, my master, the last Captain of the Wardens, still trying to finish a binding that has no fire left to burn. Brother Tamsin thinks it is a monster to be put down. Tell him the truth before he sends anyone else into that crypt. And tell him I am coming, as soon as I have put out my own fire here. I have kept it lit long enough.',
+    obj: 'Tell Brother Tamsin who the Bone Warden really is', done: 'Vargoth. Our Vargoth, whose name is carved on the chapel wall. And Grell is alive, and coming here? ... Sit down, Warden. If the Bone Warden is a captain caught in his own binding, then killing him may not end it. We need to think about this before anyone goes down those stairs again.' },
   // ---- quests inside the buildings and caves
   { id: 'cellar', name: 'Something in the Cellar', giver: 'rosa', turnin: 'rosa', lvl: 1, type: 'kill', mob: ['cellarspider'], count: 6, area: { x: 6.5, y: 5, r: 5, map: 'cellar' }, reward: 'trinket',
     text: 'Something has moved into my cellar, and it is not paying rent. Webs on the kegs, holes in the flour sacks, and Tobin swears one of them winked at him. The trapdoor is behind the bar, by the crates. Clear out six of the little biters and I will make it worth your while.',
@@ -3451,8 +3516,9 @@ const REGIONS = {
   pim: { name: 'Old Pim\'s House', lv: '', tint: null },
   den: { name: 'Greyfang Den', lv: '5-6', tint: null },
   grotto: { name: 'Glimmerdeep Grotto', lv: '2-4', tint: 'rgba(150,110,255,.06)' },
+  mirelight: { name: 'The Drowned Tower', lv: '7-8', tint: 'rgba(80,200,180,.06)' },
 };
-const ZONE_PREFIX = { Meadow: ['Meadow', 'Farmhand\'s', 'Wayfarer\'s'], Thornwood: ['Thornwood', 'Pinewood', 'Hunter\'s'], Whisperwood: ['Whisperwood', 'Silkwoven', 'Mossy'], Sootcap: ['Soot-Stained', 'Ridgeline', 'Raider\'s'], 'Mukkle\'s': ['Mukkle\'s', 'Chieftain\'s'], Mirefen: ['Mirefen', 'Boggy', 'Reedwoven'], Gravewatch: ['Gravewatch', 'Mourning', 'Pale'], Crypt: ['Crypt-Forged', 'Sepulchral', 'Bonewrought'], Barrow: ['Barrow-Kept', 'Warden\'s', 'Ashen'], Delve: ['Coalbeard', 'Deepforged', 'Rimebound'], Cellar: ['Dusty', 'Cellar-Found'], Den: ['Greyfang', 'Packleader\'s'], Grotto: ['Glimmering', 'Crystal-Touched'] };
+const ZONE_PREFIX = { Meadow: ['Meadow', 'Farmhand\'s', 'Wayfarer\'s'], Thornwood: ['Thornwood', 'Pinewood', 'Hunter\'s'], Whisperwood: ['Whisperwood', 'Silkwoven', 'Mossy'], Sootcap: ['Soot-Stained', 'Ridgeline', 'Raider\'s'], 'Mukkle\'s': ['Mukkle\'s', 'Chieftain\'s'], Mirefen: ['Mirefen', 'Boggy', 'Reedwoven'], Gravewatch: ['Gravewatch', 'Mourning', 'Pale'], Crypt: ['Crypt-Forged', 'Sepulchral', 'Bonewrought'], Barrow: ['Barrow-Kept', 'Warden\'s', 'Ashen'], Delve: ['Coalbeard', 'Deepforged', 'Rimebound'], Cellar: ['Dusty', 'Cellar-Found'], Den: ['Greyfang', 'Packleader\'s'], Grotto: ['Glimmering', 'Crystal-Touched'], Drowned: ['Drowned', 'Fen-Soaked', 'Weed-Wrapped'] };
 const ARMOR_BASE = { head: ['Cap', 'Helm', 'Hood', 'Coif'], chest: ['Jerkin', 'Hauberk', 'Vest', 'Tunic', 'Breastplate'], hands: ['Gloves', 'Gauntlets', 'Grips', 'Handwraps'], legs: ['Leggings', 'Breeches', 'Greaves', 'Trousers'], trinket: ['Charm', 'Talisman', 'Pendant', 'Lucky Coin', 'Band'] };
 const SUFFIX = { stam: 'of Vigor', pow: 'of Might', both: 'of Valor', crit: 'of Precision' };
 const RARE_ADJ = ['Gleaming', 'Stalwart', 'Runebound', 'Oathkept', 'Starlit', 'Gilded'];
@@ -3653,6 +3719,16 @@ function genWorld() {
   m.lights.push({ x: 14, y: 25.4, z: 1, r: 2, c: '150,200,255' });
   pathTo([[20, 45], [18, 38], [15.5, 31], [14.5, 27.5]]);
   m.shrines.push({ x: 16.5, y: 29.5, n: 'Coalbeard Delve' });
+  // ---- story locations, Act III (see STORY.md): the Mirelight Pool, the drowned tower's crown and its causeway, and the Old Weir
+  for (let y = 77; y <= 87; y++) for (let x = 106; x <= 117; x++) { const i = idx(m, x, y); m.ground[i] = Math.hypot(x - 111.5, (y - 82) * 1.2) < 6.2 ? T_.WATER : T_.SWAMPW; m.solid[i] = 1; m.deco[i] = 0; m.road[i] = 0; }
+  m.spawns = m.spawns.filter(s2 => !(s2.x > 104 && s2.x < 119 && s2.y > 75 && s2.y < 89)); m.objects = m.objects.filter(o => o.type !== 'glowcap' || !(o.x > 104 && o.x < 119 && o.y > 75 && o.y < 89));
+  raise(110, 80, 114, 83, 1.6, 'tower'); stairs(110, 83, 114, 86, 1.6, 6, 'tower');
+  for (let y = 86; y <= 91; y++) for (let x = 111; x <= 113; x++) { const i = idx(m, x, y); m.ground[i] = T_.BRIDGE; m.solid[i] = 0; m.deco[i] = 0; }
+  addBeacon('mirelight', 110.7, 80.7, 'tower', { z: 1.2, r: 5, c: '120,240,220' });
+  m.portals.push({ x: 113.2, y: 82.3, r: .9, to: 'mirelight', tx: 15.5, ty: 30.5, label: 'The Drowned Tower', verb: 'Go down', trap: 1, minLvl: 7, sugLvl: 8, needQ: 'weir', needMsg: 'The hatch is under water. Close the Old Weir first.' });
+  clearTo(93.5, 74.5, 1.6); m.objects.push({ type: 'spot', id: 'weir', kind: 'wheel', name: 'The Old Weir', x: 93.5, y: 75.6 }); m.solid[idx(m, 93, 75)] = 1;
+  for (const [x, y] of [[104, 75], [109, 74], [116, 74], [119, 80], [120, 86], [117, 92], [104, 92], [102, 89]]) { const [a, b] = [x + .5, y + .5]; if (!m.solid[idx(m, x, y)]) m.spawns.push({ mob: 'drowned', lv: [7, 8], x: a, y: b }); }
+  clearTo(112.5, 92.3, 1.7); m.shrines.push({ x: 112.5, y: 92.6, n: 'Mirelight Pool' });
   // ---- doors you can walk through: Brightwater's buildings open onto rooms of their own (genInn and the rest)
   const door = (x, y, to, tx, ty, label) => m.portals.push({ x, y, r: .9, to, tx, ty, label, door: 1 });
   door(56.5, 65.7, 'inn', 7.5, 10.4, 'The Hearthstone Inn'); door(71, 66.8, 'shop', 5.5, 7.4, 'Dalla\'s Goods'); door(57, 80.7, 'chapel', 5.5, 11.4, 'Chapel of the Hearth');
@@ -3876,7 +3952,7 @@ function genPim() {
 }
 // Caves: chambers dug out of solid rock and joined by tunnels, lit by whatever grows or burns down there.
 function genCave(id, W, H, seed, rooms, links, o) {
-  const m = makeMap(id, W, H); m.regionAt = () => id; m.dark = 1; m.cave = 1; m.mote = o.mote;
+  const m = makeMap(id, W, H); m.regionAt = () => id; m.dark = 1; m.cave = o.stone ? 0 : 1; m.mote = o.mote;
   m.ground.fill(T_.WALL); m.solid.fill(1);
   const r = mulberry32(seed), F = o.floor || T_.ROCKY;
   const dig = (cx, cy, rx, ry, k = .3) => { for (let y = Math.floor(cy - ry - 1); y <= cy + ry + 1; y++) for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) { if (x < 1 || y < 1 || x >= W - 1 || y >= H - 1) continue; const d = ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2; if (d < 1 - k * r()) { const i = idx(m, x, y); m.ground[i] = F; m.solid[i] = 0; } } };
@@ -3915,15 +3991,33 @@ function genGrotto() {
   m.links();
   return m;
 }
+// The Drowned Tower (Act III): four flooded floors under the Mirelight's crown, and the lamp room at the bottom
+function genMirelight() {
+  const m = genCave('mirelight', 30, 34, 7071, [[15, 29, 3.2, 2.6], [7.5, 21, 4.4, 3.4], [22.5, 21, 4.4, 3.4], [15, 14, 3.4, 2.8], [15, 6.5, 6.4, 4.3]], [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4]],
+    { stone: 1, floor: T_.FLOOR, mote: '#b8fff0', rocks: .25, minN: 5, litter: .07, nook: r => r() < .45 ? D_.PILLAR : D_.ROCK, floorDeco: r => r() < .55 ? D_.REEDS : D_.SHROOM, name: 'The Drowned Tower', out: [112, 84.6], outLabel: 'Up to the crown' });
+  const ex = m.portals[0]; delete ex.door; delete ex.cave; ex.trap = 1; ex.up = 1; ex.verb = 'Climb up'; ex.y -= .3;
+  // standing water left behind when the pool went down
+  for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) { const i = idx(m, x, y); if (!m.solid[i] && Math.sin(x * .9 + y * .4) + Math.cos(y * .7 - x * .35) > .95) m.ground[i] = T_.MUD; }
+  for (const [x, y] of [[15, 28], [7.5, 20.5], [22.5, 20.5], [15, 13.5], [10, 6], [20, 6]]) m.lights.push({ x, y, r: 2.8, c: '120,230,210', z: 2.2 });
+  // the Mirelight itself, still burning in the lamp room's pocket of air
+  const L = { type: 'spot', id: 'drownedlight', kind: 'flame', soft: 1, name: 'The Mirelight', x: 15.5, y: 4.4 }; m.objects.push(L); m.solid[idx(m, 15, 4)] = 1; m.deco[idx(m, 15, 4)] = 0;
+  m.lights.push({ x: 15.5, y: 4.4, r: 4.2, c: '150,255,230', z: 1.2, drowned: 1 });
+  const sp = (mob, lv, x, y) => { const [a, b] = m.near(x, y); m.spawns.push({ mob, lv, x: a, y: b, noRespawn: 1 }); };
+  sp('drowned', [7, 7], 12, 25); sp('drowned', [7, 8], 18, 25); sp('fenwisp', [7, 7], 6, 18); sp('drowned', [7, 8], 9, 23); sp('drowned', [7, 8], 5, 21);
+  sp('fenwisp', [7, 8], 24, 18); sp('drowned', [7, 8], 21, 23); sp('drowned', [8, 8], 25, 21);
+  sp('fenwisp', [8, 8], 13, 14); sp('drowned', [8, 8], 17, 14); sp('tidewraith', [8, 8], 15, 7.5);
+  m.links();
+  return m;
+}
 // which map each room or cave opens off, so the quest arrow can point at the right door
-const MAP_PARENT = { crypt: 'world', barrow: 'world', delve: 'world', inn: 'world', cellar: 'inn', shop: 'world', chapel: 'world', cottage: 'world', pim: 'world', den: 'world', grotto: 'world' };
+const MAP_PARENT = { crypt: 'world', barrow: 'world', delve: 'world', inn: 'world', cellar: 'inn', shop: 'world', chapel: 'world', cottage: 'world', pim: 'world', den: 'world', grotto: 'world', mirelight: 'world' };
 function goalOn(g, m) {
   if (!g || g.map === m.id) return g;
   const chain = [g.map]; while (MAP_PARENT[chain[chain.length - 1]]) chain.push(MAP_PARENT[chain[chain.length - 1]]);
   const k = chain.indexOf(m.id), want = k > 0 ? chain[k - 1] : MAP_PARENT[m.id], po = want && m.portals.find(o => o.to === want);
   return po ? { x: po.x, y: po.y, map: m.id, label: g.label } : null;
 }
-const INTERIOR_EXIT = { crypt: [110.5, 17], barrow: [42.5, 77], delve: [14, 27.3], inn: [56.5, 66.4], cellar: [56.5, 66.4], shop: [71, 67.6], chapel: [57, 81.4], cottage: [72, 81.4], pim: [74, 74.4], den: [36.5, 39.4], grotto: [77.5, 88.4] };
+const INTERIOR_EXIT = { crypt: [110.5, 17], barrow: [42.5, 77], delve: [14, 27.3], inn: [56.5, 66.4], cellar: [56.5, 66.4], shop: [71, 67.6], chapel: [57, 81.4], cottage: [72, 81.4], pim: [74, 74.4], den: [36.5, 39.4], grotto: [77.5, 88.4], mirelight: [112, 84.6] };
 
 const BLEND_P = { [T_.COBBLE]: 1, [T_.FARM]: 1, [T_.DIRT]: 2, [T_.ROCKY]: 3, [T_.MUD]: 4, [T_.GRAVE]: 5, [T_.GRASS]: 6, [T_.FOREST]: 7 };
 function blendGround(m, x, r) {
@@ -4080,7 +4174,7 @@ function populateMap(m) {
   for (const v of VILLAGERS) if ((v.map || 'world') === m.id) m.ents.push(makeVillager(v));
 }
 function initWorld() {
-  G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.grotto = genGrotto();
+  G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto();
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -4173,10 +4267,11 @@ const BEACONS = {
   emberwatch: { name: 'Old Emberwatch', by: 'kindle1' },
   greenflame: { name: 'The Greenflame', by: 'greenflame', green: 1 },
   ridgefire: { name: 'The Ridgefire', by: 'ridgefire' },
+  mirelight: { name: 'The Mirelight', by: 'rekindle', sea: 1 },
 };
 function beaconLit(p, id) { const b = BEACONS[id]; if (!b) return false; if (b.always) return true; const s = p && qState(p, b.by); return s === 'done' || s === 'turned'; }
 function BEACONS_LIT(p) { return Object.keys(BEACONS).filter(k => beaconLit(p, k)).length; }
-function liveLights(m) { const p = G.player, n = BEACONS_LIT(p); return m.lights.filter(L => !L.beacon || beaconLit(p, L.beacon)).map(L => L.beacon === 'hearth' ? { ...L, r: L.r * (.75 + .3 * (n - 1)) } : L); }
+function liveLights(m) { const p = G.player, n = BEACONS_LIT(p); return m.lights.filter(L => (!L.beacon || beaconLit(p, L.beacon)) && !(L.drowned && ['done', 'turned'].includes(qState(p, 'lightbelow')))).map(L => L.beacon === 'hearth' ? { ...L, r: L.r * (.75 + .3 * (n - 1)) } : L); }
 // named places in the world: a banner when you walk in, a name on the minimap and the world map
 const LANDMARKS = [
   { n: 'The Hearth', x: 59.5, y: 70.5, r: 2.6, quiet: 1 },
@@ -4191,9 +4286,11 @@ const LANDMARKS = [
   { n: 'Crypt Gate', x: 110.5, y: 15, r: 5 },
   { n: 'Greyfang Den', x: 36.5, y: 38, r: 4.5, sub: 'A wolf cave under the woods' },
   { n: 'Glimmerdeep Grotto', x: 77.5, y: 87, r: 4.5, sub: 'Crystal caves under the meadows' },
+  { n: 'The Mirelight Pool', x: 112, y: 86, r: 7, sub: 'Where the fourth beacon drowned' },
+  { n: 'The Old Weir', x: 93.5, y: 75, r: 3 },
 ];
 function landmarkAt(x, y) { return LANDMARKS.find(l => Math.hypot(l.x - x, l.y - y) < l.r) || null; }
-function qState(p, id) { return p.q[id] ? p.q[id].s : null; }
+function qState(p, id) { return p && p.q[id] ? p.q[id].s : null; }
 function canAccept(p, q) { return !p.q[q.id] && (!q.cls || q.cls === p.cls) && (!q.req || qState(p, q.req) === 'turned') && p.lvl >= q.lvl - 1; }
 function npcQuestMark(p, npcId) {
   if (QUESTS.some(q => q.turnin === npcId && qState(p, q.id) === 'done')) return '?';
@@ -4537,8 +4634,8 @@ function updatePlayer(dt) {
   if (p.cls === 'ranger' && p.target && isTameable(p.target) && dist(p, p.target) < 12 && !(p.cast && p.cast.id === 'tame')) { const t = p.target; G.ctx = { label: 'Tame', sub: t.name + (t.lvl > p.lvl ? ' (level ' + t.lvl + ')' : ''), fn: () => startTame(t) }; }
   for (const e of m.ents) if ((e.kind === 'npc') && dist(e, p) < bd) { bd = dist(e, p); G.ctx = { label: 'Talk', sub: e.name, fn: () => interact(e) }; }
   for (const o of m.objects) if (o.type === 'glowcap' && o.t <= 0 && Math.hypot(o.x - p.x, o.y - p.y) < 1.8) { G.ctx = { label: 'Gather', sub: 'Glowcap', fn: () => gather(o) }; }
-  for (const o of m.objects) if ((o.type === 'beacon' || o.type === 'spot') && Math.hypot(o.x - p.x, o.y - p.y) < 2.6) { const q = QUESTS.find(q => q.type === 'use' && q.use === o.id && qState(p, q.id) === 'active'); if (q) G.ctx = { label: q.verb, sub: o.type === 'spot' ? o.name : BEACONS[o.id].name, fn: () => useBeacon(o, q) }; }
-  for (const po of m.portals) if (Math.hypot(po.x - p.x, po.y - p.y) < 2.2) { G.ctx = { label: po.verb || (po.to !== 'world' ? 'Enter' : 'Leave'), sub: po.label + (po.minLvl && p.lvl < (po.sugLvl || 9) ? ` (level ${po.sugLvl || 9} suggested)` : ''), fn: () => { if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a'); enterMap(po.to, po.tx, po.ty); SFX.portal(); markSave(); } }; }
+  for (const o of m.objects) if ((o.type === 'beacon' || o.type === 'spot') && Math.hypot(o.x - p.x, o.y - p.y) < 2.6) { const q = QUESTS.find(q => q.type === 'use' && q.use === o.id && qState(p, q.id) === 'active'); if (q) G.ctx = { label: q.verb, sub: o.type === 'spot' ? o.name : BEACONS[o.id].name, fn: () => useBeacon(o, q), use: 1 }; }
+  for (const po of m.portals) if (Math.hypot(po.x - p.x, po.y - p.y) < 2.2 && !(G.ctx && G.ctx.use)) { G.ctx = { label: po.verb || (po.to !== 'world' ? 'Enter' : 'Leave'), sub: po.label + (po.minLvl && p.lvl < (po.sugLvl || 9) ? ` (level ${po.sugLvl || 9} suggested)` : ''), fn: () => { if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a'); if (po.needQ && !['done', 'turned'].includes(qState(p, po.needQ))) return UI.toast(po.needMsg, '#9ad8ff'); enterMap(po.to, po.tx, po.ty); SFX.portal(); markSave(); } }; }
 }
 function cancelCast(msg) { const p = G.player; if (!p.cast) return; if (p.cast.id !== 'home' && p.cast.id !== 'gather' && p.cast.id !== 'use') p.gcd = 0; p.cast = null; if (msg) floatText(p.x, p.y - 1.4, msg, '#ffb0a0', 12); }
 // ---- story: 'use' quests ask you to search or light a beacon (see BEACONS and STORY.md)
@@ -4551,7 +4648,7 @@ function finishUse(p, c) {
   const q = QMAP[c.qid], o = c.node; if (qState(p, q.id) !== 'active') return;
   p.q[q.id].s = 'done'; p.q[q.id].n = 1;
   const B = BEACONS[o.id] || {}, lit = beaconLit(p, o.id);
-  burst(o.x, o.y - .4, o.soft ? '#ffe6a0' : o.type === 'spot' ? '#c8c4bc' : B.green ? '#8affa0' : '#ffb040', lit ? 30 : 12, lit ? 3.5 : 1.5, lit ? 1.1 : .7); if (lit || (o.type === 'spot' && !o.soft)) G.shake = Math.max(G.shake, .2);
+  burst(o.x, o.y - .4, o.soft ? '#ffe6a0' : o.type === 'spot' ? '#c8c4bc' : B.sea ? '#8afff0' : B.green ? '#8affa0' : '#ffb040', lit ? 30 : 12, lit ? 3.5 : 1.5, lit ? 1.1 : .7); if (lit || (o.type === 'spot' && !o.soft)) G.shake = Math.max(G.shake, .2);
   UI.toast(q.name + ' (Complete)', '#ffd36a'); SFX.quest();
   if (lit) setTimeoutG(.5, () => UI.banner(B.name + ' burns again', BEACONS_LIT(p) + ' of ' + Object.keys(BEACONS).length + ' beacons lit'));
   if (q.lore) setTimeoutG(.6, () => UI.show('lore', q.lore));
@@ -5511,7 +5608,7 @@ const UIx = {
       for (const [n, lx, ly] of labels) { x.strokeText(n, lx * sc, ly * sc); x.fillStyle = '#ffe9b0'; x.fillText(n, lx * sc, ly * sc); }
       x.font = `700 ${sc * 2.2}px Cinzel,serif`; x.lineWidth = 3;
       for (const l of LANDMARKS) { if (l.quiet || !p.explored[Math.floor(l.y / 8) * 16 + Math.floor(l.x / 8)] || ['Watch Camp', 'Grell\'s Hut', 'Crypt Gate', 'Grukka\'s Camp'].includes(l.n)) continue; const ly = l.y + 5; x.strokeText(l.n, l.x * sc, ly * sc); x.fillStyle = '#f0dcc0'; x.fillText(l.n, l.x * sc, ly * sc); }
-      for (const o of m.objects) if (o.type === 'beacon') { const lit = beaconLit(p, o.id), cx = o.x * sc, cy = o.y * sc; x.fillStyle = lit ? (BEACONS[o.id].green ? '#7aff9a' : '#ffa040') : '#6a6470'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy - 9); x.quadraticCurveTo(cx + 7, cy - 1, cx, cy + 5); x.quadraticCurveTo(cx - 7, cy - 1, cx, cy - 9); x.fill(); x.stroke(); }
+      for (const o of m.objects) if (o.type === 'beacon') { const lit = beaconLit(p, o.id), cx = o.x * sc, cy = o.y * sc; x.fillStyle = lit ? (BEACONS[o.id].sea ? '#7affe8' : BEACONS[o.id].green ? '#7aff9a' : '#ffa040') : '#6a6470'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy - 9); x.quadraticCurveTo(cx + 7, cy - 1, cx, cy + 5); x.quadraticCurveTo(cx - 7, cy - 1, cx, cy - 9); x.fill(); x.stroke(); }
     }
     for (const s of m.shrines) if (!s.hide) { x.fillStyle = '#5aff7a'; x.beginPath(); x.arc(s.x * sc, s.y * sc, 4, 0, TAU); x.fill(); }
     for (const n of NPCS) { const po = MAP_PARENT[n.map] === m.id && m.portals.find(o => o.to === n.map); if (!po) continue; const mk = npcQuestMark(p, n.id); if (mk !== '!' && mk !== '?') continue; x.fillStyle = '#ffd36a'; x.beginPath(); x.arc(po.x * sc, po.y * sc, 6, 0, TAU); x.fill(); x.fillStyle = '#000'; x.font = `800 ${10}px sans-serif`; x.fillText(mk, po.x * sc, po.y * sc + 4); }
@@ -6152,12 +6249,14 @@ function render() {
       if (Math.random() < .2) G.fx.push({ x: o.x + rnd(-.15, .15), y: o.y - .6, gy: o.y, vx: rnd(-.2, .2), vy: -1.5, t: 0, dur: .7, col: '#ffb040', sz: .07 });
     } else if (o.type === 'spot') {
       const free = ['done', 'turned'].includes(qState(p, 'unchain'));
-      if (o.kind === 'book') { const on = QUESTS.some(q => q.use === o.id && qState(p, q.id) === 'active'); items.push({ x: o.x, y: o.y, z: 0, w: 30, h: 40, draw: (c, sx, sy) => ISO.liveBook(c, [sx, sy], t, on) }); }
+      if (o.kind === 'wheel') { const shut = ['done', 'turned'].includes(qState(p, 'weir')); items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 50, h: 60, draw: (c, sx, sy) => ISO.liveWheel(c, [sx, sy], t, shut) }); }
+      else if (o.kind === 'flame') { const gone = ['done', 'turned'].includes(qState(p, 'lightbelow')); items.push({ x: o.x, y: o.y, z: 0, w: 50, h: 70, draw: (c, sx, sy) => ISO.liveDrownedLight(c, [sx, sy], t, gone) }); if (!gone && Math.random() < .25) G.fx.push({ x: o.x + rnd(-.3, .3), y: o.y - .6, gy: o.y, vx: 0, vy: -.7, t: 0, dur: 1.2, col: '#bafff0', sz: .05 }); }
+      else if (o.kind === 'book') { const on = QUESTS.some(q => q.use === o.id && qState(p, q.id) === 'active'); items.push({ x: o.x, y: o.y, z: 0, w: 30, h: 40, draw: (c, sx, sy) => ISO.liveBook(c, [sx, sy], t, on) }); }
       else items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 30, h: 30, draw: (c, sx, sy) => ISO.liveChain(c, [sx, sy], free) });
     } else if (o.type === 'beacon') {
-      const lit = beaconLit(p, o.id), B = BEACONS[o.id], n = BEACONS_LIT(p), b = { kind: o.kind, lit, green: B.green, power: o.id === 'hearth' ? .55 + .22 * n : o.kind === 'tower' ? 1 : .85, web: o.id === 'greenflame' && !lit && qState(p, 'brood') !== 'turned', frost: o.id === 'ridgefire' && !lit && qState(p, 'forgeguard') !== 'turned' && qState(p, 'forgeguard') !== 'done' };
+      const lit = beaconLit(p, o.id), B = BEACONS[o.id], n = BEACONS_LIT(p), b = { kind: o.kind, lit, green: B.green, sea: B.sea, power: o.id === 'hearth' ? .55 + .22 * n : o.kind === 'tower' ? 1 : .85, web: o.id === 'greenflame' && !lit && qState(p, 'brood') !== 'turned', frost: o.id === 'ridgefire' && !lit && qState(p, 'forgeguard') !== 'turned' && qState(p, 'forgeguard') !== 'done' };
       items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 44, h: 76, draw: (c, sx, sy) => ISO.liveBeacon(c, [sx, sy], t, b) });
-      if (lit && Math.random() < .3) G.fx.push({ x: o.x + rnd(-.2, .2), y: o.y - .9, gy: o.y, vx: rnd(-.2, .2), vy: -1.6, t: 0, dur: .9, col: B.green ? '#9affb0' : '#ffb040', sz: .07 });
+      if (lit && Math.random() < .3) G.fx.push({ x: o.x + rnd(-.2, .2), y: o.y - .9, gy: o.y, vx: rnd(-.2, .2), vy: -1.6, t: 0, dur: .9, col: B.sea ? '#9afff0' : B.green ? '#9affb0' : '#ffb040', sz: .07 });
     } else if (o.type === 'glowcap') {
       const on = o.t <= 0, q = p && activeQuestFor(p, 'gather');
       items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 22, h: 30, draw: (c, sx, sy) => ISO.liveGlowcap(c, [sx, sy], on, t, o.x) });
@@ -6167,6 +6266,7 @@ function render() {
   for (const cv of m.caves || []) if (inView(cv, v, 4)) { const po = m.portals.find(q => q.cave && Math.hypot(q.x - cv.x, q.y - cv.y) < 2); items.push({ x: cv.x, y: cv.y, z: 0, w: 190, h: 110, draw: (c, sx, sy) => { const q = ISO.worldPx(po.x, po.y, 0), b = ISO.worldPx(cv.x, cv.y, 0); ISO.liveCave(c, [sx, sy], t, cv.c, [sx + q[0] - b[0], sy + q[1] - b[1]], Math.floor(cv.x)); } }); }
   for (const po of m.portals) {
     if (!inView(po, v, 2)) continue;
+    if (po.trap && !po.up && heightAt(m, po.x, po.y) > .1) { const z = heightAt(m, po.x, po.y), wet = po.needQ && !['done', 'turned'].includes(qState(p, po.needQ)); items.push({ x: po.x, y: po.y - .6, z, w: 40, h: 24, draw: c => ISO.liveTrap(c, ISO.worldPx(po.x, po.y, z), t, false, wet) }); continue; }
     if (po.door || po.trap) { if (po.up) items.push({ x: po.x, y: po.y, z: 0, w: 30, h: 80, draw: (c, sx, sy) => ISO.liveLadder(c, [sx, sy]) }); if (Math.random() < .08) G.fx.push({ x: po.x + rnd(-.3, .3), y: po.y - .2, gy: po.y, vx: 0, vy: -.4, t: 0, dur: 1.2, col: po.cave ? '#d8c8ff' : '#ffe0a0', sz: .05 }); continue; }
     const col = po.to === 'crypt' ? '120,255,140' : po.to === 'barrow' ? '255,150,60' : po.to === 'delve' ? '150,210,255' : '255,220,140';
     items.push({ x: po.x, y: po.y, z: heightAt(m, po.x, po.y), w: 30, h: 66, draw: (c, sx, sy) => ISO.livePortal(c, [sx, sy], t, col) });
@@ -6174,7 +6274,7 @@ function render() {
   }
   const ground = c => {
     for (const s of m.shrines) if (!s.hide && inView(s, v, 1)) ISO.shrineGlow(c, ISO.worldPx(s.x, s.y), t);
-    for (const po of m.portals) if ((po.door || po.trap) && inView(po, v, 2)) { const q = ISO.worldPx(po.x, po.y, heightAt(m, po.x, po.y)); if (po.trap) ISO.liveTrap(c, q, t, po.up); else ISO.liveDoor(c, q, t, po.cave ? '190,160,255' : '255,200,120', !!m.indoor); }
+    for (const po of m.portals) if ((po.door || po.trap) && inView(po, v, 2) && !(po.trap && !po.up && heightAt(m, po.x, po.y) > .1)) { const q = ISO.worldPx(po.x, po.y, heightAt(m, po.x, po.y)); if (po.trap) ISO.liveTrap(c, q, t, po.up, po.needQ && !['done', 'turned'].includes(qState(G.player, po.needQ))); else ISO.liveDoor(c, q, t, po.cave ? '190,160,255' : '255,200,120', !!m.indoor); }
     for (const tl of G.tele) {
       const q = ISO.worldPx(tl.x, tl.y), f = tl.t / tl.total, rx = tl.r * 45.25, ry = tl.r * 22.6;
       if (tl.rain) { const fade = Math.min(1, (tl.total - tl.t) * 2, tl.t * 4); ISO.ground(c, q[0], q[1], rx, ry, `rgba(${tl.col},${.12 * fade})`, `rgba(${tl.col},${.55 * fade})`, 1.8); continue; }
