@@ -75,6 +75,8 @@ Enemies:
 - The game counts the frames in each row from the left until it reaches an empty one. A 4-frame walk works: draw frames 1 to 4 and leave 5 to 8 empty.
 - An empty walk row means the idle frames are used while walking. An empty attack row means no attack frames.
 - **Any size works.** The game reads the frame size from the picture: the width divided by 8, and the height divided by 5 or by 3, whichever gives frames closer to the template's shape. It scales the frame so its height matches the game size and puts the feet half way across, 90% of the way down. So 3200 x 2200, 3200 x 1320 and 3061 x 1312 all work with no settings. Pick a width that divides by 8 (like 3200) so every frame lines up exactly.
+- **Stored smaller in the game.** Sheets in this folder are kept at half size (1600 x 1100) with up to 256 colours, so the game stays quick to load on phones. Each one's size and feet point are in sheets.json. Keep your full-size drawings elsewhere and send those.
+- **Keep each person inside their own frame.** Nothing should cross into the frame above or below, and every frame's feet should sit on the same ground line.
 - If your frames have the feet somewhere else, or you want someone bigger or smaller than their frame, say so per sheet in `sheets.json`:
   - `"feet": [x, y]`: the feet point in pixels inside a frame.
   - `"ppu": 6`: pixels per game unit. Bigger means a smaller person in the game. The default is the frame height divided by 76.

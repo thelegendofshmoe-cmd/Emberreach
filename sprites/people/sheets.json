@@ -1,1 +1,252 @@
-{ "sheets": {} }
+{
+ "sheets": {
+  "ashvale": {
+   "file": "ashvale.png",
+   "ppu": 2.5,
+   "feet": [
+    92.0,
+    196.2
+   ]
+  },
+  "barrowskel": {
+   "file": "barrowskel.png",
+   "ppu": 2.904,
+   "feet": [
+    96.5,
+    196.0
+   ]
+  },
+  "borrik": {
+   "file": "borrik.png",
+   "ppu": 3.295,
+   "feet": [
+    75.0,
+    195.8
+   ]
+  },
+  "chief": {
+   "file": "chief.png",
+   "ppu": 2.792,
+   "feet": [
+    123.8,
+    195.6
+   ]
+  },
+  "dalla": {
+   "file": "dalla.png",
+   "ppu": 2.668,
+   "feet": [
+    100.2,
+    196.1
+   ]
+  },
+  "drowned": {
+   "file": "drowned.png",
+   "ppu": 2.809,
+   "feet": [
+    100.5,
+    196.0
+   ]
+  },
+  "elra": {
+   "file": "elra.png",
+   "ppu": 2.843,
+   "feet": [
+    94.5,
+    196.0
+   ]
+  },
+  "forgeguard": {
+   "file": "forgeguard.png",
+   "ppu": 2.949,
+   "feet": [
+    117.8,
+    196.0
+   ]
+  },
+  "ghoul": {
+   "file": "ghoul.png",
+   "ppu": 2.809,
+   "feet": [
+    99.8,
+    196.0
+   ]
+  },
+  "goblin": {
+   "file": "goblin.png",
+   "ppu": 2.834,
+   "feet": [
+    92.2,
+    196.0
+   ]
+  },
+  "grell": {
+   "file": "grell.png",
+   "ppu": 2.809,
+   "feet": [
+    99.2,
+    196.0
+   ]
+  },
+  "grukka": {
+   "file": "grukka.png",
+   "ppu": 2.69,
+   "feet": [
+    98.0,
+    196.1
+   ]
+  },
+  "guard": {
+   "file": "guard.png",
+   "ppu": 2.616,
+   "feet": [
+    107.2,
+    196.1
+   ]
+  },
+  "hexer": {
+   "file": "hexer.png",
+   "ppu": 2.834,
+   "feet": [
+    94.2,
+    196.0
+   ]
+  },
+  "hollis": {
+   "file": "hollis.png",
+   "ppu": 2.843,
+   "feet": [
+    99.8,
+    196.0
+   ]
+  },
+  "lirien": {
+   "file": "lirien.png",
+   "ppu": 2.66,
+   "feet": [
+    85.5,
+    196.1
+   ]
+  },
+  "odo": {
+   "file": "odo.png",
+   "ppu": 2.706,
+   "feet": [
+    95.2,
+    196.1
+   ]
+  },
+  "patron1": {
+   "file": "patron1.png",
+   "ppu": 2.843,
+   "feet": [
+    99.5,
+    196.0
+   ]
+  },
+  "patron2": {
+   "file": "patron2.png",
+   "ppu": 2.826,
+   "feet": [
+    100.0,
+    196.0
+   ]
+  },
+  "pell": {
+   "file": "pell.png",
+   "ppu": 2.713,
+   "feet": [
+    93.8,
+    196.1
+   ]
+  },
+  "pim": {
+   "file": "pim.png",
+   "ppu": 2.843,
+   "feet": [
+    100.2,
+    196.0
+   ]
+  },
+  "rimeminer": {
+   "file": "rimeminer.png",
+   "ppu": 3.295,
+   "feet": [
+    83.0,
+    195.8
+   ]
+  },
+  "risen": {
+   "file": "risen.png",
+   "ppu": 2.904,
+   "feet": [
+    100.2,
+    196.0
+   ]
+  },
+  "sentinel": {
+   "file": "sentinel.png",
+   "ppu": 2.886,
+   "feet": [
+    97.2,
+    196.0
+   ]
+  },
+  "skulker": {
+   "file": "skulker.png",
+   "ppu": 2.895,
+   "feet": [
+    116.8,
+    196.0
+   ]
+  },
+  "tamsin": {
+   "file": "tamsin.png",
+   "ppu": 2.713,
+   "feet": [
+    99.5,
+    196.1
+   ]
+  },
+  "tidewraith": {
+   "file": "tidewraith.png",
+   "ppu": 2.69,
+   "feet": [
+    92.0,
+    196.1
+   ]
+  },
+  "tobin": {
+   "file": "tobin.png",
+   "ppu": 2.834,
+   "feet": [
+    91.8,
+    196.0
+   ]
+  },
+  "vargoth": {
+   "file": "vargoth.png",
+   "ppu": 2.638,
+   "feet": [
+    103.2,
+    196.1
+   ]
+  },
+  "villager1": {
+   "file": "villager1.png",
+   "ppu": 2.834,
+   "feet": [
+    100.0,
+    196.0
+   ]
+  },
+  "wren": {
+   "file": "wren.png",
+   "ppu": 2.843,
+   "feet": [
+    99.5,
+    196.0
+   ]
+  }
+ }
+}
