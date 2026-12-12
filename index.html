@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612122300">
+<meta name="emberreach-build" content="202612131200">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer or Ranger, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -371,6 +371,11 @@ const STUBCTX = IS_NODE ? new Proxy({}, {
       k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => { },
   set: () => true
 }) : null;
+// a finished picture that never changes again: an ImageBitmap draws faster than a canvas in most browsers
+function freezeCanvas(cv) {
+  if (IS_NODE || typeof OffscreenCanvas === 'undefined' || !cv.width || !cv.height) return cv;
+  try { const o = new OffscreenCanvas(cv.width, cv.height); o.getContext('2d').drawImage(cv, 0, 0); const b = o.transferToImageBitmap(); b._rs = cv._rs; return b; } catch (e) { return cv; }
+}
 function mkCanvas(w, h) {
   if (IS_NODE) return { width: w, height: h, getContext: () => STUBCTX, toDataURL: () => '' };
   const c = document.createElement('canvas'); c.width = w; c.height = h; return c;
@@ -2951,9 +2956,22 @@ const ISO = (() => {
   const SPR = {};
   function render3(bb, sd, fn) {
     const w = Math.max(1, Math.ceil((bb[2] - bb[0]) * RS)), h = Math.max(1, Math.ceil((bb[3] - bb[1]) * RS));
-    const cv = mkCanvas(w, h), cx = cv.getContext('2d');
+    const cv = mkCanvas(w, h), cx = IS_NODE ? cv.getContext('2d') : cv.getContext('2d', { willReadFrequently: true }); cv._rs = RS;
     cx.setTransform(RS, 0, 0, RS, -bb[0] * RS, -bb[1] * RS); cx.lineJoin = 'round'; cx.lineCap = 'round'; seed = sd; XS = false; fn(cx); XS = false;
-    return cv;
+    return trimPic(cv, cx);
+  }
+  // Cut away the empty border around a finished picture so drawing it blends fewer pixels. A ring of 2 empty
+  // pixels is kept so the edges blend exactly as before. _dx, _dy say where the cut picture sits in the old one.
+  function trimPic(cv, cx) {
+    cv._dx = 0; cv._dy = 0; if (IS_NODE) return cv;
+    const w = cv.width, h = cv.height; let d; try { d = cx.getImageData(0, 0, w, h).data; } catch (e) { return cv; }
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) { const row = y * w * 4; let a = -1, b = -1; for (let x = 0; x < w; x++) if (d[row + x * 4 + 3]) { a = x; break; } if (a < 0) continue; for (let x = w - 1; x >= a; x--) if (d[row + x * 4 + 3]) { b = x; break; } if (a < x0) x0 = a; if (b > x1) x1 = b; if (y < y0) y0 = y; y1 = y; }
+    if (x1 < 0) { const e = mkCanvas(1, 1); e._rs = cv._rs; e._dx = 0; e._dy = 0; return e; }
+    x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(w - 1, x1 + 2); y1 = Math.min(h - 1, y1 + 2);
+    const nw = x1 - x0 + 1, nh = y1 - y0 + 1; let out = cv;
+    if (nw * nh < w * h * .9) { out = mkCanvas(nw, nh); out.getContext('2d').drawImage(cv, x0, y0, nw, nh, 0, 0, nw, nh); } else { x0 = 0; y0 = 0; }
+    out = freezeCanvas(out); out._rs = cv._rs; out._dx = x0; out._dy = y0; return out;
   }
   function boundsV(pts, mg) { let a = 1e9, b = 1e9, c2 = -1e9, d = -1e9; for (const p of pts) { const q = PV(p[0], p[1], p[2]); if (q[0] < a) a = q[0]; if (q[1] < b) b = q[1]; if (q[0] > c2) c2 = q[0]; if (q[1] > d) d = q[1]; } return [a - mg, b - mg, c2 + mg, d + mg]; }
   function hull(pts) { pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = []; for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); }
@@ -3077,7 +3095,7 @@ const ISO = (() => {
     const CN = V.CN, x0 = cx * CN, y0 = cy * CN, x1 = Math.min(V.VW, x0 + CN), y1 = Math.min(V.VH, y0 + CN), edgeX = x1 >= V.VW, edgeY = y1 >= V.VH;
     const pts = [[x0, y0, 0], [x1, y0, 0], [x0, y1, 0], [x1, y1, 0]]; if (edgeX || edgeY) pts.push([x1, y1, -1.1], [x0, y1, -1.1], [x1, y0, -1.1]);
     const bb = boundsV(pts, 3), rs = GRS(), w = Math.ceil((bb[2] - bb[0]) * rs), h = Math.ceil((bb[3] - bb[1]) * rs);
-    const cv = mkCanvas(w, h), c = cv.getContext('2d'); c.setTransform(rs, 0, 0, rs, -bb[0] * rs, -bb[1] * rs); c.lineJoin = 'round'; c.lineCap = 'round'; XS = false;
+    const cv = mkCanvas(w, h), c = cv.getContext('2d'); cv._rs = rs; c.setTransform(rs, 0, 0, rs, -bb[0] * rs, -bb[1] * rs); c.lineJoin = 'round'; c.lineCap = 'round'; XS = false;
     seed = 1000 + cx * 131 + cy * 977 + ROT * 7;
     const sT = lam([0, 0, 1]), e = .035, dark = !!m.dark, edgeC = m.indoor ? hx(m.indoor.slab || '#5a3e2c') : dark ? hx('#2a2430') : MAT.cliff;
     // cliff faces along the map's near edges
@@ -3139,13 +3157,17 @@ const ISO = (() => {
   function pick2(a) { return a[Math.floor(rn() * a.length)]; }
   function tuftAt(c, q, big) { const s = big ? 1.5 : 1; c.lineWidth = .8; c.strokeStyle = INKA; c.beginPath(); c.moveTo(q[0] - 3 * s, q[1] - 3 * s); c.lineTo(q[0] - 1, q[1]); c.lineTo(q[0], q[1] - 4 * s); c.lineTo(q[0] + 1, q[1]); c.lineTo(q[0] + 3 * s, q[1] - 3 * s); c.stroke(); }
   function tuft(c, x, y, big) { tuftAt(c, PV(x, y, 0), big); }
+  // ground chunk cache, shared by all four turns of the view. Least recently drawn chunks go first, and a chunk
+  // drawn this frame is never thrown away (that used to make the ground blink to a flat color in some views).
+  let FRN = 0;
   function chunkOf(m, V, cx, cy, build) {
     const k = cx + ',' + cy + '@' + GRS(); let ch = V.chunks.get(k);
-    if (ch) { V.chunks.delete(k); V.chunks.set(k, ch); return ch; }
+    if (ch) { ch.used = FRN; return ch; }
     if (!build) return null;
-    ch = buildChunk(m, V, cx, cy); V.chunks.set(k, ch);
-    let total = 0; for (const vv of m.iso.R) if (vv) total += vv.chunks.size;
-    if (total > 30) for (const vv of m.iso.R) { if (!vv) continue; for (const kk of vv.chunks.keys()) { if (total <= 30) break; if (vv === V && kk === k) continue; vv.chunks.delete(kk); total--; } }
+    ch = buildChunk(m, V, cx, cy); ch.used = FRN; V.chunks.set(k, ch);
+    const all = []; for (const vv of m.iso.R) if (vv) for (const [kk, c2] of vv.chunks) all.push([c2.used, vv, kk]);
+    const cap = Math.max(30, (V.need || 0) + 12);
+    if (all.length > cap) { all.sort((a, b) => a[0] - b[0]); for (let i = 0; i < all.length - cap && all[i][0] < FRN; i++) all[i][1].chunks.delete(all[i][2]); }
     return ch;
   }
   // ---------- view state and camera ----------
@@ -3155,7 +3177,8 @@ const ISO = (() => {
   function camera(m, wx, wy, z, W, H) {
     setMap(m); VIEW.W = W; VIEW.H = H; VIEW.SC = Math.min(W, H) / ZOOMS[VIEW.zi];
     const rs = clamp(Math.round(VIEW.SC * 4) / 4, 1, 2); if (rs !== RS) { RS = rs; VIEW.warm = true; }
-    const v = toV(wx, wy), q = PV(v[0], v[1], z); VIEW.cx = q[0]; VIEW.cy = q[1];
+    const v = toV(wx, wy), q = PV(v[0], v[1], z), S = VIEW.SC;
+    VIEW.cx = (W / 2 - Math.round(W / 2 - q[0] * S)) / S; VIEW.cy = (H / 2 - Math.round(H / 2 - q[1] * S)) / S;
   }
   function toScreen(wx, wy, z) { const m = VIEW.m; if (z === undefined) z = m ? heightAt(m, wx, wy) : 0; const v = toV(wx, wy), q = PV(v[0], v[1], z); return [(q[0] - VIEW.cx) * VIEW.SC + VIEW.W / 2, (q[1] - VIEW.cy) * VIEW.SC + VIEW.H / 2]; }
   function fromScreen(sx, sy) {
@@ -3171,28 +3194,55 @@ const ISO = (() => {
 
   // ---------- one frame of the world ----------
   // items: { x, y, z, w, h (screen px half-width and height), draw(c, sx, sy), ghost?(c, sx, sy) } in world coords
+  const GROUND_LAYER = { cv: null, x: null, M: 160 };
   function frame(x, m, o) {
     const V = viewOf(m), SC = VIEW.SC, W = VIEW.W, H = VIEW.H, t = o.t || 0;
-    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
-    x.fillStyle = m.indoor ? m.indoor.bg : m.dark ? '#0b0a10' : '#5d6a58'; x.fillRect(0, 0, W, H);
-    const ox = W / 2 - VIEW.cx * SC, oy = H / 2 - VIEW.cy * SC;
-    x.setTransform(SC, 0, 0, SC, ox, oy); x.imageSmoothingEnabled = true; x.lineJoin = 'round'; x.lineCap = 'round';
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.imageSmoothingEnabled = true;
+    const ox = W / 2 - VIEW.cx * SC, oy = H / 2 - VIEW.cy * SC; x.lineJoin = 'round'; x.lineCap = 'round';
     const rx0 = VIEW.cx - W / 2 / SC, rx1 = VIEW.cx + W / 2 / SC, ry0 = VIEW.cy - H / 2 / SC, ry1 = VIEW.cy + H / 2 / SC;
     Object.assign(VIEW, { rx0, rx1, ry0, ry1 });
-    // ground chunks that touch the screen
+    // ground chunks that touch a box of the view (world px). With no context it only marks them as in use.
     const corner = (px, py) => { const a = px / HW, b = py / HH; return [(a + b) / 2, (b - a) / 2]; };
-    const cs = [corner(rx0, ry0), corner(rx1, ry0), corner(rx0, ry1 + 60), corner(rx1, ry1 + 60)];
-    const vx0 = Math.min(...cs.map(p => p[0])) - 1, vx1 = Math.max(...cs.map(p => p[0])) + 1, vy0 = Math.min(...cs.map(p => p[1])) - 1, vy1 = Math.max(...cs.map(p => p[1])) + 1;
-    let budget = VIEW.warm ? 99 : 2; VIEW.warm = false;
-    const want = [];
-    for (let cy = Math.max(0, Math.floor(vy0 / V.CN)); cy <= Math.min(V.ch - 1, Math.floor(vy1 / V.CN)); cy++) for (let cx = Math.max(0, Math.floor(vx0 / V.CN)); cx <= Math.min(V.cw - 1, Math.floor(vx1 / V.CN)); cx++) {
-      const X0 = cx * V.CN, Y0 = cy * V.CN, X1 = X0 + V.CN, Y1 = Y0 + V.CN, a = PV(X0, Y1), b = PV(X1, Y0), top = PV(X0, Y0), bot = PV(X1, Y1);
-      if (b[0] < rx0 || a[0] > rx1 || top[1] > ry1 || bot[1] + 40 < ry0) continue;
-      let ch = chunkOf(m, V, cx, cy, false);
-      if (!ch && budget > 0) { budget--; ch = chunkOf(m, V, cx, cy, true); }
-      if (ch) x.drawImage(ch.img, ch.bb[0], ch.bb[1], ch.bb[2] - ch.bb[0], ch.bb[3] - ch.bb[1]);
-      else { want.push([cx, cy]); x.beginPath(); const p = [PV(X0, Y0), PV(X1, Y0), PV(X1, Y1), PV(X0, Y1)]; x.moveTo(p[0][0], p[0][1]); for (const q of p) x.lineTo(q[0], q[1]); x.closePath(); x.fillStyle = m.dark ? '#2a2632' : '#8f9a64'; x.fill(); }
+    const chunkBox = (X, bx0, bx1, by0, by1) => {
+      const cs = [corner(bx0, by0), corner(bx1, by0), corner(bx0, by1 + 60), corner(bx1, by1 + 60)];
+      const vx0 = Math.min(...cs.map(p => p[0])) - 1, vx1 = Math.max(...cs.map(p => p[0])) + 1, vy0 = Math.min(...cs.map(p => p[1])) - 1, vy1 = Math.max(...cs.map(p => p[1])) + 1;
+      const want = []; let need = 0;
+      for (let cy = Math.max(0, Math.floor(vy0 / V.CN)); cy <= Math.min(V.ch - 1, Math.floor(vy1 / V.CN)); cy++) for (let cx = Math.max(0, Math.floor(vx0 / V.CN)); cx <= Math.min(V.cw - 1, Math.floor(vx1 / V.CN)); cx++) {
+        const X0 = cx * V.CN, Y0 = cy * V.CN, X1 = X0 + V.CN, Y1 = Y0 + V.CN, a = PV(X0, Y1), b = PV(X1, Y0), top = PV(X0, Y0), bot = PV(X1, Y1);
+        if (b[0] < bx0 || a[0] > bx1 || top[1] > by1 || bot[1] + 40 < by0) continue;
+        need++;
+        let ch = chunkOf(m, V, cx, cy, false);
+        if (!X) continue;
+        if (!ch && budget > 0) { budget--; ch = chunkOf(m, V, cx, cy, true); }
+        if (ch) X.drawImage(ch.img, ch.bb[0], ch.bb[1], ch.img.width / ch.img._rs, ch.img.height / ch.img._rs);
+        else { want.push([cx, cy]); X.beginPath(); const p = [PV(X0, Y0), PV(X1, Y0), PV(X1, Y1), PV(X0, Y1)]; X.moveTo(p[0][0], p[0][1]); for (const q of p) X.lineTo(q[0], q[1]); X.closePath(); X.fillStyle = m.dark ? '#2a2632' : '#8f9a64'; X.fill(); }
+      }
+      return { want, need, vx0, vx1, vy0, vy1 };
+    };
+    let budget = VIEW.warm ? 99 : 2; VIEW.warm = false; FRN++;
+    // The ground is drawn into one picture a little bigger than the screen and reused while the camera stays
+    // within its margin; it is redrawn when the camera moves past that, or the view changes.
+    const bg = m.indoor ? m.indoor.bg : m.dark ? '#0b0a10' : '#5d6a58', GLy = GROUND_LAYER;
+    let vis;
+    if (!IS_NODE) {
+      const M = GLy.M, oxr = Math.round(ox), oyr = Math.round(oy), key = [SC, GRS(), W, H, bg].join('|');
+      if (!GLy.cv || GLy.V !== V || GLy.key !== key || GLy.dirty || Math.abs(oxr - GLy.ox) > M || Math.abs(oyr - GLy.oy) > M) {
+        if (!GLy.cv) { GLy.cv = mkCanvas(1, 1); GLy.x = GLy.cv.getContext('2d', { alpha: false }); }
+        const L = GLy.cv, lx = GLy.x; if (L.width !== W + 2 * M || L.height !== H + 2 * M) { L.width = W + 2 * M; L.height = H + 2 * M; }
+        lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalAlpha = 1; lx.globalCompositeOperation = 'source-over'; lx.fillStyle = bg; lx.fillRect(0, 0, L.width, L.height);
+        lx.setTransform(SC, 0, 0, SC, oxr + M, oyr + M); lx.imageSmoothingEnabled = true;
+        const r = chunkBox(lx, (-oxr - M) / SC, (W + M - oxr) / SC, (-oyr - M) / SC, (H + M - oyr) / SC);
+        Object.assign(GLy, { V, key, ox: oxr, oy: oyr, dirty: r.want.length > 0, want: r.want });
+      }
+      x.drawImage(GLy.cv, oxr - GLy.ox - M, oyr - GLy.oy - M);
+      vis = chunkBox(null, rx0, rx1, ry0, ry1); vis.want = GLy.want;
+      x.setTransform(SC, 0, 0, SC, ox, oy);
+    } else {
+      x.fillStyle = bg; x.fillRect(0, 0, W, H); x.setTransform(SC, 0, 0, SC, ox, oy);
+      vis = chunkBox(x, rx0, rx1, ry0, ry1);
     }
+    V.need = Math.max(V.need || 0, vis.need);
+    const { want, vx0, vx1, vy0, vy1 } = vis;
     // build one ring of chunks ahead of the camera when there is time
     if (budget > 0 && !want.length) {
       const ccx = Math.floor((vx0 + vx1) / 2 / V.CN), ccy = Math.floor((vy0 + vy1) / 2 / V.CN);
@@ -3222,7 +3272,7 @@ const ISO = (() => {
       let img;
       if (s.sp) img = sprImg(s.sp);
       else { if (!s.img || s.imgRS !== RS) { if (s.win) s.win.length = 0; s.img = render3(s.bb, 500 + s.uid * 7, s.draw); s.imgRS = RS; } img = s.img; }
-      x.drawImage(img, s.bb[0], s.bb[1], s.bb[2] - s.bb[0], s.bb[3] - s.bb[1]);
+      x.drawImage(img, s.bb[0] + img._dx / img._rs, s.bb[1] + img._dy / img._rs, img.width / img._rs, img.height / img._rs);
       if (s.shrine) shrineRune(x, [s.ox, s.oy], t);
       if (s.win && s.win.length) {
         for (const w of s.win) { const p = w.map(a => PV(a[0], a[1], a[2])); let mx = 0, my = 0; for (const a of p) { mx += a[0]; my += a[1]; } wins.push([mx / p.length, my / p.length]); }
@@ -6257,9 +6307,28 @@ function fxPos(f) {
   const b = ISO.worldPx(f.x0, f.gy);
   return [b[0] + (f.x - f.x0) * FXK, b[1] + (f.y - f.gy) * FXK];
 }
-function pxText(x, s, bx, by, col, size, outline = 2) {
+// outlined text. Labels that look the same every frame (names, quest marks) are drawn once into a small
+// picture and reused, which is much cheaper than outlining the letters again each frame.
+const TXTC = new Map(); let TXTM = null;
+if (!IS_NODE && document.fonts) document.fonts.addEventListener('loadingdone', () => TXTC.clear());
+function pxTextRaw(x, s, bx, by, col, size, outline) {
   x.font = `800 ${size}px "Alegreya Sans",system-ui,sans-serif`; x.textAlign = 'center'; x.lineJoin = 'round';
   x.lineWidth = outline; x.strokeStyle = 'rgba(0,0,0,.9)'; x.strokeText(s, bx, by); x.fillStyle = col; x.fillText(s, bx, by);
+}
+function pxText(x, s, bx, by, col, size, outline = 2, live) {
+  if (live || IS_NODE) return pxTextRaw(x, s, bx, by, col, size, outline);
+  const k = s + '|' + col + '|' + size + '|' + outline; let e = TXTC.get(k);
+  if (!e) {
+    if (!TXTM) TXTM = mkCanvas(4, 4).getContext('2d');
+    TXTM.font = `800 ${size}px "Alegreya Sans",system-ui,sans-serif`; TXTM.textAlign = 'center';
+    const m = TXTM.measureText(s), pad = Math.ceil(outline) + 2;
+    const l = Math.ceil(m.actualBoundingBoxLeft ?? m.width / 2), r = Math.ceil(m.actualBoundingBoxRight ?? m.width / 2), a = Math.ceil(m.actualBoundingBoxAscent ?? size), d = Math.ceil(m.actualBoundingBoxDescent ?? size * .3);
+    const cv = mkCanvas(Math.max(1, l + r + pad * 2), Math.max(1, a + d + pad * 2));
+    pxTextRaw(cv.getContext('2d'), s, l + pad, a + pad, col, size, outline);
+    if (TXTC.size > 300) TXTC.clear();
+    e = { cv: freezeCanvas(cv), ox: l + pad, oy: a + pad }; TXTC.set(k, e);
+  }
+  x.drawImage(e.cv, Math.round(bx) - e.ox, Math.round(by) - e.oy);
 }
 // world bounds of what is on screen (tiles)
 function viewBounds() {
@@ -6492,7 +6561,7 @@ function drawOverlays(x, m, v) {
     if (t.gy === undefined) t.gy = t.y + 1.2;
     const b = toScreen(t.x, t.gy), sx = b[0], sy = b[1] - (t.gy - t.y) * FXK * SC; const f = t.t / t.dur; const up = (t.crit ? 22 : 28) * f * d;
     const sc = t.crit ? (f < .15 ? 1 + (.15 - f) * 4 : 1) : 1;
-    x.globalAlpha = f > .7 ? (1 - f) / .3 : 1; pxText(x, t.txt, sx, sy - up, t.col, t.size * sc * d, 3.5 * d); x.globalAlpha = 1;
+    x.globalAlpha = f > .7 ? (1 - f) / .3 : 1; pxText(x, t.txt, sx, sy - up, t.col, t.size * sc * d, 3.5 * d, true); x.globalAlpha = 1;
   }
   // quest direction arrow
   if (p && !p.dead) {
