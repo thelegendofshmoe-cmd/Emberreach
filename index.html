@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612121330">
+<meta name="emberreach-build" content="202612121530">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer or Ranger, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -579,6 +579,7 @@ function initSprites() {
   for (const k in NPC_FIGS) { const d = NPC_FIGS[k]; SPRITES[k] = makeFigSprite({ type: 'hum', seed: k.length * 13, skin: '#e8b98a', eye: '#2a1a14', ...d, metal: d.metal || '#9aa3ae', pants: d.pants || shade(d.col || '#6a4a2c', -45) }, 1.4); }
   SPRITES.sentry = SPRITES.skulker;
   SPRITES.wisp = makeFigSprite({ type: 'beast', fam: 'wisp', pal: { w: '#ffb860', k: '#6a2410', R: '#fff2b0', E: '#ff6a20' }, seed: 9 }, 1);
+  SPRITES.rimewisp = makeFigSprite({ type: 'beast', fam: 'wisp', pal: { w: '#bfe6ff', k: '#1a3a5a', R: '#ffffff', E: '#5ab0ff' }, seed: 13 }, 1);
   SPRITES.brood = makeFigSprite({ type: 'beast', fam: 'spider', pal: { k: '#1a0f16', B: '#3e1a36', b: '#7a2e5e', R: '#ffb040' }, seed: 31 }, .9);
 }
 
@@ -1740,6 +1741,12 @@ const NPC_FIGS = {
   lirien: { body: 'tunic', race: 'elf', ears: 2, skin: '#fae3cf', hair: 'braids', hairCol: '#e6dcb8', col: '#2e5a3a', trim: '#c8b070', eye: '#3a8a5a', bow: { rar: 2 }, cape: '#3a5a34', belt: '#5a3a24', pants: '#2a3a2a', acc: 3, height: 1.06 },
   barrowskel: { body: 'bones', head: 'skull', bone: '#d6ccb0', eye: '#ffa040', eyeGlow: 1, col: '#5a4632', trim: '#3a2a1c', wep: { kind: 'sword', rar: 1 }, cape: '#6a3a24' },
   sentinel: { body: 'plate', head: 'skull', bone: '#ddd2b4', eye: '#ff9a30', eyeGlow: 1, col: '#5a3a2a', trim: '#e0a040', metal: '#8a7a5a', gold: '#e0a040', cape: '#7a2a1a', wep: { kind: 'sword', rar: 2 }, shield: 1, build: 2, skin: '#ddd2b4' },
+  // ---- story: Act II figures
+  grukka: { body: 'tunic', race: 'orc', ears: 1, skin: '#7ea463', hair: 'pony', hairCol: '#141014', col: '#6a4a30', trim: '#b08040', eye: '#ffcf4a', wep: { kind: 'axe', rar: 2 }, cape: '#7a3a24', belt: '#3a2618', pants: '#3a2a1e', acc: 2, mark: 2, paint: '#b8312f', build: 2 },
+  hollis: { body: 'rags', hair: 'short', hairCol: '#6e5c4c', skin: '#d8a880', col: '#6a5e4c', trim: '#3a3024', beard: 1, beardCol: '#6e5c4c', pants: '#3e3428', mark: 3 },
+  borrik: { body: 'plate', race: 'dwarf', ears: 3, skin: '#d99a7c', hair: 'short', hairCol: '#141014', beard: 6, beardCol: '#141014', col: '#4a4652', trim: '#e0a040', metal: '#8a8070', gold: '#e0a040', wep: { kind: 'axe', rar: 3 }, build: 2, acc: 2 },
+  rimeminer: { body: 'tunic', race: 'dwarf', ears: 3, skin: '#a8c4dc', hair: 'short', hairCol: '#e8f4ff', beard: 3, beardCol: '#e8f4ff', col: '#34506a', trim: '#9ad8ff', eye: '#bff4ff', eyeGlow: 1, pants: '#24384c', wep: { kind: 'axe', rar: 1 }, build: 2 },
+  forgeguard: { body: 'plate', head: 'helm', race: 'dwarf', ears: 3, skin: '#7a9ab8', beard: 3, beardCol: '#dff2ff', col: '#2a3848', trim: '#9ad8ff', metal: '#8aa8c4', gold: '#bfe8ff', eye: '#9ff0ff', eyeGlow: 1, wep: { kind: 'axe', rar: 3 }, shield: 1, build: 2, cape: '#2a4a6a' },
   vargoth: { body: 'plate', head: 'crown', bone: '#e6dfc8', eye: '#7fff5a', eyeGlow: 1, col: '#3c3a48', trim: '#5aff8a', metal: '#4a4858', gold: '#e8c040', cape: '#4a2a5a', wep: { kind: 'sword', rar: 4 }, build: 2, skin: '#e6dfc8' },
 };
 const BEAST_FAM = { boar: 'boar', wolf: 'wolf', lynx: 'lynx', spider: 'spider', lurker: 'lurker' };
@@ -2206,7 +2213,23 @@ const ISO = (() => {
     } else {
       for (let i = 0; i < 3; i++) { const ph = (t * .35 + i / 3) % 1, sx = x + Math.sin(t * 1.2 + i * 2) * 4 * ph, sy = top - 4 - ph * 34; c.beginPath(); c.arc(sx, sy, 3 + ph * 6, 0, TAU); c.fillStyle = `rgba(120,115,120,${.35 * (1 - ph)})`; c.fill(); }
     }
+    if (b.frost) { c.lineWidth = 1; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, rx = Math.cos(a) * 12, ry = Math.sin(a) * 5, h = 4 + (i * 7 % 5); c.beginPath(); c.moveTo(x + rx - 1.6, top + ry); c.lineTo(x + rx * 1.05, top + ry - h); c.lineTo(x + rx + 1.6, top + ry); c.closePath(); c.fillStyle = 'rgba(200,235,255,.9)'; c.fill(); c.strokeStyle = 'rgba(60,110,150,.9)'; c.stroke(); } c.beginPath(); c.ellipse(x, top, 10, 3.6, 0, 0, TAU); c.fillStyle = 'rgba(220,245,255,.55)'; c.fill(); }
     if (b.web) { c.lineWidth = .9; c.strokeStyle = 'rgba(240,240,250,.85)'; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI; c.beginPath(); c.moveTo(x + Math.cos(a) * 18, top - 8 + Math.sin(a) * 8); c.lineTo(x - Math.cos(a) * 18, top - 8 - Math.sin(a) * 8); c.stroke(); } for (const r2 of [6, 12, 17]) { c.beginPath(); c.ellipse(x, top - 8, r2, r2 * .5, 0, 0, TAU); c.stroke(); } c.fillStyle = 'rgba(240,240,250,.45)'; c.beginPath(); c.ellipse(x, top - 2, 14, 7, 0, 0, TAU); c.fill(); }
+  }
+  // ---- story: Hollis's stake and chain beside Mukkle's pot (Act II). Broken and dropped once he is free.
+  function liveChain(c, S, free) {
+    const [x, y] = S;
+    c.beginPath(); c.ellipse(x, y + 1, 9, 3.5, 0, 0, TAU); c.fillStyle = 'rgba(0,0,0,.25)'; c.fill();
+    const post = (x0, x1, yt) => { c.beginPath(); c.moveTo(x0, y + 1); c.lineTo(x0 + .6, yt); c.lineTo(x1 - .6, yt - 1.5); c.lineTo(x1, y + 1); c.closePath(); c.fillStyle = '#5a3e26'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke(); c.beginPath(); c.moveTo(x0 + 1.2, y - 2); c.lineTo(x0 + 1.6, yt + 2); c.lineWidth = .8; c.strokeStyle = 'rgba(255,220,170,.25)'; c.stroke(); };
+    post(x - 2.6, x + 2.6, y - 20);
+    c.beginPath(); c.ellipse(x, y - 13, 3.4, 1.6, 0, 0, TAU); c.lineWidth = 2.2; c.strokeStyle = INK; c.stroke(); c.lineWidth = 1.2; c.strokeStyle = '#8a8a90'; c.stroke();
+    const link = (lx, ly, a) => { c.save(); c.translate(lx, ly); c.rotate(a); c.beginPath(); c.ellipse(0, 0, 2.1, 1.2, 0, 0, TAU); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); c.lineWidth = 1.1; c.strokeStyle = '#9a9aa2'; c.stroke(); c.restore(); };
+    if (!free) { for (let i = 0; i < 6; i++) { const k = i / 5, lx = x - 3 - k * 14, ly = y - 13 + Math.sin(k * Math.PI) * 9 + k * 4; link(lx, ly, i % 2 ? .3 : -.6); } }
+    else {
+      for (let i = 0; i < 5; i++) { const k = i / 4, lx = x - 2 - k * 6, ly = y - 13 + k * 13; link(lx, ly, i % 2 ? 1.2 : .2); }
+      for (let i = 0; i < 3; i++) link(x - 10 - i * 3.2, y + 1 + (i % 2), i % 2 ? .3 : -.2);
+      c.beginPath(); c.arc(x - 20, y + .5, 2.8, .4, TAU - .6); c.lineWidth = 2.6; c.strokeStyle = INK; c.stroke(); c.lineWidth = 1.5; c.strokeStyle = '#9a9aa2'; c.stroke();
+    }
   }
   function liveGlowcap(c, S, on, t, ph) {
     const [x, y] = S;
@@ -2291,7 +2314,7 @@ const ISO = (() => {
     poly(c, gtri, null, 1.3);
     if (T.rose !== false) { const cen = gf.F(.5, .34), q = P(...cen), rr = Math.min(1, rise / 2); c.beginPath(); c.ellipse(q[0], q[1], 7 * rr, 8 * rr, 0, 0, 6.28); c.fillStyle = rgb(col(MAT.timber, .6)); c.fill(); c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke(); c.beginPath(); c.ellipse(q[0], q[1], 4.6 * rr, 5.6 * rr, 0, 0, 6.28); c.fillStyle = '#4a4670'; c.fill(); c.stroke(); if (WREC) WREC.push(toViewPts([[cen[0] - .1, cen[1], cen[2] - .12], [cen[0] + .1, cen[1], cen[2] - .12], [cen[0] + .1, cen[1], cen[2] + .12], [cen[0] - .1, cen[1], cen[2] + .12]])); }
     // roof
-    const rc = T.roofStyle === 'turf' ? hx(T.roof) : mix(hx(T.roof), MAT.roof, .4), zl = z2 - .1;
+    const rc = T.roofStyle === 'turf' || T.pure ? hx(T.roof) : mix(hx(T.roof), MAT.roof, .4), zl = z2 - .1;
     const left = [[ex0, ey0, zl], [ex0, ey1, zl], [am, ey1, rz], [am, ey0, rz]], right = [[am, ey0, rz], [am, ey1, rz], [ex1, ey1, zl], [ex1, ey0, zl]];
     roofSlope(c, left, [-(rz - zl), 0, am - ex0], rc, T.roofStyle); roofSlope(c, right, [(rz - zl), 0, ex1 - am], rc, T.roofStyle);
     // chimney
@@ -2389,13 +2412,14 @@ const ISO = (() => {
     if (s.type === 'chapel') return { z1: 2.3, z2: 2.3, rise: span * .5, roof: s.roof || '#4b5263', roofStyle: 'slate', turret: 1, pilasters: 1, wall: 'stone', upper: 'stone' };
     if (s.type === 'hut') return { z1: 1.15, z2: 1.15, rise: span * .55, roof: '#c9a862', roofStyle: 'thatch', wall: 'plank', upper: 'plank', rose: false };
     if (s.type === 'crypt') return { z1: 2.0, z2: 2.0, rise: span * .3, roof: '#4a4a5a', roofStyle: 'slate', pilasters: 1, wall: 'dark', upper: 'stone', rune: 1, rose: false };
+    if (s.type === 'delve') return { z1: 1.7, z2: 1.7, rise: span * .38, roof: '#5a5e6a', pure: 1, roofStyle: 'slate', pilasters: 1, wall: 'stone', upper: 'stone', rune: 1, runeCol: '#ffb050', rose: false };
     if (s.type === 'barrow') return { z1: 1.25, z2: 1.25, rise: span * .45, roof: '#6a8a46', roofStyle: 'turf', pilasters: 1, wall: 'dark', upper: 'stone', rune: 1, runeCol: '#ffa040', rose: false };
     return { roof: s.roof || '#7a6a4a' };
   }
   function bFeats(s, L) {
     const F = [], two = L.z2 > L.z1 + .05, sides = { S: [s.x, s.x + s.w], N: [s.x, s.x + s.w], E: [s.y, s.y + s.h], W: [s.y, s.y + s.h] };
     const doorAt = s.x + s.w / 2 + (s.w >= 5 ? -.5 : 0);
-    const tomb = s.type === 'crypt' || s.type === 'barrow';
+    const tomb = s.type === 'crypt' || s.type === 'barrow' || s.type === 'delve';
     if (!tomb) F.push({ side: 'S', at: doorAt, kind: 'door', w: s.type === 'chapel' ? 1.0 : .8, z0: 0, z1: s.type === 'chapel' ? 1.5 : 1.1 });
     else F.push({ side: 'S', at: s.x + s.w / 2, kind: 'door', w: 1.2, z0: 0, z1: 1.45, dark: 1 });
     if (s.sign) F.push({ side: 'S', at: doorAt + .95, kind: 'sign', w: 0, z0: 1.0, z1: Math.min(L.z1, 1.3) - .05, col: s.sign });
@@ -2734,7 +2758,7 @@ const ISO = (() => {
   function clearCaches() { for (const k in SPR) delete SPR[k]; }
   return {
     prep, camera, frame, toScreen, fromScreen, dirToWorld, dirToScreen, rotate, zoomStep, drawFade, charShadow, ground, worldPx,
-    liveFire, liveBeacon, liveGlowcap, livePortal, shrineGlow, clearCaches, VIEW, HW, HH, HU,
+    liveFire, liveBeacon, liveChain, liveGlowcap, livePortal, shrineGlow, clearCaches, VIEW, HW, HH, HU,
     get rot() { return ROT; }, set rot(r) { ROT = ((r % 4) + 4) % 4; VIEW.warm = true; },
     get zoom() { return VIEW.zi; }, set zoom(z) { VIEW.zi = clamp(z | 0, 0, ZOOMS.length - 1); VIEW.warm = true; },
     _t: { toV, toW, PV, behind, topo, viewOf, buildChunk, hull },
@@ -2840,6 +2864,10 @@ const MOBS = {
   barrowskel: { name: 'Barrow Skulker', spr: 'barrowskel', sc: .95, spd: 2.7, junk: ['Brittle Bone', 'Tarnished Brooch'], zone: 'Barrow' },
   sentinel: { name: 'Aldric\'s Sentinel', spr: 'sentinel', sc: 1.3, spd: 2.5, elite: 1, hpM: 2.2, dmgM: 1.05, junk: [], zone: 'Barrow', slam: 1 },
   brood: { name: 'Webspinner Broodmother', spr: 'brood', sc: 1.5, spd: 2.8, elite: 1, hpM: 2.4, dmgM: 1.1, junk: ['Broodmother Fang'], zone: 'Whisperwood' },
+  // ---- story: Act II creatures
+  rimewisp: { name: 'Rime Wisp', spr: 'rimewisp', sc: .85, spd: 3.0, ranged: 5, bolt: '#9ad8ff', hpM: .8, junk: ['Frozen Cinder', 'Rime Shard'], zone: 'Delve' },
+  rimeminer: { name: 'Frostbound Miner', spr: 'rimeminer', sc: .95, spd: 2.6, alpha: .88, junk: ['Frosted Pick Head', 'Dwarven Rivet'], zone: 'Delve' },
+  forgeguard: { name: 'The Rimebound Forgeguard', spr: 'forgeguard', sc: 1.7, spd: 2.4, elite: 1, hpM: 2.6, dmgM: 1.1, junk: [], zone: 'Delve', slam: 1 },
   vargoth: { name: 'Vargoth the Bone Warden', spr: 'vargoth', sc: 1.9, spd: 2.5, boss: 1, elite: 1, hpM: 6, dmgM: .95, junk: [], zone: 'Crypt' },
 };
 
@@ -2854,6 +2882,10 @@ const NPCS = [
   // ---- story: Act I people
   { id: 'ashvale', name: 'Keeper Seren Ashvale', title: 'Keeper of the Hearth', map: 'world', x: 57.5, y: 71.6, spr: 'ashvale', hi: 'The Hearth has burned in this square for three hundred years. Lately it burns like it is tired. Sit with me a moment.' },
   { id: 'lirien', name: 'Lirien Thornsong', title: 'Keeper of the Elder Stones', map: 'world', x: 52.6, y: 25.4, spr: 'lirien', hi: 'Walk softly. These stones were old when your town was a ford in the river.' },
+  // ---- story: Act II people
+  { id: 'grukka', name: 'Grukka Ashtusk', title: 'Orc Exile', map: 'world', x: 37.5, y: 57.4, spr: 'grukka', hi: 'You walk loud for a hunter. Sit, if you came to talk. Stand, if you came to fight.' },
+  { id: 'hollis', name: 'Hollis Brand', title: 'Watchman of Old Emberwatch', map: 'world', x: 22.5, y: 51.6, spr: 'hollis', hi: 'Mind the pot. It bites if you lean too close, and so do the little ones.' },
+  { id: 'borrik', name: 'Thane Borrik Coalbeard', title: 'Last of the Delve', map: 'world', x: 12.6, y: 27.2, spr: 'borrik', hi: 'Mind the rubble. I have been digging at my own front door for a month.' },
   { id: 'grell', name: 'Old Grell', title: 'Bog Hermit', map: 'world', x: 104.5, y: 72.4, spr: 'grell', hi: 'Heh. Not many come out to the Mirefen on purpose.' },
 ];
 const VILLAGERS = [
@@ -2887,6 +2919,35 @@ const QUESTS = [
   { id: 'sootrail', story: 1, act: 1, name: 'Soot on the Wind', giver: 'lirien', turnin: 'elra', lvl: 5, req: 'greenflame', type: 'talk', actEnd: 'Act I complete: The Dimming',
     text: 'West of here the dwarves kept a beacon of their own, the Ridgefire, in a watch hall on Sootcap Ridge. A month ago the stones felt it move. Move! The wood saw little soot-faced thieves carrying an iron pot that glowed, heading west. Captain Elra should hear this. Whoever has the Ridgefire is burning it for themselves.',
     obj: 'Tell Captain Elra about the stolen Ridgefire', done: 'The goblins have a beacon fire? That would explain the smoke over the ridge every night. Pell and I took it for a camp. If it is the Ridgefire, this is worse than raiders. Keep your blade ready. I will need you on that ridge.' },
+  // ---- story: Act II, Soot and Stone (levels 5 to 7). The twist: the watchman is alive. See STORY.md.
+  { id: 'exile', story: 1, act: 2, name: 'The Exile on the Ridge', giver: 'elra', turnin: 'grukka', lvl: 5, req: 'sootrail', type: 'talk',
+    text: 'If Mukkle is sitting on a beacon fire, I want that camp broken, not poked. But none of my guards know the ridge. A lone orc has been hunting Sootcaps from a fire where the road climbs onto the ridge. Pell says she has taken more goblin ears than my whole watch. Find her before you charge in.',
+    obj: 'Find the orc hunter on the ridge road', done: 'Elra sent you? The captain with the loud boots. Good. I am tired of hunting alone.' },
+  { id: 'stormcamp', story: 1, act: 2, name: 'Storm the Camp', giver: 'grukka', turnin: 'grukka', lvl: 5, req: 'exile', type: 'kill', mob: ['goblin', 'hexer'], count: 8, area: { x: 20, y: 50, r: 10 }, reward: 'chest',
+    text: 'My warband wanted to steal the fire too. I said no. Among my people you do not steal fire: you earn it, or you freeze. So they sent me away, and here I am, freezing honestly. The Sootcaps keep a ring of raiders and hexers around the pot. Break the ring, eight of them, and Mukkle will have to come out from behind his fire.',
+    obj: 'Break the camp\'s guard', done: 'Ha! Listen to them squeal. The ring is broken. Now we take the chief.' },
+  { id: 'firethief', story: 1, act: 2, name: 'The Fire Thief', giver: 'grukka', turnin: 'grukka', lvl: 6, req: 'stormcamp', type: 'kill', mob: ['chief'], count: 1, area: { x: 20.5, y: 49, r: 4 }, rare: 1, reward: 'weapon',
+    text: 'Mukkle sits by his iron pot like a king on a chair. When he lifts that axe over his head, step away, he brings it down like a rockslide. I will keep his little ones off your back. Go.',
+    obj: 'Defeat Chief Mukkle at the Ridgefire', done: 'The fire thief is dead. You fight well, for someone with such small teeth. But look by the pot. There is someone in chains, and he is no goblin.' },
+  { id: 'chained', story: 1, act: 2, name: 'The Chained Man', giver: 'grukka', turnin: 'hollis', lvl: 6, req: 'firethief', type: 'talk',
+    text: 'A human, chained to a stake beside the fire, feeding it like a slave feeds an oven. The Sootcaps were afraid of him. I do not know why. Go and speak to him. I will watch the rocks.',
+    obj: 'Speak with the prisoner by the fire', done: 'That lantern. I would know that light anywhere. You came out of Aldric\'s barrow with it? Then you did what I could not. My name is Hollis Brand. I kept the beacon at Old Emberwatch.' },
+  { id: 'unchain', story: 1, act: 2, name: 'Break the Chain', giver: 'hollis', turnin: 'hollis', lvl: 6, req: 'chained', type: 'use', use: 'chains', verb: 'Break', doing: 'Breaking the chain', area: { x: 22.5, y: 51.4, r: 2 }, xpM: .8,
+    text: 'Yes, I am alive. No, the Keeper does not know. Break this chain and I will tell you all of it, though you will not like what I did. The stake is old and the iron is soft from the heat.',
+    obj: 'Break Hollis\'s chain', done: 'Free. My wrists remember it anyway. Take the Ridgefire home, Warden. Open the lantern over the pot and it will drink the fire in. Borrik Coalbeard is digging at his hall at the north end of the ridge. Go to him.',
+    lore: { title: 'The watchman\'s account', text: ['I never got past the first hall of the barrow. Something stood up in the dark with a sword, and I ran. I crawled out through an old drain into the west meadows, and I was too ashamed to go home without the lantern.', 'So I followed the cold instead. It led me here, to the dwarves\' hall under the ridge. Frost on the forge, frost on the doors, the Ridgefire turning grey in its brazier. The dwarves were gone. And down the slope, the goblins were freezing in their tents.', 'I showed them how to carry the Ridgefire out in its iron pot. I told them to keep it fed. A fire with goblins, I thought, is better than no fire at all. The thieves your elf friend saw were carrying it on my word.', 'Then Mukkle worked out that whoever holds the fire rules the ridge. He chained me to the pot so it would never go out. I am staying, by the way. Most of the Sootcaps who are left are young ones. Someone has to keep a fire going for them.'] } },
+  { id: 'delve', story: 1, act: 2, name: 'Coalbeard Delve', giver: 'hollis', turnin: 'borrik', lvl: 6, req: 'unchain', type: 'talk',
+    text: 'The Ridgefire belongs in the dwarves\' brazier, on the platform outside their watch hall. North end of the ridge, follow the old cart track up from the camp. The last of the Coalbeards came back a month ago and has been digging at the door ever since. He will not be pleased to see the fire in a stranger\'s lantern. Go anyway.',
+    obj: 'Find Thane Borrik Coalbeard at the Delve', done: 'The Ridgefire! In Aldric\'s own lantern, no less. And the watchman is alive? Then I owe him an apology and a drink. But do not light it yet. Look at the brazier.' },
+  { id: 'forgeguard', story: 1, act: 2, name: 'The Frost in the Forge', giver: 'borrik', turnin: 'borrik', lvl: 7, req: 'delve', type: 'kill', mob: ['forgeguard'], count: 1, area: { x: 14.5, y: 26, r: 3 }, reward: 'legs',
+    text: 'The cold did not come from outside, it came up. Up the deep shafts, into the mine, into the forge. It got into our Forgeguard, the iron watcher my grandfather built to mind the forge, and now the thing walks for the frost. While it stands, any fire you light here will freeze in a night. Go down through the hall door and break it. The miners you meet down there are not my kin. They are the cold wearing our shape.',
+    obj: 'Destroy the Rimebound Forgeguard in Coalbeard Delve', done: 'It is down? I felt the floor sigh. The forge is ours again, or it will be once there is a fire in it.' },
+  { id: 'ridgefire', story: 1, act: 2, name: 'The Ridgefire', giver: 'borrik', turnin: 'borrik', lvl: 7, req: 'forgeguard', type: 'use', use: 'ridgefire', verb: 'Light', doing: 'Kindling', area: { x: 19.5, y: 23.5, r: 3 }, xpM: .8,
+    text: 'Up the steps to the brazier. My clan forged every beacon bowl in this land, and this one first. Open the lantern and give the Ridgefire back its home.',
+    obj: 'Light the Ridgefire at Coalbeard Delve', done: 'Look at it. Red as a forge and twice as loud. Three beacons burn, and I can feel the rock warming under my boots. My clan will come back for this.' },
+  { id: 'keeperword', story: 1, act: 2, name: 'Word for the Keeper', giver: 'borrik', turnin: 'ashvale', lvl: 7, req: 'ridgefire', type: 'talk', actEnd: 'Act II complete: Soot and Stone',
+    text: 'Your Keeper in Brightwater will have felt the Ridgefire come home. She will not know the rest. Go and tell her that her watchman is alive, and why he is not coming back yet. That is news that should come from a face, not a crow.',
+    obj: 'Tell Keeper Ashvale the watchman lives', done: 'Hollis is alive? I wrote his name in the Keepers\' book with the dead. Give me a moment. ... He gave the fire to goblins, and stayed with them? That is the most foolish, decent thing I have ever heard. Three beacons, Warden. The Hearth has not burned like this in years. But I have news too, and it comes from the Mirefen.' },
   { id: 'boars', name: 'Tusks in the Turnips', giver: 'elra', turnin: 'elra', lvl: 1, type: 'kill', mob: ['boar'], count: 6, area: { x: 54, y: 58, r: 9 },
     text: 'Meadow boars have been tearing up the fields north of town. Thin their numbers before they charge a child. Six should send a message.', obj: 'Slay Meadow Boars', done: 'Good work. The farmers will sleep easier tonight.', reward: 'hands' },
   { id: 'hides', name: 'Hide and Seek', giver: 'odo', turnin: 'odo', lvl: 1, type: 'collect', mob: ['boar'], item: 'Boar Hide', chance: .65, count: 5, area: { x: 47, y: 74, r: 9 },
@@ -2928,8 +2989,9 @@ const REGIONS = {
   river: { name: 'Silverrun River', lv: '', tint: null },
   crypt: { name: 'The Sunken Crypt', lv: '9-10', tint: null },
   barrow: { name: 'The First Warden\'s Barrow', lv: '3-4', tint: null },
+  delve: { name: 'Coalbeard Delve', lv: '6-7', tint: 'rgba(120,180,255,.06)' },
 };
-const ZONE_PREFIX = { Meadow: ['Meadow', 'Farmhand\'s', 'Wayfarer\'s'], Thornwood: ['Thornwood', 'Pinewood', 'Hunter\'s'], Whisperwood: ['Whisperwood', 'Silkwoven', 'Mossy'], Sootcap: ['Soot-Stained', 'Ridgeline', 'Raider\'s'], 'Mukkle\'s': ['Mukkle\'s', 'Chieftain\'s'], Mirefen: ['Mirefen', 'Boggy', 'Reedwoven'], Gravewatch: ['Gravewatch', 'Mourning', 'Pale'], Crypt: ['Crypt-Forged', 'Sepulchral', 'Bonewrought'], Barrow: ['Barrow-Kept', 'Warden\'s', 'Ashen'] };
+const ZONE_PREFIX = { Meadow: ['Meadow', 'Farmhand\'s', 'Wayfarer\'s'], Thornwood: ['Thornwood', 'Pinewood', 'Hunter\'s'], Whisperwood: ['Whisperwood', 'Silkwoven', 'Mossy'], Sootcap: ['Soot-Stained', 'Ridgeline', 'Raider\'s'], 'Mukkle\'s': ['Mukkle\'s', 'Chieftain\'s'], Mirefen: ['Mirefen', 'Boggy', 'Reedwoven'], Gravewatch: ['Gravewatch', 'Mourning', 'Pale'], Crypt: ['Crypt-Forged', 'Sepulchral', 'Bonewrought'], Barrow: ['Barrow-Kept', 'Warden\'s', 'Ashen'], Delve: ['Coalbeard', 'Deepforged', 'Rimebound'] };
 const ARMOR_BASE = { head: ['Cap', 'Helm', 'Hood', 'Coif'], chest: ['Jerkin', 'Hauberk', 'Vest', 'Tunic', 'Breastplate'], hands: ['Gloves', 'Gauntlets', 'Grips', 'Handwraps'], legs: ['Leggings', 'Breeches', 'Greaves', 'Trousers'], trinket: ['Charm', 'Talisman', 'Pendant', 'Lucky Coin', 'Band'] };
 const SUFFIX = { stam: 'of Vigor', pow: 'of Might', both: 'of Valor', crit: 'of Precision' };
 const RARE_ADJ = ['Gleaming', 'Stalwart', 'Runebound', 'Oathkept', 'Starlit', 'Gilded'];
@@ -3112,6 +3174,24 @@ function genWorld() {
   clearTo(53.5, 28.5, 1.6);
   m.shrines.push({ x: 53.5, y: 28.5, n: 'Elder Stones' });
   m.spawns.push({ mob: 'brood', lv: [5, 5], x: 46.5, y: 20.5, story: 1 });
+  // ---- story locations, Act II (see STORY.md)
+  // Grukka's camp, where the road from town climbs onto the ridge
+  clearTo(38, 57, 2.6);
+  S('tent', 39, 55, 2, 2, { roof: '#5a3a28' });
+  m.objects.push({ type: 'fire', x: 36.5, y: 56.5 }); m.lights.push({ x: 36.5, y: 56.5, r: 3, c: '255,150,60' }); m.solid[idx(m, 36, 56)] = 1;
+  // Hollis's chain, on a stake beside Mukkle's pot (the camp fire, which is the stolen Ridgefire)
+  m.objects.push({ type: 'spot', id: 'chains', name: 'Hollis\'s chain', x: 23.3, y: 51.2 });
+  // Coalbeard Delve: the dwarves' watch hall at the north end of the ridge, a beacon platform beside it and the mine door
+  clearTo(15.5, 25, 4.6, T_.DIRT);
+  S('delve', 11, 22, 6, 3);
+  raise(18, 22, 21, 25, 1.2, 'tower'); stairs(18, 25, 21, 27, 1.2, 5, 'tower'); open(17, 27, 22, 28);
+  addBeacon('ridgefire', 19.5, 23.5, 'tower', { z: 1, r: 4.5, c: '255,140,60' });
+  for (const [x, y] of [[9, 25], [10, 26], [16, 27]]) { const i = idx(m, x, y); m.deco[i] = D_.ROCK; m.solid[i] = 1; }
+  for (const [x, y] of [[9, 23], [10, 23]]) { const i = idx(m, x, y); m.deco[i] = D_.CRATE; m.solid[i] = 1; }
+  m.portals.push({ x: 14, y: 25.7, r: .9, to: 'delve', tx: 15.5, ty: 32.5, label: 'Enter Coalbeard Delve', minLvl: 6, sugLvl: 6 });
+  m.lights.push({ x: 14, y: 25.4, z: 1, r: 2, c: '150,200,255' });
+  pathTo([[20, 45], [18, 38], [15.5, 31], [14.5, 27.5]]);
+  m.shrines.push({ x: 16.5, y: 29.5, n: 'Coalbeard Delve' });
   connectMap(m, 64, 74, [...m.spawns, ...m.objects, ...m.shrines, ...m.portals, ...NPCS.filter(n => n.map === 'world').map(n => ({ x: n.x, y: n.y + .8 }))]);
   m.th = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m.th[y * W + x] = heightAt(m, x + .5, y + .5);
   return m;
@@ -3187,7 +3267,32 @@ function genBarrow() {
   sp('sentinel', [4, 4], 14, 5);
   return m;
 }
-const INTERIOR_EXIT = { crypt: [110.5, 17], barrow: [42.5, 77] };
+// ---- story: Coalbeard Delve (Act II). A frozen dwarf mine: a gallery of timber props, two side workings, and the old forge where the Forgeguard waits.
+function genDelve() {
+  const W = 32, H = 36, m = makeMap('delve', W, H);
+  m.regionAt = () => 'delve'; m.dark = 1; m.mote = '#cfeaff';
+  m.ground.fill(T_.WALL); m.solid.fill(1);
+  const room = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = idx(m, x, y); m.ground[i] = T_.FLOOR; m.solid[i] = 0; } };
+  room(12, 29, 19, 34); room(15, 23, 16, 28); room(4, 16, 27, 22); room(1, 8, 7, 14); room(2, 15, 3, 15); room(24, 8, 30, 14); room(28, 15, 29, 15); room(15, 12, 16, 15); room(6, 1, 25, 11);
+  const r = mulberry32(512);
+  const P = (x, y, d = D_.PILLAR) => { const i = idx(m, x, y); m.deco[i] = d; m.solid[i] = 1; };
+  for (const [x, y] of [[7, 17], [11, 17], [20, 17], [24, 17], [7, 21], [11, 21], [20, 21], [24, 21], [9, 3], [22, 3], [9, 9], [22, 9], [13, 30], [18, 30]]) P(x, y);
+  for (const [x, y] of [[5, 16], [26, 22], [1, 9], [7, 13], [24, 13], [30, 9], [12, 33], [19, 33]]) P(x, y, D_.CRATE);
+  for (const [x, y] of [[4, 20], [27, 18], [3, 12], [29, 11], [6, 2], [25, 2]]) P(x, y, D_.ROCK);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = idx(m, x, y); if (!m.solid[i] && !m.deco[i] && r() < .04) m.deco[i] = D_.BONES; }
+  for (const [x, y] of [[12, 29], [19, 29], [4, 16], [27, 16], [4, 22], [27, 22], [1, 8], [7, 8], [24, 8], [30, 8], [6, 1], [25, 1], [6, 11], [25, 11]]) m.lights.push({ x: x + .5, y: y + .5, r: 3.2, c: '150,200,255', torch: 1 });
+  m.lights.push({ x: 15.5, y: 2.5, r: 4.5, c: '255,120,60' });
+  m.portals.push({ x: 15.5, y: 34.3, r: .9, to: 'world', tx: 14, ty: 27.3, label: 'Leave Coalbeard Delve' });
+  m.shrines = [{ x: 15.5, y: 32, n: 'Delve Entrance' }];
+  const sp = (mob, lv, x, y) => m.spawns.push({ mob, lv, x: x + .5, y: y + .5, noRespawn: 1 });
+  sp('rimewisp', [6, 6], 15, 25); sp('rimeminer', [6, 6], 9, 19); sp('rimeminer', [6, 7], 22, 19); sp('rimewisp', [6, 6], 16, 18);
+  sp('rimeminer', [6, 7], 3, 10); sp('rimewisp', [6, 7], 5, 12);
+  sp('rimeminer', [6, 7], 27, 10); sp('rimewisp', [6, 7], 28, 12);
+  sp('rimeminer', [7, 7], 9, 6); sp('rimeminer', [7, 7], 22, 6);
+  sp('forgeguard', [7, 7], 15, 4);
+  return m;
+}
+const INTERIOR_EXIT = { crypt: [110.5, 17], barrow: [42.5, 77], delve: [14, 27.3] };
 
 const BLEND_P = { [T_.COBBLE]: 1, [T_.FARM]: 1, [T_.DIRT]: 2, [T_.ROCKY]: 3, [T_.MUD]: 4, [T_.GRAVE]: 5, [T_.GRASS]: 6, [T_.FOREST]: 7 };
 function blendGround(m, x, r) {
@@ -3344,7 +3449,7 @@ function populateMap(m) {
   if (m.id === 'world') for (const v of VILLAGERS) m.ents.push(makeVillager(v));
 }
 function initWorld() {
-  G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow();
+  G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve();
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -3436,6 +3541,7 @@ const BEACONS = {
   hearth: { name: 'The Hearth', always: 1 },
   emberwatch: { name: 'Old Emberwatch', by: 'kindle1' },
   greenflame: { name: 'The Greenflame', by: 'greenflame', green: 1 },
+  ridgefire: { name: 'The Ridgefire', by: 'ridgefire' },
 };
 function beaconLit(p, id) { const b = BEACONS[id]; if (!b) return false; if (b.always) return true; const s = p && qState(p, b.by); return s === 'done' || s === 'turned'; }
 function BEACONS_LIT(p) { return Object.keys(BEACONS).filter(k => beaconLit(p, k)).length; }
@@ -3448,6 +3554,8 @@ const LANDMARKS = [
   { n: 'The Elder Stones', x: 48.5, y: 22.5, r: 6.5, sub: 'Home of the Greenflame' },
   { n: 'Watch Camp', x: 64.5, y: 41, r: 5 },
   { n: 'Sootcap Camp', x: 20.5, y: 50, r: 7, sub: 'Goblin territory' },
+  { n: 'Coalbeard Delve', x: 15.5, y: 25.5, r: 5, sub: 'The dwarves\' watch hall' },
+  { n: 'Grukka\'s Camp', x: 37.5, y: 56.5, r: 3 },
   { n: 'Grell\'s Hut', x: 104, y: 70, r: 5 },
   { n: 'Crypt Gate', x: 110.5, y: 15, r: 5 },
 ];
@@ -3795,7 +3903,7 @@ function updatePlayer(dt) {
   if (p.cls === 'ranger' && p.target && isTameable(p.target) && dist(p, p.target) < 12 && !(p.cast && p.cast.id === 'tame')) { const t = p.target; G.ctx = { label: 'Tame', sub: t.name + (t.lvl > p.lvl ? ' (level ' + t.lvl + ')' : ''), fn: () => startTame(t) }; }
   for (const e of m.ents) if ((e.kind === 'npc') && dist(e, p) < bd) { bd = dist(e, p); G.ctx = { label: 'Talk', sub: e.name, fn: () => interact(e) }; }
   for (const o of m.objects) if (o.type === 'glowcap' && o.t <= 0 && Math.hypot(o.x - p.x, o.y - p.y) < 1.8) { G.ctx = { label: 'Gather', sub: 'Glowcap', fn: () => gather(o) }; }
-  for (const o of m.objects) if (o.type === 'beacon' && Math.hypot(o.x - p.x, o.y - p.y) < 2.6) { const q = QUESTS.find(q => q.type === 'use' && q.use === o.id && qState(p, q.id) === 'active'); if (q) G.ctx = { label: q.verb, sub: BEACONS[o.id].name, fn: () => useBeacon(o, q) }; }
+  for (const o of m.objects) if ((o.type === 'beacon' || o.type === 'spot') && Math.hypot(o.x - p.x, o.y - p.y) < 2.6) { const q = QUESTS.find(q => q.type === 'use' && q.use === o.id && qState(p, q.id) === 'active'); if (q) G.ctx = { label: q.verb, sub: o.type === 'spot' ? o.name : BEACONS[o.id].name, fn: () => useBeacon(o, q) }; }
   for (const po of m.portals) if (Math.hypot(po.x - p.x, po.y - p.y) < 2.2) { G.ctx = { label: po.to !== 'world' ? 'Enter' : 'Leave', sub: po.label + (po.minLvl && p.lvl < (po.sugLvl || 9) ? ` (level ${po.sugLvl || 9} suggested)` : ''), fn: () => { if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a'); enterMap(po.to, po.tx, po.ty); SFX.portal(); markSave(); } }; }
 }
 function cancelCast(msg) { const p = G.player; if (!p.cast) return; if (p.cast.id !== 'home' && p.cast.id !== 'gather' && p.cast.id !== 'use') p.gcd = 0; p.cast = null; if (msg) floatText(p.x, p.y - 1.4, msg, '#ffb0a0', 12); }
@@ -3808,8 +3916,8 @@ function useBeacon(o, q) {
 function finishUse(p, c) {
   const q = QMAP[c.qid], o = c.node; if (qState(p, q.id) !== 'active') return;
   p.q[q.id].s = 'done'; p.q[q.id].n = 1;
-  const B = BEACONS[o.id], lit = beaconLit(p, o.id);
-  burst(o.x, o.y - .4, B.green ? '#8affa0' : '#ffb040', lit ? 30 : 12, lit ? 3.5 : 1.5, lit ? 1.1 : .7); if (lit) G.shake = Math.max(G.shake, .25);
+  const B = BEACONS[o.id] || {}, lit = beaconLit(p, o.id);
+  burst(o.x, o.y - .4, o.type === 'spot' ? '#c8c4bc' : B.green ? '#8affa0' : '#ffb040', lit ? 30 : 12, lit ? 3.5 : 1.5, lit ? 1.1 : .7); if (lit || o.type === 'spot') G.shake = Math.max(G.shake, .2);
   UI.toast(q.name + ' (Complete)', '#ffd36a'); SFX.quest();
   if (lit) setTimeoutG(.5, () => UI.banner(B.name + ' burns again', BEACONS_LIT(p) + ' of ' + Object.keys(BEACONS).length + ' beacons lit'));
   if (q.lore) setTimeoutG(.6, () => UI.show('lore', q.lore));
@@ -4189,7 +4297,7 @@ const GROUP_MAX = 5;
 function realmClean(s) { return String(s || '').toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '').slice(0, 24); }
 function realmNew() { const A = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (let i = 0; i < 4; i++) s += A[Math.floor(Math.random() * A.length)]; return pick(['ember', 'oak', 'lantern', 'thorn', 'river', 'ash', 'wolf', 'hearth']) + '-' + s; }
 function socZone(mapId, x, y) {
-  const m = G.maps[mapId]; if (!m) return 'somewhere far away'; if (mapId === 'crypt') return 'the Crypt'; if (mapId === 'barrow') return 'the Barrow';
+  const m = G.maps[mapId]; if (!m) return 'somewhere far away'; if (mapId === 'crypt') return 'the Crypt'; if (mapId === 'barrow') return 'the Barrow'; if (mapId === 'delve') return 'Coalbeard Delve';
   const z = m.regionAt(Math.floor(clamp(x, 0, m.w - 1)), Math.floor(clamp(y, 0, m.h - 1))); return (REGIONS[z === 'river' ? 'meadow' : z] || REGIONS.meadow).name;
 }
 function agoText(t) { const s = Math.max(0, (Date.now() - t) / 1000); if (s < 90) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400 * 2) return Math.round(s / 3600) + ' h ago'; return Math.round(s / 86400) + ' days ago'; }
@@ -4768,7 +4876,7 @@ const UIx = {
       x.font = `800 ${sc * 3.2}px Cinzel,serif`; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#000';
       for (const [n, lx, ly] of labels) { x.strokeText(n, lx * sc, ly * sc); x.fillStyle = '#ffe9b0'; x.fillText(n, lx * sc, ly * sc); }
       x.font = `700 ${sc * 2.2}px Cinzel,serif`; x.lineWidth = 3;
-      for (const l of LANDMARKS) { if (l.quiet || !p.explored[Math.floor(l.y / 8) * 16 + Math.floor(l.x / 8)] || ['Watch Camp', 'Grell\'s Hut', 'Crypt Gate'].includes(l.n)) continue; const ly = l.y + 5; x.strokeText(l.n, l.x * sc, ly * sc); x.fillStyle = '#f0dcc0'; x.fillText(l.n, l.x * sc, ly * sc); }
+      for (const l of LANDMARKS) { if (l.quiet || !p.explored[Math.floor(l.y / 8) * 16 + Math.floor(l.x / 8)] || ['Watch Camp', 'Grell\'s Hut', 'Crypt Gate', 'Grukka\'s Camp'].includes(l.n)) continue; const ly = l.y + 5; x.strokeText(l.n, l.x * sc, ly * sc); x.fillStyle = '#f0dcc0'; x.fillText(l.n, l.x * sc, ly * sc); }
       for (const o of m.objects) if (o.type === 'beacon') { const lit = beaconLit(p, o.id), cx = o.x * sc, cy = o.y * sc; x.fillStyle = lit ? (BEACONS[o.id].green ? '#7aff9a' : '#ffa040') : '#6a6470'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy - 9); x.quadraticCurveTo(cx + 7, cy - 1, cx, cy + 5); x.quadraticCurveTo(cx - 7, cy - 1, cx, cy - 9); x.fill(); x.stroke(); }
     }
     for (const s of m.shrines) { x.fillStyle = '#5aff7a'; x.beginPath(); x.arc(s.x * sc, s.y * sc, 4, 0, TAU); x.fill(); }
@@ -5405,8 +5513,11 @@ function render() {
     if (o.type === 'fire') {
       items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 18, h: 34, draw: (c, sx, sy) => ISO.liveFire(c, [sx, sy], t, false) });
       if (Math.random() < .2) G.fx.push({ x: o.x + rnd(-.15, .15), y: o.y - .6, gy: o.y, vx: rnd(-.2, .2), vy: -1.5, t: 0, dur: .7, col: '#ffb040', sz: .07 });
+    } else if (o.type === 'spot') {
+      const free = ['done', 'turned'].includes(qState(p, 'unchain'));
+      items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 30, h: 30, draw: (c, sx, sy) => ISO.liveChain(c, [sx, sy], free) });
     } else if (o.type === 'beacon') {
-      const lit = beaconLit(p, o.id), B = BEACONS[o.id], n = BEACONS_LIT(p), b = { kind: o.kind, lit, green: B.green, power: o.id === 'hearth' ? .55 + .22 * n : o.kind === 'tower' ? 1 : .85, web: o.id === 'greenflame' && !lit && qState(p, 'brood') !== 'turned' };
+      const lit = beaconLit(p, o.id), B = BEACONS[o.id], n = BEACONS_LIT(p), b = { kind: o.kind, lit, green: B.green, power: o.id === 'hearth' ? .55 + .22 * n : o.kind === 'tower' ? 1 : .85, web: o.id === 'greenflame' && !lit && qState(p, 'brood') !== 'turned', frost: o.id === 'ridgefire' && !lit && qState(p, 'forgeguard') !== 'turned' && qState(p, 'forgeguard') !== 'done' };
       items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 44, h: 76, draw: (c, sx, sy) => ISO.liveBeacon(c, [sx, sy], t, b) });
       if (lit && Math.random() < .3) G.fx.push({ x: o.x + rnd(-.2, .2), y: o.y - .9, gy: o.y, vx: rnd(-.2, .2), vy: -1.6, t: 0, dur: .9, col: B.green ? '#9affb0' : '#ffb040', sz: .07 });
     } else if (o.type === 'glowcap') {
@@ -5417,7 +5528,7 @@ function render() {
   }
   for (const po of m.portals) {
     if (!inView(po, v, 2)) continue;
-    const col = po.to === 'crypt' ? '120,255,140' : po.to === 'barrow' ? '255,150,60' : '255,220,140';
+    const col = po.to === 'crypt' ? '120,255,140' : po.to === 'barrow' ? '255,150,60' : po.to === 'delve' ? '150,210,255' : '255,220,140';
     items.push({ x: po.x, y: po.y, z: heightAt(m, po.x, po.y), w: 30, h: 66, draw: (c, sx, sy) => ISO.livePortal(c, [sx, sy], t, col) });
     if (Math.random() < .25) { const a = Math.random() * TAU; G.fx.push({ x: po.x + Math.cos(a) * .5, y: po.y - 1 + Math.sin(a) * .7, gy: po.y, vx: 0, vy: -.8, t: 0, dur: .8, col: `rgb(${col})`, sz: .07 }); }
   }
