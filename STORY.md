@@ -15,7 +15,7 @@ This is the plot of Emberreach, written so it can keep growing. Act I is built a
 | The Greenflame | The Elder Stones, Whisperwood | Lirien Thornsong (Elf) | Smothered |
 | The Ridgefire | Coalbeard Delve, the dwarf watch hall at the north end of Sootcap Ridge | Thane Borrik Coalbeard (dwarf) | Stolen by goblins, carried off on the watchman's word |
 | The Mirelight | The Mirefen | Old Grell, once a Warden's apprentice | Drowned |
-| The Gravewatch Lamp | Above the Sunken Crypt | The Wardens' own captain | Snuffed |
+| The Gravewatch Lamp | The Lamp Vault, under the Sunken Crypt | The Wardens' own captains, in secret | Snuffed by cold from below |
 
 **The Pale.** The cold under the reach has a name: the Pale. When the light fails it rises like frost through the soil. Beasts go wild, the dead get up and walk, and people grow hopeless and stop tending fires. The Pale is not a person and it does not talk. It is weather that hates warmth.
 
@@ -126,18 +126,50 @@ Forty years ago Grell was apprentice to Vargoth, the last Warden-Captain. Vargot
 6. **The Mirelight** (level 8, Grell). Grell confesses everything when the hero comes back. Relight the Mirelight in the brazier on the tower's crown. Four beacons burn.
 7. **The Apprentice's Road** (level 8, Grell to Brother Tamsin). Grell asks the hero to take the truth to Tamsin: the Bone Warden in the Sunken Crypt is their own captain. Grell will follow when he has put his hut in order. Ends Act III and points at Act IV.
 
-## Act IV: The Bone Warden (to write, levels 8 to 10)
+## Act IV: The Last Keeper (built, levels 8 to 10)
 
-Area: Gravewatch Hollow and the Sunken Crypt. Brother Tamsin's quests and the Vargoth fight already exist.
+Area: Gravewatch Hollow, the Sunken Crypt, and a new dungeon under it. The player chose two paths together: **Grell takes his master's place in the binding**, and **the Gravewatch Lamp shows that the cold comes from the Cinder Rifts.**
 
-Hooks:
-- Defeating Vargoth frees him. A short scene could let his ghost hand over the Warden's oath.
-- The Gravewatch Lamp sits above the crypt door. Relighting it finishes the chain, and the Hearth blazes in Brightwater.
-- The order can be refounded with the hero as its first new Warden.
+New places: **the binding circle** (a ring of runes cut into the floor of the crypt's great hall, under Vargoth's feet), **Vargoth's notes** (a lectern just inside the crypt door), and **the Lamp Vault** (a sealed hall under the crypt, reached by a hidden stair that opens once Grell keeps the circle). At the top of the vault stands **the Gravewatch Lamp**, over the mouth of a stone flue that runs south.
+
+New people: **Old Grell** waits at the Crypt Gate, walks down to the circle with you, and stays there as **the Ghost of Grell**, keeper of the binding. His hut in the fen stands empty once his own errands are done.
+
+New enemies: **Pale Wights** (the vault's old dead, frozen white), **Rime Wisps**, and the boss **the Rimeheart** (the Pale gathered at the cold mouth of the flue).
+
+### What really happened in the crypt
+
+Vargoth's rite was a binding circle fed with beacon fire. A line in the rite that someone tried to scratch out says the circle needs a keeper: if its fire fails, it burns the keeper's own warmth instead and holds him until someone takes his place. Without the Mirelight, the circle took Vargoth. Killing the Bone Warden only scatters his bones; the circle pulls them back.
+
+Grell drowned the light that should have fed the circle, so he chooses to be its keeper. When he steps in, Vargoth is released and goes to rest, and the bells of Gravewatch stop. Grell stays in the circle as a ghost. It is warm in there, he says. Nobody tells you that.
+
+### The fifth light, and the twist
+
+Holding the circle, Grell can feel a sealed stair under it with cold coming up. Below is the Lamp Vault and **the Gravewatch Lamp**, a fifth light older than the other four that only the captains knew about. It is not lit, it is fed: it stands over a flue that carries the breath of the Firstflame up from the Cinder Rifts, and that warmth is what keeps every beacon alive at the root.
+
+**The air coming up the flue is cold.** Nobody let the beacons die. The Firstflame itself is cooling. That is why they failed all at once after three hundred years, and it sets up the next chapter in the south.
+
+### Act IV quests (they show a gold Story tag)
+
+1. **The Crypt Gate** (level 8, Brother Tamsin to Grell). Grell came through town at dawn and is waiting at the Crypt Gate.
+2. **Vargoth's Notes** (level 9, Grell). Read the notes on the lectern inside the crypt door (a lore page). The binding needs a keeper.
+3. **The Captain in the Circle** (level 9, Grell). Defeat Vargoth in the great hall. Rare weapon reward.
+4. **What the Circle Holds** (level 9, Grell, taken with the one above). After he falls, look into the circle (a lore page): his bones are drifting back, and the circle is burning the last of him.
+5. **The Last Keeper** (level 10, Grell to the Ghost of Grell). Grell meets you at the circle and steps in. Vargoth is freed (a lore page) and stays down for good.
+6. **The Cold Below** (level 10, the Ghost of Grell). The stair under the north wall opens. Go down to the Lamp Vault and destroy the Rimeheart.
+7. **The Gravewatch Lamp** (level 10, the Ghost of Grell, taken with the one above). Light the lamp with the Ember Lantern. Six fires burn, the Hearth blazes, and the flue tells the truth (a lore page).
+8. **The Fifth Light** (level 10, the Ghost of Grell to Keeper Ashvale). Ashvale feels it in the Hearth: brighter than ever, but cooler at the heart. Someone has to go south. Ends Act IV.
+
+How the older quests fit: Brother Tamsin's *Rest for the Restless* and *The Bone Warden* still run. Killing Vargoth counts for both, and once Grell keeps the circle, *The Bone Warden* counts as done when you take it.
+
+### Loose threads for later
+
+- Hollis still keeps a fire for the Sootcap young. Grukka's warband is out past the ridge. Borrik's clan is scattered.
+- Brother Tamsin now knows the Wardens' captain is at rest. The order could be refounded, with the hero as its first new Warden.
+- The flue under the lamp runs south toward the Cinder Rifts. It could be a road.
 
 ## Beyond: the Cinder Rifts
 
-The source of the Firstflame, far to the south. Why did the beacons fail all at once after three hundred years? Maybe the rifts themselves are cooling. That question can carry a second chapter and a higher level cap.
+The source of the Firstflame, far to the south. Act IV answered why the beacons failed all at once: the Rifts are cooling. Why they are cooling, and whether it can be stopped, can carry a second chapter and a higher level cap.
 
 ## Where things live in index.html
 
@@ -150,6 +182,7 @@ Search for these markers:
 - `function genBarrow()` and `function genDelve()` build the two story dungeons. `INTERIOR_EXIT` says where a hero who saves inside a dungeon wakes up.
 - `function makeRoom()` builds a cutaway room; `genInn()`, `genCellar()`, `genShop()`, `genChapel()`, `genCottage()` and `genPim()` use it. `K.put` places furniture (tables, stools, counter, kegs, beds, shelves, fireplace, pews, altar and more), `K.loft` and `K.stairs` raise a floor, `K.door` adds a way in or out. An NPC with `map: 'inn'` lives in that room; `VILLAGERS` take a `map` too.
 - `// ---- story locations, Act III` places the Mirelight Pool, the crown, the causeway and the Old Weir. `function genMirelight()` builds the Drowned Tower. A portal with `needQ` stays shut, with a message, until that quest is done.
+- `// ---- story: Act IV` in `NPCS` and `QUESTS`, and `function genLampVault()`. An NPC with `show: p => ...` only appears when that test passes (Grell moves from his hut to the Crypt Gate, into the crypt, and then becomes a ghost). A spawn with `gone: p => ...` stays away when its test passes (Vargoth, once laid to rest). A `use` quest with `after: 'id'` can only be done once that quest is done. A portal with `secret: 1` stays hidden until its `needQ` is done. A quest with `doneBy: 'id'` counts as done when that quest is.
 - `function genCave()` builds a cave from round chambers and tunnels; `genDen()` and `genGrotto()` use it. In the world, `caveMouth()` places the rocky entrance.
 - `MAP_PARENT` and `goalOn()` make the quest arrow point at the right door when the goal is inside a building or cave.
 - A `use` quest can point at a beacon or at a plain object with `type: 'spot'`, an `id` and a `name` (Hollis's chain is one). `ISO.liveChain` draws the chain; copy it for a new kind of spot.
