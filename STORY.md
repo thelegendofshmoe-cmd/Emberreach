@@ -13,7 +13,7 @@ This is the plot of Emberreach, written so it can keep growing. Act I is built a
 | The Hearth | Brightwater square | Keeper Seren Ashvale (Emberkin) | Guttering |
 | Old Emberwatch | Hilltop tower, east Goldenreach Meadows | No one: the last watchman left | Cold |
 | The Greenflame | The Elder Stones, Whisperwood | Lirien Thornsong (Elf) | Smothered |
-| The Ridgefire | Sootcap Ridge, in an old dwarf watch hall | Once the Coalbeard dwarves | Stolen by goblins |
+| The Ridgefire | Coalbeard Delve, the dwarf watch hall at the north end of Sootcap Ridge | Thane Borrik Coalbeard (dwarf) | Stolen by goblins, carried off on the watchman's word |
 | The Mirelight | The Mirefen | Old Grell, once a Warden's apprentice | Drowned |
 | The Gravewatch Lamp | Above the Sunken Crypt | The Wardens' own captain | Snuffed |
 
@@ -49,15 +49,42 @@ Story quests (they show a gold Story tag in the quest log):
 
 How the older quests fit: the boar, wolf, spider and silk quests are the meadow and wood going wild as the light fails. They run alongside Act I and nothing about them changed.
 
-## Act II: Soot and Stone (to write, levels 5 to 7)
+## Act II: Soot and Stone (built, levels 5 to 7)
 
-Area: Sootcap Ridge. The existing quests *Smoke over the Ridge*, *Sootcap Raiders* and *Chief of Soot* already happen here.
+Area: Sootcap Ridge. The player chose to **storm the goblin camp**, with a twist: **the missing watchman is alive.**
 
-Hooks:
-- Chief Mukkle's bonfire in the middle of the camp **is** the stolen Ridgefire. The goblins think whoever owns the fire owns the ridge. After Mukkle falls, the hero can carry the ember (in the Ember Lantern) back to its real home.
-- **Coalbeard Delve**: the dwarves' old watch hall and mine, half buried under the ridge. A dwarf, Thane Borrik Coalbeard, could be digging his way back in to reclaim it. Good place for a second small dungeon like the barrow.
-- **An orc exile**, Grukka Ashtusk, hunts Sootcaps alone because stealing fire breaks the orc code. She could offer a parallel quest line or join the assault on the camp.
-- End of the act: relight the Ridgefire in the dwarf hall. Three beacons burn.
+New places: **Grukka's Camp** (a lone orc's fire on the ridge road, where the road from town climbs onto the ridge), **the Ridgefire Pot** (Chief Mukkle's bonfire is the stolen beacon, burning in the dwarves' iron pot), and **Coalbeard Delve** (the dwarves' watch hall at the north end of the ridge, with a beacon platform outside and a frozen mine dungeon inside).
+
+New people: **Grukka Ashtusk**, an orc huntress exiled for refusing to let her warband steal fire. **Hollis Brand**, the watchman of Old Emberwatch. **Thane Borrik Coalbeard**, the last dwarf of the hall, digging at his own front door.
+
+### The twist
+
+Everyone, Keeper Ashvale included, believes the watchman died in Aldric's barrow. He did not. The sentinel woke, Hollis ran, and he crawled out through an old drain into the west meadows. He was too ashamed to go home without the lantern, so he went looking for another way to save the light. He followed the cold west and found Coalbeard Delve full of frost: the Pale had come up through the deep shafts, the dwarves had fled, and the Ridgefire was turning grey in its brazier.
+
+The goblins of the ridge were freezing in their tents. Hollis showed them how to carry the Ridgefire out in its iron pot and told them to keep it fed. A fire with goblins, he thought, is better than no fire at all. **The "thieves" Lirien's forest saw were carrying the beacon on the watchman's word.** Then Chief Mukkle decided that whoever held the fire ruled the ridge, chained Hollis beside it and made him tend it. The stolen beacon was a rescue gone wrong.
+
+That changes what the hero has to fix. Taking the fire back is easy. Making the Delve safe to hold it again means going down into the frozen mine.
+
+### Act II quests (they show a gold Story tag)
+
+1. **The Exile on the Ridge** (level 5, Captain Elra to Grukka). Elra wants to storm the camp but has no one who knows it. A lone orc has been hunting Sootcaps from a camp on the ridge road.
+2. **Storm the Camp** (level 5, Grukka). Stealing fire breaks the orc code, so Grukka has been hunting the Sootcaps alone. Break the camp's guard: eight raiders and hexers.
+3. **The Fire Thief** (level 6, Grukka). Kill Chief Mukkle at his bonfire. When he falls, Grukka sees a man in chains by the fire who is not a goblin.
+4. **The Chained Man** (level 6, Grukka to Hollis). Talk to the prisoner. He recognises the Ember Lantern at once. He is Hollis Brand, the watchman of Old Emberwatch.
+5. **Break the Chain** (level 6, Hollis). Break his chain. Hollis tells the whole story (a lore page, *The watchman's account*) and asks the hero to take the Ridgefire home in the lantern. He stays behind: the Sootcaps who are left are mostly young ones, and someone has to keep a fire going for them.
+6. **Coalbeard Delve** (level 6, Hollis to Borrik). Hollis sends the hero to the dwarf digging at the hall's door at the north end of the ridge.
+7. **The Frost in the Forge** (level 7, Borrik). The Pale has turned the Delve's forge guardian, an iron watcher the dwarves built, into the Rimebound Forgeguard. Frostbound miners (the cold given dwarf shapes) and rime wisps fill the mine. Kill the Forgeguard in the old forge.
+8. **The Ridgefire** (level 7, Borrik). Relight the Ridgefire in its brazier on the platform outside the hall. Three beacons burn.
+9. **Word for the Keeper** (level 7, Borrik to Keeper Ashvale). Tell Ashvale her watchman is alive. Ends Act II.
+
+How the older quests fit: *Smoke over the Ridge*, *Sootcap Raiders* and *Chief of Soot* still run from Pell and Elra. Mukkle counts for both his quests if you have both.
+
+### Loose threads for later acts
+
+- Hollis is still at the Sootcap camp, keeping a fire for the goblins. He could become the keeper of a fourth, new beacon, or be called home.
+- The Pale came **up** through the Delve's deep shafts. Something under the ridge is pushing it.
+- Grukka's warband is still out in the badlands past the ridge, and they will hear that an orc helped a Warden.
+- Borrik's clan blames him for the fall of the hall. Other Coalbeards are somewhere.
 
 ## Act III: The Mirelight (to write, levels 6 to 8)
 
@@ -85,10 +112,12 @@ The source of the Firstflame, far to the south. Why did the beacons fail all at 
 
 Search for these markers:
 
-- `// ---- story: Act I` holds the story NPCs, the new mobs and the Act I quests. Story quests have `story: 1` and `act: 1`.
+- `// ---- story: Act I` and `// ---- story: Act II` hold the story NPCs, figures, mobs and quests for each act. Story quests have `story: 1` and `act: N`.
 - `const BEACONS` lists each beacon and the quest that lights it. `const LANDMARKS` lists the named places that show a banner when you walk in and a label on the world map.
 - `// ---- story locations` inside `genWorld()` places the Hearth, Old Emberwatch, the barrow and the Elder Stones. It runs after the rest of the world is generated, so it does not move existing trees, spawns or roads.
-- `function genBarrow()` builds the barrow dungeon. `INTERIOR_EXIT` says where a hero who saves inside a dungeon wakes up.
+- `// ---- story locations, Act II` places Grukka's camp, Hollis's chain and Coalbeard Delve.
+- `function genBarrow()` and `function genDelve()` build the two story dungeons. `INTERIOR_EXIT` says where a hero who saves inside a dungeon wakes up.
+- A `use` quest can point at a beacon or at a plain object with `type: 'spot'`, an `id` and a `name` (Hollis's chain is one). `ISO.liveChain` draws the chain; copy it for a new kind of spot.
 
 ### Adding the next area
 
