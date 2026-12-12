@@ -64,6 +64,8 @@ Pets use the same sheets as the wild animal of the same color.
 
 Collars, bandanas, bells, flowers and capes are still drawn by the game on top of your picture, so don't paint them in. They sit at two points, the neck and the top of the head, shown in `_pet-gear.png` with their pixel positions. If your animal's neck or head ends up somewhere else, give the new spots in `sheets.json` (see below), measured in pixels on idle frame 1.
 
+If your picture already wears one of these (the lynx's spiked collar, for example), add `"has": ["collar"]` to that animal in `sheets.json`, and the game won't draw a second collar over it. The other names are `bandana`, `bell`, `flowers` and `cape`.
+
 The gear moves up and down with the same small bob as the original art: the body rises on walk frames 1 and 5 and sits lowest on frames 3 and 7. Keeping your animal's bob close to that keeps the gear in place.
 
 ## What the game adds

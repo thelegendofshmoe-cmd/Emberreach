@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612140200">
+<meta name="emberreach-build" content="202612140300">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer or Ranger, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -1623,7 +1623,8 @@ function sheetMeasure(img, spec, kind = 'beast') {
   const ppu = +spec.ppu > 0 ? +spec.ppu : fh / K.uh, feet = numPair(spec.feet) || [fw * K.feet[0], fh * K.feet[1]];
   const P = (a) => { a = numPair(a); return a ? [(a[0] - feet[0]) / ppu, (a[1] - feet[1]) / ppu] : null; };
   const ne = P(spec.neck), he = P(spec.head);
-  return { img, kind: K.as || kind, fw, fh, n, ppu, feet, anch: ne || he ? { nx: ne ? ne[0] : null, ny: ne ? ne[1] : null, hx: he ? he[0] : null, hy: he ? he[1] : null } : null };
+  const has = Array.isArray(spec.has) ? spec.has.filter(h => typeof h === 'string').slice(0, 8) : [];
+  return { img, kind: K.as || kind, fw, fh, n, ppu, feet, has, anch: ne || he ? { nx: ne ? ne[0] : null, ny: ne ? ne[1] : null, hx: he ? he[0] : null, hy: he ? he[1] : null } : null };
 }
 // pet gear anchors: the sheet's own, where it gives them, else the code art's
 function beastAnch(F) { const A = BEAST_ANCH[F.fam], S = F.sk && SHEETS[F.sk], O = S && S.anch; if (!O || !A) return A; return { nx: O.nx ?? A.nx, ny: O.ny ?? A.ny, hx: O.hx ?? A.hx, hy: O.hy ?? A.hy }; }
@@ -1876,7 +1877,10 @@ function beastGear(c, F, o, bob) {
   const line = (w, col, a) => { c.lineWidth = w * lw; c.strokeStyle = a === undefined ? col : rgbaHex(col, a); c.stroke(); };
   if (A && F.acc) {
     const col = F.accCol || '#b8312f', nx = A.nx, ny = A.ny - bob;
-    const gk = PET_GEAR_KEYS[F.acc], ci = PET_ACC_COLS.indexOf(col), GR = ART.gear, art = !ART_OPT.bare && gk && (GR['pet_' + gk + '_' + F.fam + '_c' + ci] || GR['pet_' + gk + '_c' + ci]);
+    const gk = PET_GEAR_KEYS[F.acc], SK = F.sk && SHEETS[F.sk];
+    // the painted animal already wears this piece (like the lynx's spiked collar), so don't draw a second one
+    if (SK && SK.has && SK.has.includes(gk)) return;
+    const ci = PET_ACC_COLS.indexOf(col), GR = ART.gear, art = !ART_OPT.bare && gk && (GR['pet_' + gk + '_' + F.fam + '_c' + ci] || GR['pet_' + gk + '_c' + ci]);
     const base = !art && !ART_OPT.bare && gk && (GR['pet_' + gk + '_' + F.fam] || GR['pet_' + gk]);
     if (art || base) { const B = PET_GEAR_BOX[gk], fl = gk === 'flowers', ax = fl ? A.hx : nx, ay = fl ? A.hy - bob : ny; c.drawImage(art || artTint(base, col), ax + B[0], ay + B[1], B[2], B[3]); return; }
     if (F.acc === 1 || F.acc === 3) { c.beginPath(); c.moveTo(nx - 2.2, ny - 2.6); c.quadraticCurveTo(nx + .4, ny - .6, nx + 1.6, ny + 2.8); c.lineWidth = 2.8 * lw; c.strokeStyle = FINK; c.stroke(); c.lineWidth = 1.7 * lw; c.strokeStyle = col; c.stroke(); if (D) { c.lineWidth = .4 * lw; c.strokeStyle = 'rgba(255,255,255,.45)'; c.stroke(); } if (F.acc === 3) { c.beginPath(); c.arc(nx + 1.2, ny + 3.6, 1.4, 0, TAU); vol('#e8c040', nx, ny + 2, nx + 2, ny + 5, .8); if (D) { c.beginPath(); c.moveTo(nx + .4, ny + 4); c.lineTo(nx + 2, ny + 4); line(.4, FINK); } } else { c.beginPath(); c.arc(nx + 1.4, ny + 3.2, .8, 0, TAU); vol('#d8dde6', nx + 1, ny + 2.4, nx + 2, ny + 4, .6); } }
