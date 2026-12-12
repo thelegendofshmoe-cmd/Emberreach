@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612142130">
+<meta name="emberreach-build" content="202612142200">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -2060,6 +2060,10 @@ const NPC_FIGS = {
   // ---- story: Act III figures
   drowned: { body: 'rags', hair: 'wild', hairCol: '#2e4a36', skin: '#9ab8a8', col: '#3e5048', trim: '#1e2a24', eye: '#9affe0', eyeGlow: 1, pants: '#2a3630', build: 1 },
   tidewraith: { body: 'robe', head: 'hood', hood: '#1e4a4a', skin: '#a8e8e0', col: '#1a3a3e', trim: '#6af0d8', eye: '#d8fff8', eyeGlow: 1, wep: { kind: 'staff', rar: 3 }, orb: '#7affe8', build: 2, cape: '#14302e' },
+  // ---- story: Act IV figures
+  grellghost: { body: 'robe', hair: 'wild', hairCol: '#eafff8', col: '#5a8a84', trim: '#bfeee0', skin: '#c8e8e0', beard: 3, beardCol: '#eafff8', eye: '#e8fffa', eyeGlow: 1, wep: { kind: 'staff', rar: 2 }, orb: '#bafff0' },
+  palewight: { body: 'rags', hair: 'wild', hairCol: '#e8f0f6', skin: '#c8d8e4', col: '#4a5a6a', trim: '#2a3440', eye: '#bfe8ff', eyeGlow: 1, pants: '#323c48', build: 1 },
+  rimeheart: { body: 'robe', head: 'hood', hood: '#dfeaf4', skin: '#e8f4ff', col: '#3a4c62', trim: '#bfe8ff', eye: '#ffffff', eyeGlow: 1, wep: { kind: 'staff', rar: 4 }, orb: '#e8f6ff', build: 2, cape: '#2a3a50' },
   vargoth: { body: 'plate', head: 'crown', bone: '#e6dfc8', eye: '#7fff5a', eyeGlow: 1, col: '#3c3a48', trim: '#5aff8a', metal: '#4a4858', gold: '#e8c040', cape: '#4a2a5a', wep: { kind: 'sword', rar: 4 }, build: 2, skin: '#e6dfc8' },
 };
 const BEAST_FAM = { boar: 'boar', wolf: 'wolf', lynx: 'lynx', spider: 'spider', lurker: 'lurker' };
@@ -2885,6 +2889,19 @@ const ISO = (() => {
     c.beginPath(); c.arc(wx, wy, 3, 0, TAU); c.fillStyle = '#3a3a40'; c.fill(); c.lineWidth = 1; c.strokeStyle = INK; c.stroke();
     c.fillStyle = '#5a7a3a'; c.beginPath(); c.ellipse(x - 16, y - 46, 5, 2.4, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(x + 15, y - 44, 4, 2, 0, 0, TAU); c.fill();
   }
+  // ---- Act IV: the binding circle in the crypt's great hall. 0 burning green and hungry, 1 the same after Vargoth falls, 2 gold and quiet once Grell keeps it
+  function liveBinding(c, S, t, st) {
+    const [x, y] = S, gold = st === 2, colr = gold ? '255,214,120' : '120,255,150', pu = gold ? .8 + Math.sin(t * 1.2) * .08 : .7 + Math.sin(t * 3) * .2;
+    const E = (rx, a, lw) => { c.beginPath(); c.ellipse(x, y, rx, rx * .5, 0, 0, TAU); c.lineWidth = lw; c.strokeStyle = `rgba(${colr},${a})`; c.stroke(); };
+    const g = c.createRadialGradient(x, y, 0, x, y, 70); g.addColorStop(0, `rgba(${colr},${.22 * pu})`); g.addColorStop(1, `rgba(${colr},0)`);
+    c.save(); c.scale(1, .5); c.fillStyle = g; c.beginPath(); c.arc(x, y * 2, 70, 0, TAU); c.fill(); c.restore();
+    c.beginPath(); c.ellipse(x, y, 64, 32, 0, 0, TAU); c.lineWidth = 4; c.strokeStyle = 'rgba(20,16,24,.55)'; c.stroke();
+    E(64, .85 * pu, 2.2); E(52, .65 * pu, 1.4); E(20, .7 * pu, 1.6);
+    const rot = gold ? t * .05 : t * .25;
+    for (let i = 0; i < 10; i++) { const a = rot + i / 10 * TAU, rx = Math.cos(a) * 58, ry = Math.sin(a) * 29; c.save(); c.translate(x + rx, y + ry); c.scale(1, .5); c.rotate(a); c.beginPath(); c.moveTo(-3, -4); c.lineTo(0, 4); c.lineTo(3, -4); c.moveTo(-2, 0); c.lineTo(2, 0); c.lineWidth = 1.6; c.strokeStyle = `rgba(${colr},${.9 * pu})`; c.stroke(); c.restore(); }
+    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i / 5 * TAU, b2 = -Math.PI / 2 + ((i + 2) % 5) / 5 * TAU; c.beginPath(); c.moveTo(x + Math.cos(a) * 50, y + Math.sin(a) * 25); c.lineTo(x + Math.cos(b2) * 50, y + Math.sin(b2) * 25); c.lineWidth = 1; c.strokeStyle = `rgba(${colr},${.45 * pu})`; c.stroke(); }
+    if (st === 1) for (let i = 0; i < 6; i++) { const a = i * 1.7 + t * .4, r0 = 22 + ((t * 4 + i * 5) % 26); c.fillStyle = 'rgba(230,224,200,.8)'; c.beginPath(); c.ellipse(x + Math.cos(a) * r0, y + Math.sin(a) * r0 * .5, 3, 1.3, a, 0, TAU); c.fill(); }
+  }
   function liveDrownedLight(c, S, t, gone) {
     const [x, y] = S;
     for (const [dx, h] of [[-14, 26], [14, 26]]) fillPts(c, [[x + dx - 3, y + 1], [x + dx + 3, y + 1], [x + dx + 2, y - h], [x + dx - 2, y - h]], '#5a6a6a', INK, 1.2);
@@ -3542,7 +3559,7 @@ const ISO = (() => {
   function clearCaches() { for (const k in SPR) delete SPR[k]; }
   return {
     prep, camera, frame, toScreen, fromScreen, dirToWorld, dirToScreen, rotate, zoomStep, drawFade, charShadow, ground, worldPx,
-    liveFire, liveBeacon, liveChain, liveGlowcap, livePortal, liveDoor, liveTrap, liveLadder, liveBook, liveCave, liveWheel, liveDrownedLight, shrineGlow, clearCaches, VIEW, HW, HH, HU,
+    liveFire, liveBeacon, liveChain, liveGlowcap, livePortal, liveDoor, liveTrap, liveLadder, liveBook, liveCave, liveWheel, liveDrownedLight, liveBinding, shrineGlow, clearCaches, VIEW, HW, HH, HU,
     get rot() { return ROT; }, set rot(r) { ROT = ((r % 4) + 4) % 4; VIEW.warm = true; },
     get zoom() { return VIEW.zi; }, set zoom(z) { VIEW.zi = clamp(z | 0, 0, ZOOMS.length - 1); VIEW.warm = true; },
     _t: { toV, toW, PV, behind, topo, viewOf, buildChunk, hull, buildView, render3, sprImg, SPR, PROPS: typeof PROPS === 'undefined' ? null : PROPS, setRS(v) { RS = v; } },
@@ -3744,6 +3761,9 @@ const MOBS = {
   bear: { name: 'Thornwood Bear', spr: 'bear', sc: 1.2, spd: 2.7, hpM: 1.4, dmgM: 1.1, junk: ['Matted Bear Pelt', 'Blunted Claw', 'Gnarled Root'], zone: 'Thornwood' },
   gryphon: { name: 'Crag Gryphon', spr: 'gryphon', sc: 1.2, spd: 3.5, hpM: 1.3, dmgM: 1.1, junk: ['Gryphon Feather', 'Golden Down'], zone: 'Whisperwood' },
   raptor: { name: 'Mire Raptor', spr: 'raptor', sc: 1, spd: 3.7, hpM: .9, dmgM: 1.05, junk: ['Raptor Talon', 'Scaled Hide Strip'], zone: 'Mirefen' },
+  // ---- story: Act IV, under the crypt
+  palewight: { name: 'Pale Wight', spr: 'palewight', sc: 1, spd: 2.7, alpha: .9, junk: ['Frostbitten Bone', 'Cold Ash'], zone: 'Vault' },
+  rimeheart: { name: 'The Rimeheart', spr: 'rimeheart', sc: 1.9, spd: 2.3, elite: 1, hpM: 3.2, dmgM: 1.15, junk: [], zone: 'Vault', slam: 1 },
   vargoth: { name: 'Vargoth the Bone Warden', spr: 'vargoth', sc: 1.9, spd: 2.5, boss: 1, elite: 1, hpM: 6, dmgM: .95, junk: [], zone: 'Crypt' },
 };
 
@@ -3765,8 +3785,13 @@ const NPCS = [
   { id: 'grukka', name: 'Grukka Ashtusk', title: 'Orc Exile', map: 'world', x: 37.5, y: 57.4, spr: 'grukka', hi: 'You walk loud for a hunter. Sit, if you came to talk. Stand, if you came to fight.' },
   { id: 'hollis', name: 'Hollis Brand', title: 'Watchman of Old Emberwatch', map: 'world', x: 22.5, y: 51.6, spr: 'hollis', hi: 'Mind the pot. It bites if you lean too close, and so do the little ones.' },
   { id: 'borrik', name: 'Thane Borrik Coalbeard', title: 'Last of the Delve', map: 'world', x: 12.6, y: 27.2, spr: 'borrik', hi: 'Mind the rubble. I have been digging at my own front door for a month.' },
-  { id: 'grell', name: 'Old Grell', title: 'Bog Hermit', map: 'world', x: 104.5, y: 72.4, spr: 'grell', hi: 'Heh. Not many come out to the Mirefen on purpose.' },
+  { id: 'grell', name: 'Old Grell', title: 'Bog Hermit', map: 'world', x: 104.5, y: 72.4, spr: 'grell', hi: 'Heh. Not many come out to the Mirefen on purpose.', show: p => !qDone(p, 'keeper') || QUESTS.some(q => (q.giver === 'grell' && canAccept(p, q)) || (q.turnin === 'grell' && ['active', 'done'].includes(qState(p, q.id)))) },
+  // ---- story: Act IV people. 'show' decides when an NPC is there; Grell moves from his hut to the Crypt Gate, then down to the circle
+  { id: 'grellgate', name: 'Old Grell', title: 'Apprentice of the Wardens', map: 'world', x: 108.6, y: 18.4, spr: 'grell', hi: 'Forty years I could not make myself walk up this hill. Now here I am, and my knees are the only thing shaking.', show: p => qDone(p, 'apprentice') && !['active', 'done', 'turned'].includes(qState(p, 'keeper')) },
+  { id: 'grellcrypt', name: 'Old Grell', title: 'Apprentice of the Wardens', map: 'crypt', x: 21.2, y: 7.6, spr: 'grell', hi: 'He is quiet. For now. Whenever you are ready, Warden. I have been ready for forty years.', show: p => qState(p, 'keeper') === 'active' },
+  { id: 'grellghost', name: 'The Ghost of Grell', title: 'Last Keeper of the Binding', map: 'crypt', x: 18.5, y: 7.2, spr: 'grellghost', ghost: 1, hi: 'It is warm in here, you know. Nobody tells you that about a binding. Go on, Warden. I am not going anywhere.', show: p => qDone(p, 'keeper') },
 ];
+const qDone = (p, id) => ['done', 'turned'].includes(qState(p, id));
 const VILLAGERS = [
   // ---- inside the buildings (map names the room)
   { map: 'inn', spr: 'tobin', name: 'Tobin the Bard', x: 3.5, y: 8.3, still: 1, chat: ['Ah, a listener! This one is about Aldric and his little iron lantern.', 'Every time a beacon is lit, I need a new verse. Keep me busy, Warden.', 'Rosa pays me in stew. It is very good stew.'] },
@@ -3857,6 +3882,35 @@ const QUESTS = [
   { id: 'apprentice', story: 1, act: 3, name: 'The Apprentice\'s Road', giver: 'grell', turnin: 'tamsin', lvl: 8, req: 'rekindle', type: 'talk', actEnd: 'Act III complete: The Mirelight',
     text: 'The bone thing in the Sunken Crypt is not some old lord of the dead. It is Vargoth, my master, the last Captain of the Wardens, still trying to finish a binding that has no fire left to burn. Brother Tamsin thinks it is a monster to be put down. Tell him the truth before he sends anyone else into that crypt. And tell him I am coming, as soon as I have put out my own fire here. I have kept it lit long enough.',
     obj: 'Tell Brother Tamsin who the Bone Warden really is', done: 'Vargoth. Our Vargoth, whose name is carved on the chapel wall. And Grell is alive, and coming here? ... Sit down, Warden. If the Bone Warden is a captain caught in his own binding, then killing him may not end it. We need to think about this before anyone goes down those stairs again.' },
+  // ---- story: Act IV, The Last Keeper (see STORY.md)
+  { id: 'cryptgate', story: 1, act: 4, name: 'The Crypt Gate', giver: 'tamsin', turnin: 'grellgate', lvl: 8, req: 'apprentice', type: 'talk',
+    text: 'Grell came through town at dawn, all bones and mud, and did not stop for bread. He asked me to send you to the Crypt Gate. I have never seen a man walk toward that hill so fast, or look so afraid of it. Go to him. Whatever he means to do, I do not think he should do it alone.',
+    obj: 'Meet Grell at the Crypt Gate', done: 'You came. Good. I have been standing here an hour, telling the gate I am not afraid of it. The gate is not convinced.' },
+  { id: 'vnotes', story: 1, act: 4, name: 'Vargoth\'s Notes', giver: 'grellgate', turnin: 'grellgate', lvl: 9, req: 'cryptgate', type: 'use', use: 'wardennotes', verb: 'Read', doing: 'Reading', area: { x: 21.5, y: 37.1, r: 2.5, map: 'crypt' },
+    text: 'My master kept his notes on a lectern just inside the crypt door, so he could read them by the torch before he went down. If they are still there, read them. I want you to know what the binding is before you face him, and not from me. I have told enough lies about that night.',
+    obj: 'Read Vargoth\'s notes inside the crypt door', done: 'So now you know what I knew. The binding needs a keeper. It took him because there was no fire left to take. Killing what he became will not end it. The circle will only pull his bones back together.',
+    lore: { title: 'Vargoth\'s notes', text: ['The dead of Gravewatch will not stay down. Three times this year the Hollow has risen. A fire that burns in the crypt itself would hold them, as the beacons hold the Pale.', 'I have found the old rite in the first Wardens\' hand. A circle of binding, cut into the floor of the great hall and fed with beacon fire. While it burns, the dead sleep.', 'There is a line under the rite that someone tried to scratch out. A circle must have a keeper. If the fire fails, it takes the keeper\'s own warmth instead, and holds him there until another comes to take his place.', 'I will carry the Mirelight down. It has never failed. Grell worries. He is a good boy and he worries too much.'] } },
+  { id: 'captain', story: 1, act: 4, name: 'The Captain in the Circle', giver: 'grellgate', turnin: 'grellgate', lvl: 9, req: 'vnotes', type: 'kill', mob: ['vargoth'], count: 1, area: { x: 18, y: 5, r: 4, map: 'crypt' }, rare: 1, reward: 'weapon',
+    text: 'He will not know you, and he will not know me. The binding has had forty years to wear him down to bone and orders. Put him down, Warden, gently if you can and hard if you must. Then look at the circle. I need to know if it still burns.',
+    obj: 'Defeat Vargoth in the Sunken Crypt', done: 'You are alive, and so is the circle, by the look on your face. I hoped for once in my life I would be wrong.' },
+  { id: 'binding', story: 1, act: 4, name: 'What the Circle Holds', giver: 'grellgate', turnin: 'grellgate', lvl: 9, req: 'vnotes', after: 'captain', type: 'use', use: 'binding', verb: 'Look', doing: 'Looking into the circle', area: { x: 18.5, y: 7.2, r: 2.5, map: 'crypt' },
+    text: 'When he falls, go to the circle in the great hall and look into it. Do not touch it. Just look, and tell me what you see.',
+    obj: 'Look into the binding circle after Vargoth falls', done: 'Still burning. And his bones gathering already. Then the notes were right, and there is only one way this ends.',
+    lore: { title: 'What the circle holds', text: ['The circle cut into the floor still burns a cold green. Vargoth\'s bones are not lying still. They are drifting back toward its centre, one by one, as if something is pulling them home.', 'Under the green there is something else: a thin thread of warmth, almost gone, wound through every rune. It is the last of him. The binding has been burning its keeper for forty years.', 'A voice, very faint, from nowhere in particular: Keep it lit. Someone must keep it lit.'] } },
+  { id: 'keeper', story: 1, act: 4, name: 'The Last Keeper', giver: 'grellgate', turnin: 'grellghost', lvl: 10, req: 'binding', type: 'use', use: 'binding', verb: 'Stand with Grell', doing: 'Grell steps into the circle', area: { x: 18.5, y: 7.2, r: 2.5, map: 'crypt' },
+    text: 'Do not argue with me. I have had forty years to think of every other way, and there is none. The circle needs a keeper, and I am the one who drowned the light that should have fed it. I will meet you in the great hall. Stand with me when I step in. I would rather not do it alone.',
+    obj: 'Stand with Grell at the binding circle', done: 'There. You see? He is gone, really gone this time, gone to wherever Wardens go. And I am here, and it does not hurt at all. It is warm. Nobody ever tells you that.',
+    lore: { title: 'The last keeper', text: ['Grell takes off his muddy boots and sets them neatly by the wall, as if he will be back for them. Then he steps into the circle.', 'The green flares white. For a moment there are two shapes in the light: an old man in a hermit\'s robe, and a tall Warden in a captain\'s coat, with a face that is no longer bone.', 'Grell? says the captain. You came back.', 'Go and rest, master, says Grell. I have it now.', 'Then there is only one shape, and the circle burns a quiet gold, and the bells of Gravewatch stop.'] } },
+  { id: 'coldbelow', story: 1, act: 4, name: 'The Cold Below', giver: 'grellghost', turnin: 'grellghost', lvl: 10, req: 'keeper', type: 'kill', mob: ['rimeheart'], count: 1, area: { x: 15, y: 9, r: 4, map: 'lampvault' }, rare: 1, reward: 'chest',
+    text: 'Now that I hold the circle, I can feel what is under it. There is a stair under the north wall that the first Wardens sealed, and cold has been coming up it for years. That is what fed the Pale in here, not the dead. The stair is open now. Go down, Warden, and find what is breathing that cold.',
+    obj: 'Defeat the Rimeheart in the Lamp Vault', done: 'The cold has let go of the stair. I felt it go, like a hand letting go of my shoulder. What did you find down there?' },
+  { id: 'gwlamp', story: 1, act: 4, name: 'The Gravewatch Lamp', giver: 'grellghost', turnin: 'grellghost', lvl: 10, req: 'keeper', after: 'coldbelow', type: 'use', use: 'gravewatch', verb: 'Light', doing: 'Lighting the lamp', area: { x: 15.5, y: 4.6, r: 2.5, map: 'lampvault' },
+    text: 'The chronicle names four lights and the Hearth. But I remember my master saying once, when he had been drinking, that there was a fifth, older than all of them, that only the captains knew about. If it is down there, it is the Gravewatch Lamp. Light it with the Ember Lantern.',
+    obj: 'Light the Gravewatch Lamp in the Lamp Vault', done: 'Five lights and the Hearth. I can feel the warmth of it all the way up here. But you look worried. Tell me what you saw in that shaft.',
+    lore: { title: 'The flue under the lamp', text: ['The Gravewatch Lamp stands over the mouth of a stone shaft, wide enough for a cart, that runs down and south into the dark. The first Wardens carved a line around its rim.', 'This lamp is not lit. It is fed. The breath of the Firstflame rises here from the Cinder Rifts, and while it rises, every beacon in the reach is warm at the root.', 'The air coming up the shaft now is cold. Not the Pale\'s cold, but the cold of an oven that is going out.', 'That is why the beacons failed all at once. Nobody let them die. The fire they all came from is cooling.'] } },
+  { id: 'fifthlight', story: 1, act: 4, name: 'The Fifth Light', giver: 'grellghost', turnin: 'ashvale', lvl: 10, req: 'gwlamp', type: 'talk', actEnd: 'Act IV complete: The Last Keeper',
+    text: 'Then the beacons were never the whole of it. They were only the branches. Take this to Keeper Ashvale. She has the Hearth, and the Hearth was the first coal out of the Rifts. If the Rifts are going cold, she will feel it before anyone. And tell her an old fool named Grell says hello, and that he is warm.',
+    obj: 'Tell Keeper Ashvale what lies under the crypt', done: 'Grell. Of course it was Grell. ... Look at the Hearth, Warden. Six fires burning, and it has never been so bright. But put your hand close. Feel the heart of it? It is cooler than it was when I was a girl. If the Firstflame is going out, then all of this only buys us time. Someone will have to go south, to the Cinder Rifts, and find out why.' },
   // ---- quests inside the buildings and caves
   { id: 'cellar', name: 'Something in the Cellar', giver: 'rosa', turnin: 'rosa', lvl: 1, type: 'kill', mob: ['cellarspider'], count: 6, area: { x: 6.5, y: 5, r: 5, map: 'cellar' }, reward: 'trinket',
     text: 'Something has moved into my cellar, and it is not paying rent. Webs on the kegs, holes in the flour sacks, and Tobin swears one of them winked at him. The trapdoor is behind the bar, by the crates. Clear out six of the little biters and I will make it worth your while.',
@@ -3897,7 +3951,7 @@ const QUESTS = [
     text: 'The dead are walking in Gravewatch Hollow, north of here. That\'s what\'s spooking the bog. Tell Brother Tamsin at the chapel in Brightwater. He\'ll want to know.', obj: 'Speak with Brother Tamsin', done: 'Grell sent you? Then my fears were true. The Hollow has woken.' },
   { id: 'dead', name: 'Rest for the Restless', giver: 'tamsin', turnin: 'tamsin', lvl: 8, req: 'warning', type: 'kill', mob: ['skulker', 'shade'], count: 10, area: { x: 106, y: 22, r: 12 },
     text: 'Skulkers and shades roam Gravewatch Hollow, north-east of town past the river. Put ten of them back to rest, so the living may pass.', obj: 'Lay the dead to rest', done: 'The Hollow is quieter already. But the source still lies below.', reward: 'chest' },
-  { id: 'crypt', name: 'The Bone Warden', giver: 'tamsin', turnin: 'tamsin', lvl: 9, req: 'dead', type: 'kill', mob: ['vargoth'], count: 1, area: { x: 110, y: 15, r: 3 }, rare: 1,
+  { id: 'crypt', name: 'The Bone Warden', giver: 'tamsin', turnin: 'tamsin', lvl: 9, req: 'dead', doneBy: 'captain', type: 'kill', mob: ['vargoth'], count: 1, area: { x: 110, y: 15, r: 3 }, rare: 1,
     text: 'Deep in the Sunken Crypt sleeps Vargoth, once a warden of this land, now a lord of bones. Go down, end him, and bring peace to the Hollow. Dodge the bones he raises from the floor, and bring potions.', obj: 'Defeat Vargoth in the Sunken Crypt', done: 'You did it. The bells of the Hollow have finally gone silent. Brightwater will sing of this.', reward: 'trinket' },
 ];
 const QMAP = Object.fromEntries(QUESTS.map(q => [q.id, q]));
@@ -3922,9 +3976,10 @@ const REGIONS = {
   pim: { name: 'Old Pim\'s House', lv: '', tint: null },
   den: { name: 'Greyfang Den', lv: '5-6', tint: null },
   grotto: { name: 'Glimmerdeep Grotto', lv: '2-4', tint: 'rgba(150,110,255,.06)' },
+  lampvault: { name: 'The Lamp Vault', lv: '10', tint: 'rgba(170,210,255,.06)' },
   mirelight: { name: 'The Drowned Tower', lv: '7-8', tint: 'rgba(80,200,180,.06)' },
 };
-const ZONE_PREFIX = { Meadow: ['Meadow', 'Farmhand\'s', 'Wayfarer\'s'], Thornwood: ['Thornwood', 'Pinewood', 'Hunter\'s'], Whisperwood: ['Whisperwood', 'Silkwoven', 'Mossy'], Sootcap: ['Soot-Stained', 'Ridgeline', 'Raider\'s'], 'Mukkle\'s': ['Mukkle\'s', 'Chieftain\'s'], Mirefen: ['Mirefen', 'Boggy', 'Reedwoven'], Gravewatch: ['Gravewatch', 'Mourning', 'Pale'], Crypt: ['Crypt-Forged', 'Sepulchral', 'Bonewrought'], Barrow: ['Barrow-Kept', 'Warden\'s', 'Ashen'], Delve: ['Coalbeard', 'Deepforged', 'Rimebound'], Cellar: ['Dusty', 'Cellar-Found'], Den: ['Greyfang', 'Packleader\'s'], Grotto: ['Glimmering', 'Crystal-Touched'], Drowned: ['Drowned', 'Fen-Soaked', 'Weed-Wrapped'] };
+const ZONE_PREFIX = { Meadow: ['Meadow', 'Farmhand\'s', 'Wayfarer\'s'], Thornwood: ['Thornwood', 'Pinewood', 'Hunter\'s'], Whisperwood: ['Whisperwood', 'Silkwoven', 'Mossy'], Sootcap: ['Soot-Stained', 'Ridgeline', 'Raider\'s'], 'Mukkle\'s': ['Mukkle\'s', 'Chieftain\'s'], Mirefen: ['Mirefen', 'Boggy', 'Reedwoven'], Gravewatch: ['Gravewatch', 'Mourning', 'Pale'], Crypt: ['Crypt-Forged', 'Sepulchral', 'Bonewrought'], Barrow: ['Barrow-Kept', 'Warden\'s', 'Ashen'], Delve: ['Coalbeard', 'Deepforged', 'Rimebound'], Cellar: ['Dusty', 'Cellar-Found'], Den: ['Greyfang', 'Packleader\'s'], Grotto: ['Glimmering', 'Crystal-Touched'], Drowned: ['Drowned', 'Fen-Soaked', 'Weed-Wrapped'], Vault: ['Pale-Touched', 'Lampwarden\'s', 'Flue-Forged'] };
 const ARMOR_BASE = { head: ['Cap', 'Helm', 'Hood', 'Coif'], chest: ['Jerkin', 'Hauberk', 'Vest', 'Tunic', 'Breastplate'], hands: ['Gloves', 'Gauntlets', 'Grips', 'Handwraps'], legs: ['Leggings', 'Breeches', 'Greaves', 'Trousers'], trinket: ['Charm', 'Talisman', 'Pendant', 'Lucky Coin', 'Band'] };
 const SUFFIX = { stam: 'of Vigor', pow: 'of Might', both: 'of Valor', crit: 'of Precision' };
 const RARE_ADJ = ['Gleaming', 'Stalwart', 'Runebound', 'Oathkept', 'Starlit', 'Gilded'];
@@ -4201,8 +4256,12 @@ function genCrypt() {
   sp('ghoul', [9, 9], 18, 31); sp('ghoul', [9, 9], 13, 22); sp('ghoul', [9, 10], 23, 22); sp('ghoul', [9, 9], 3, 22); sp('ghoul', [9, 9], 4, 24);
   sp('skulker', [9, 9], 31, 21); sp('ghoul', [9, 10], 32, 24); sp('shade', [9, 9], 18, 24);
   sp('sentry', [10, 10], 18, 15);
-  sp('vargoth', [10, 10], 18, 5);
+  sp('vargoth', [10, 10], 18, 5); m.spawns[m.spawns.length - 1].gone = p => qDone(p, 'captain');
   m.bossRoom = { x0: 6, y0: 1, x1: 30, y1: 12 };
+  // ---- story: Act IV. Vargoth's notes by the door, the binding circle in the great hall, and the sealed stair to the Lamp Vault
+  m.objects.push({ type: 'spot', id: 'wardennotes', kind: 'book', name: 'Vargoth\'s notes', x: 21.5, y: 37.1 }); m.solid[idx(m, 21, 37)] = 1;
+  m.objects.push({ type: 'spot', id: 'binding', kind: 'circle', name: 'The binding circle', x: 18.5, y: 7.2 });
+  m.portals.push({ x: 18.5, y: 2.2, r: .9, to: 'lampvault', tx: 15.5, ty: 27.5, label: 'The Lamp Vault', verb: 'Go down', trap: 1, needQ: 'keeper', secret: 1 });
   return m;
 }
 
@@ -4419,15 +4478,31 @@ function genMirelight() {
   m.links();
   return m;
 }
+// The Lamp Vault (Act IV): the sealed hall under the Sunken Crypt, and the Gravewatch Lamp over the flue that runs south to the Cinder Rifts
+function genLampVault() {
+  const m = genCave('lampvault', 30, 32, 6113, [[15, 27, 3.2, 2.6], [8, 19.5, 4.2, 3.4], [22, 19.5, 4.2, 3.4], [15, 13.5, 3.2, 2.6], [15, 6.5, 6.6, 4.4]], [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4]],
+    { stone: 1, floor: T_.FLOOR, mote: '#e8f4ff', rocks: .3, minN: 5, litter: .06, nook: r => r() < .5 ? D_.PILLAR : D_.ROCK, floorDeco: r => r() < .6 ? D_.BONES : D_.COBWEB, name: 'The Lamp Vault', out: [18.5, 3.6], outLabel: 'Up to the crypt' });
+  const ex = m.portals[0]; ex.to = 'crypt'; delete ex.door; delete ex.cave; ex.trap = 1; ex.up = 1; ex.verb = 'Climb up'; ex.y -= .3;
+  for (const [x, y] of [[15, 26], [8, 19], [22, 19], [15, 13], [9.5, 6], [20.5, 6]]) m.lights.push({ x, y, r: 2.6, c: '170,210,255', z: 2.2 });
+  // the flue: a dark stone shaft behind the lamp, and the lamp itself on its tripod
+  for (let x = 13; x <= 17; x++) { const i = idx(m, x, 2); m.ground[i] = T_.WALL; m.solid[i] = 1; }
+  m.objects.push({ type: 'beacon', id: 'gravewatch', kind: 'tower', x: 15.5, y: 4.6 }); m.solid[idx(m, 15, 4)] = 1; m.deco[idx(m, 15, 4)] = 0;
+  m.lights.push({ x: 15.5, y: 4.6, r: 4.6, c: '255,190,110', z: 1.4, beacon: 'gravewatch' });
+  const sp = (mob, lv, x, y) => { const [a, b] = m.near(x, y); m.spawns.push({ mob, lv, x: a, y: b, noRespawn: 1 }); };
+  sp('palewight', [9, 10], 12, 23); sp('palewight', [10, 10], 18, 23); sp('rimewisp', [9, 9], 6, 18); sp('palewight', [10, 10], 9, 21);
+  sp('rimewisp', [10, 10], 24, 18); sp('palewight', [10, 10], 21, 21); sp('palewight', [10, 10], 13, 13); sp('rimewisp', [10, 10], 17, 13); sp('rimeheart', [10, 10], 15, 8.5);
+  m.links();
+  return m;
+}
 // which map each room or cave opens off, so the quest arrow can point at the right door
-const MAP_PARENT = { crypt: 'world', barrow: 'world', delve: 'world', inn: 'world', cellar: 'inn', shop: 'world', chapel: 'world', cottage: 'world', pim: 'world', den: 'world', grotto: 'world', mirelight: 'world' };
+const MAP_PARENT = { crypt: 'world', barrow: 'world', delve: 'world', inn: 'world', cellar: 'inn', shop: 'world', chapel: 'world', cottage: 'world', pim: 'world', den: 'world', grotto: 'world', mirelight: 'world', lampvault: 'crypt' };
 function goalOn(g, m) {
   if (!g || g.map === m.id) return g;
   const chain = [g.map]; while (MAP_PARENT[chain[chain.length - 1]]) chain.push(MAP_PARENT[chain[chain.length - 1]]);
   const k = chain.indexOf(m.id), want = k > 0 ? chain[k - 1] : MAP_PARENT[m.id], po = want && m.portals.find(o => o.to === want);
   return po ? { x: po.x, y: po.y, map: m.id, label: g.label } : null;
 }
-const INTERIOR_EXIT = { crypt: [110.5, 17], barrow: [42.5, 77], delve: [14, 27.3], inn: [56.5, 66.4], cellar: [56.5, 66.4], shop: [71, 67.6], chapel: [57, 81.4], cottage: [72, 81.4], pim: [74, 74.4], den: [36.5, 39.4], grotto: [77.5, 88.4], mirelight: [112, 84.6] };
+const INTERIOR_EXIT = { crypt: [110.5, 17], barrow: [42.5, 77], delve: [14, 27.3], inn: [56.5, 66.4], cellar: [56.5, 66.4], shop: [71, 67.6], chapel: [57, 81.4], cottage: [72, 81.4], pim: [74, 74.4], den: [36.5, 39.4], grotto: [77.5, 88.4], mirelight: [112, 84.6], lampvault: [110.5, 17] };
 
 const BLEND_P = { [T_.COBBLE]: 1, [T_.FARM]: 1, [T_.DIRT]: 2, [T_.ROCKY]: 3, [T_.MUD]: 4, [T_.GRAVE]: 5, [T_.GRASS]: 6, [T_.FOREST]: 7 };
 function blendGround(m, x, r) {
@@ -4575,16 +4650,17 @@ function makeMob(sp, force) {
   const v = def.fam && !def.rare ? (force && force.v !== undefined ? force.v : pickVariant(def.fam)) : 0;
   return { kind: 'mob', tag: null, myHit: false, myHitT: -99, credited: false, netSt: 0, id: UID++, def, key, var: v, sprKey: def.rare ? def.spr : mobSprKey(def.spr, v), rare: !!def.rare, sp, name: def.name, lvl: L, x: sp.x, y: sp.y, r: .33 * (def.sc || 1), hp: Math.round(hp), maxhp: Math.round(hp), dmg, spd: def.spd, state: 'idle', wanderT: rnd(1, 5), atkT: rnd(.5, 1.5), auras: [], dead: false, facing: Math.random() < .5 ? 1 : -1, anim: Math.random() * 10, flash: 0, specT: 6, phase: 0, moving: false };
 }
-function makeNPC(def) { return { kind: 'npc', id: UID++, def, name: def.name, x: def.x, y: def.y, r: .3, spr: def.spr, facing: 1, anim: 0, auras: [], hp: 1, maxhp: 1, lvl: 10 }; }
+function makeNPC(def) { const e = { kind: 'npc', id: UID++, def, name: def.name, x: def.x, y: def.y, r: .3, spr: def.spr, facing: 1, anim: 0, auras: [], hp: 1, maxhp: 1, lvl: 10 }; npcPlace(e); return e; }
+function npcPlace(e) { const on = !e.def.show || (G.player && e.def.show(G.player)); e.x = on ? e.def.x : -999; e.y = on ? e.def.y : -999; }
 function makeVillager(v) { return { kind: 'villager', id: UID++, def: v, name: v.name, x: v.x, y: v.y, hx: v.x, hy: v.y, r: .3, spr: v.spr, facing: 1, anim: 0, wanderT: rnd(1, 4), say: null, sayT: 0, auras: [] }; }
 function populateMap(m) {
   m.ents = [];
-  m.spawns.forEach((sp, i) => { sp.i = i; m.ents.push(makeMob(sp)); });
+  m.spawns.forEach((sp, i) => { sp.i = i; if (!(sp.gone && sp.gone(G.player))) m.ents.push(makeMob(sp)); });
   for (const n of NPCS) if (n.map === m.id) m.ents.push(makeNPC(n));
   for (const v of VILLAGERS) if ((v.map || 'world') === m.id) m.ents.push(makeVillager(v));
 }
 function initWorld() {
-  G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto();
+  G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto(); G.maps.lampvault = genLampVault();
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -4682,6 +4758,7 @@ const BEACONS = {
   greenflame: { name: 'The Greenflame', by: 'greenflame', green: 1 },
   ridgefire: { name: 'The Ridgefire', by: 'ridgefire' },
   mirelight: { name: 'The Mirelight', by: 'rekindle', sea: 1 },
+  gravewatch: { name: 'The Gravewatch Lamp', by: 'gwlamp' },
 };
 function beaconLit(p, id) { const b = BEACONS[id]; if (!b) return false; if (b.always) return true; const s = p && qState(p, b.by); return s === 'done' || s === 'turned'; }
 function BEACONS_LIT(p) { return Object.keys(BEACONS).filter(k => beaconLit(p, k)).length; }
@@ -4722,6 +4799,7 @@ function acceptQuest(p, id) {
   const q = QMAP[id]; if (!canAccept(p, q)) return;
   p.q[id] = { s: 'active', n: 0 };
   if (q.type === 'talk') p.q[id].s = 'done';
+  if (q.doneBy && qDone(p, q.doneBy)) p.q[id] = { s: 'done', n: q.count || 1 };
   if (q.type === 'tame') { p.flags.tame = 1; setTimeoutG(.3, () => UI.banner('Tame Beast', 'Select a wild beast and press Tame')); if (p.pets && p.pets.length) p.q[id] = { s: 'done', n: 1 }; }
   UI.toast('Quest accepted: ' + q.name, '#ffd36a'); SFX.quest(); markSave(); UI.questsChanged();
 }
@@ -5094,8 +5172,8 @@ function updatePlayer(dt) {
   if (p.cls === 'ranger' && p.target && isTameable(p.target) && dist(p, p.target) < 12 && !(p.cast && p.cast.id === 'tame')) { const t = p.target; G.ctx = { label: 'Tame', sub: t.name + (t.lvl > p.lvl ? ' (level ' + t.lvl + ')' : ''), fn: () => startTame(t) }; }
   for (const e of m.ents) if ((e.kind === 'npc') && dist(e, p) < bd) { bd = dist(e, p); G.ctx = { label: 'Talk', sub: e.name, fn: () => interact(e) }; }
   for (const o of m.objects) if (o.type === 'glowcap' && o.t <= 0 && Math.hypot(o.x - p.x, o.y - p.y) < 1.8) { G.ctx = { label: 'Gather', sub: 'Glowcap', fn: () => gather(o) }; }
-  for (const o of m.objects) if ((o.type === 'beacon' || o.type === 'spot') && Math.hypot(o.x - p.x, o.y - p.y) < 2.6) { const q = QUESTS.find(q => q.type === 'use' && q.use === o.id && qState(p, q.id) === 'active'); if (q) G.ctx = { label: q.verb, sub: o.type === 'spot' ? o.name : BEACONS[o.id].name, fn: () => useBeacon(o, q), use: 1 }; }
-  for (const po of m.portals) if (Math.hypot(po.x - p.x, po.y - p.y) < 2.2 && !(G.ctx && G.ctx.use)) { G.ctx = { label: po.verb || (po.to !== 'world' ? 'Enter' : 'Leave'), sub: po.label + (po.minLvl && p.lvl < (po.sugLvl || 9) ? ` (level ${po.sugLvl || 9} suggested)` : ''), fn: () => { if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a'); if (po.needQ && !['done', 'turned'].includes(qState(p, po.needQ))) return UI.toast(po.needMsg, '#9ad8ff'); enterMap(po.to, po.tx, po.ty); SFX.portal(); markSave(); } }; }
+  for (const o of m.objects) if ((o.type === 'beacon' || o.type === 'spot') && Math.hypot(o.x - p.x, o.y - p.y) < 2.6) { const q = QUESTS.find(q => q.type === 'use' && q.use === o.id && qState(p, q.id) === 'active' && (!q.after || qDone(p, q.after))); if (q) G.ctx = { label: q.verb, sub: o.type === 'spot' ? o.name : BEACONS[o.id].name, fn: () => useBeacon(o, q), use: 1 }; }
+  for (const po of m.portals) if (Math.hypot(po.x - p.x, po.y - p.y) < 2.2 && !(G.ctx && G.ctx.use) && !(po.secret && !qDone(p, po.needQ))) { G.ctx = { label: po.verb || (po.to !== 'world' ? 'Enter' : 'Leave'), sub: po.label + (po.minLvl && p.lvl < (po.sugLvl || 9) ? ` (level ${po.sugLvl || 9} suggested)` : ''), fn: () => { if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a'); if (po.needQ && !['done', 'turned'].includes(qState(p, po.needQ))) return UI.toast(po.needMsg, '#9ad8ff'); enterMap(po.to, po.tx, po.ty); SFX.portal(); markSave(); } }; }
 }
 function cancelCast(msg) { const p = G.player; if (!p.cast) return; if (p.cast.id !== 'home' && p.cast.id !== 'gather' && p.cast.id !== 'use') p.gcd = 0; p.cast = null; if (msg) floatText(p.x, p.y - 1.4, msg, '#ffb0a0', 12); }
 // ---- story: 'use' quests ask you to search or light a beacon (see BEACONS and STORY.md)
@@ -5216,7 +5294,7 @@ function update(dt) {
   G.t += dt; const p = G.player, m = G.map;
   for (let i = G_TIMERS.length - 1; i >= 0; i--) { G_TIMERS[i].t -= dt; if (G_TIMERS[i].t <= 0) { const f = G_TIMERS[i].fn; G_TIMERS.splice(i, 1); f(); } }
   updatePlayer(dt);
-  for (const e of m.ents) { if (e.kind === 'mob') updateMob(e, dt); else if (e.kind === 'pet') updatePet(e, dt); else if (e.kind === 'villager') updateVillager(e, dt); else if (e.kind === 'npc') { e.anim += dt; e.facing = p.x >= e.x ? 1 : -1; } }
+  for (const e of m.ents) { if (e.kind === 'mob') updateMob(e, dt); else if (e.kind === 'pet') updatePet(e, dt); else if (e.kind === 'villager') updateVillager(e, dt); else if (e.kind === 'npc') { npcPlace(e); e.anim += dt; e.facing = p.x >= e.x ? 1 : -1; } }
   // drop dead summoned adds
   m.ents = m.ents.filter(e => !(e.key === 'risen' && e.dead && e.deadT > 3) && !(e.kind === 'pet' && e.dead && e.deadT > 4));
   if (G.pet && G.pet.dead && G.pet.deadT > 4) G.pet = null;
@@ -6945,7 +7023,7 @@ function drawEntIso(c, e, sp, sx, sy, ghost) {
   if (e.kind === 'friend' && Social.inGroupWith(e)) ISO.ground(c, sx, sy, 15, 7, null, 'rgba(120,210,255,.75)', 1.5);
   for (const a of e.auras) if (a.type === 'root') { ISO.ground(c, sx, sy, 16 * fsc, 7 * fsc, a.frost ? 'rgba(170,230,255,.3)' : null, a.frost ? 'rgba(190,240,255,.9)' : 'rgba(200,170,110,.9)', 2); }
   ISO.charShadow(c, sx, sy, hpx / 34, (beast ? 11 : 8.5) * fsc);
-  const [F, o] = figOpts(e, sp, sc, e.kind === 'camp' ? .92 : 1);
+  const [F, o] = figOpts(e, sp, sc, e.kind === 'camp' ? .92 : e.kind === 'npc' && e.def.ghost ? .62 : 1);
   c.save(); c.translate(sx + lunge, sy); { const T = c.getTransform ? c.getTransform() : null, pxu = T && isFinite(T.a) ? T.a * sc * (F.sc || 1) : 0, near = e.kind === 'player' || e.kind === 'pet' || e.kind === 'fpet' || e.isPet || e.kind === 'friend' || e.kind === 'camp' || e.kind === 'npc'; if (pxu >= (near ? 1.25 : 2.1)) o.detail = 1, o.lw = .8; } drawFigLit(c, F, o); c.restore();
   if (e.flash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; o.alpha = Math.min(.6, e.flash * 5); c.translate(sx + lunge, sy); drawFig(c, F, o); c.restore(); }
   if (getAura(e, 'wall')) { const pu = .75 + Math.sin(t * 6) * .15; c.save(); c.fillStyle = `rgba(150,190,255,${.14 * pu})`; c.strokeStyle = `rgba(220,235,255,${.8 * pu})`; c.lineWidth = 1.6; c.beginPath(); c.ellipse(sx, sy - hpx * .45, 17 * fsc, hpx * .66, 0, Math.PI, TAU); c.lineTo(sx + 17 * fsc, sy - hpx * .45); c.ellipse(sx, sy - hpx * .45, 17 * fsc, 7 * fsc, 0, 0, Math.PI); c.fill(); c.stroke(); c.setLineDash([3, 4]); c.beginPath(); c.ellipse(sx, sy - hpx * .45, 11 * fsc, hpx * .5, 0, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); c.restore(); }
@@ -7026,10 +7104,11 @@ function render() {
       const free = ['done', 'turned'].includes(qState(p, 'unchain'));
       if (o.kind === 'wheel') { const shut = ['done', 'turned'].includes(qState(p, 'weir')); items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 50, h: 60, draw: (c, sx, sy) => ISO.liveWheel(c, [sx, sy], t, shut) }); }
       else if (o.kind === 'flame') { const gone = ['done', 'turned'].includes(qState(p, 'lightbelow')); items.push({ x: o.x, y: o.y, z: 0, w: 50, h: 70, draw: (c, sx, sy) => ISO.liveDrownedLight(c, [sx, sy], t, gone) }); if (!gone && Math.random() < .25) G.fx.push({ x: o.x + rnd(-.3, .3), y: o.y - .6, gy: o.y, vx: 0, vy: -.7, t: 0, dur: 1.2, col: '#bafff0', sz: .05 }); }
+      else if (o.kind === 'circle') { if (!qDone(p, 'keeper') && Math.random() < .2) G.fx.push({ x: o.x + rnd(-1.2, 1.2), y: o.y + rnd(-.6, .6), gy: o.y, vx: 0, vy: -.5, t: 0, dur: 1.1, col: '#8aff9a', sz: .05 }); }
       else if (o.kind === 'book') { const on = QUESTS.some(q => q.use === o.id && qState(p, q.id) === 'active'); items.push({ x: o.x, y: o.y, z: 0, w: 30, h: 40, draw: (c, sx, sy) => ISO.liveBook(c, [sx, sy], t, on) }); }
       else items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 30, h: 30, draw: (c, sx, sy) => ISO.liveChain(c, [sx, sy], free) });
     } else if (o.type === 'beacon') {
-      const lit = beaconLit(p, o.id), B = BEACONS[o.id], n = BEACONS_LIT(p), b = { kind: o.kind, lit, green: B.green, sea: B.sea, power: o.id === 'hearth' ? .55 + .22 * n : o.kind === 'tower' ? 1 : .85, web: o.id === 'greenflame' && !lit && qState(p, 'brood') !== 'turned', frost: o.id === 'ridgefire' && !lit && qState(p, 'forgeguard') !== 'turned' && qState(p, 'forgeguard') !== 'done' };
+      const lit = beaconLit(p, o.id), B = BEACONS[o.id], n = BEACONS_LIT(p), b = { kind: o.kind, lit, green: B.green, sea: B.sea, power: o.id === 'hearth' ? .55 + .22 * n : o.kind === 'tower' ? 1 : .85, web: o.id === 'greenflame' && !lit && qState(p, 'brood') !== 'turned', frost: (o.id === 'ridgefire' && !lit && qState(p, 'forgeguard') !== 'turned' && qState(p, 'forgeguard') !== 'done') || (o.id === 'gravewatch' && !lit) };
       items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 44, h: 76, draw: (c, sx, sy) => ISO.liveBeacon(c, [sx, sy], t, b) });
       if (lit && Math.random() < .3) G.fx.push({ x: o.x + rnd(-.2, .2), y: o.y - .9, gy: o.y, vx: rnd(-.2, .2), vy: -1.6, t: 0, dur: .9, col: B.sea ? '#9afff0' : B.green ? '#9affb0' : '#ffb040', sz: .07 });
     } else if (o.type === 'glowcap') {
@@ -7040,7 +7119,7 @@ function render() {
   }
   for (const cv of m.caves || []) if (inView(cv, v, 4)) { const po = m.portals.find(q => q.cave && Math.hypot(q.x - cv.x, q.y - cv.y) < 2); items.push({ x: cv.x, y: cv.y, z: 0, w: 190, h: 110, draw: (c, sx, sy) => { const q = ISO.worldPx(po.x, po.y, 0), b = ISO.worldPx(cv.x, cv.y, 0); ISO.liveCave(c, [sx, sy], t, cv.c, [sx + q[0] - b[0], sy + q[1] - b[1]], Math.floor(cv.x)); } }); }
   for (const po of m.portals) {
-    if (!inView(po, v, 2)) continue;
+    if (!inView(po, v, 2) || (po.secret && !qDone(p, po.needQ))) continue;
     if (po.trap && !po.up && heightAt(m, po.x, po.y) > .1) { const z = heightAt(m, po.x, po.y), wet = po.needQ && !['done', 'turned'].includes(qState(p, po.needQ)); items.push({ x: po.x, y: po.y - .6, z, w: 40, h: 24, draw: c => ISO.liveTrap(c, ISO.worldPx(po.x, po.y, z), t, false, wet) }); continue; }
     if (po.door || po.trap) { if (po.up) items.push({ x: po.x, y: po.y, z: 0, w: 30, h: 80, draw: (c, sx, sy) => ISO.liveLadder(c, [sx, sy]) }); if (Math.random() < .08) G.fx.push({ x: po.x + rnd(-.3, .3), y: po.y - .2, gy: po.y, vx: 0, vy: -.4, t: 0, dur: 1.2, col: po.cave ? '#d8c8ff' : '#ffe0a0', sz: .05 }); continue; }
     const col = po.to === 'crypt' ? '120,255,140' : po.to === 'barrow' ? '255,150,60' : po.to === 'delve' ? '150,210,255' : '255,220,140';
@@ -7051,7 +7130,8 @@ function render() {
   for (const tl of G.tele) if (tl.totem && inView(tl, v, 2)) items.push({ x: tl.x, y: tl.y, z: heightAt(m, tl.x, tl.y), w: 22, h: 56, draw: (c, sx, sy) => drawTotem(c, sx, sy, t, Math.min(1, (tl.total - tl.t) * 2, tl.t * 5)) });
   const ground = c => {
     for (const s of m.shrines) if (!s.hide && inView(s, v, 1)) ISO.shrineGlow(c, ISO.worldPx(s.x, s.y), t);
-    for (const po of m.portals) if ((po.door || po.trap) && inView(po, v, 2) && !(po.trap && !po.up && heightAt(m, po.x, po.y) > .1)) { const q = ISO.worldPx(po.x, po.y, heightAt(m, po.x, po.y)); if (po.trap) ISO.liveTrap(c, q, t, po.up, po.needQ && !['done', 'turned'].includes(qState(G.player, po.needQ))); else ISO.liveDoor(c, q, t, po.cave ? '190,160,255' : '255,200,120', !!m.indoor); }
+    for (const o of m.objects) if (o.kind === 'circle' && inView(o, v, 3)) ISO.liveBinding(c, ISO.worldPx(o.x, o.y), t, qDone(G.player, 'keeper') ? 2 : qDone(G.player, 'captain') ? 1 : 0);
+    for (const po of m.portals) if ((po.door || po.trap) && inView(po, v, 2) && !(po.secret && !qDone(G.player, po.needQ)) && !(po.trap && !po.up && heightAt(m, po.x, po.y) > .1)) { const q = ISO.worldPx(po.x, po.y, heightAt(m, po.x, po.y)); if (po.trap) ISO.liveTrap(c, q, t, po.up, po.needQ && !['done', 'turned'].includes(qState(G.player, po.needQ))); else ISO.liveDoor(c, q, t, po.cave ? '190,160,255' : '255,200,120', !!m.indoor); }
     for (const tl of G.tele) {
       const q = ISO.worldPx(tl.x, tl.y), f = tl.t / tl.total, rx = tl.r * 45.25, ry = tl.r * 22.6;
       if (tl.totem) { const fade = Math.min(1, (tl.total - tl.t) * 2, tl.t * 4), rr = tl.totem.range; ISO.ground(c, q[0], q[1], rr * 45.25, rr * 22.6, null, `rgba(${tl.col},${.22 * fade})`, 1.2); continue; }
