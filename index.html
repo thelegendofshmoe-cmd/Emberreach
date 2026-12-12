@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612132000">
+<meta name="emberreach-build" content="202612132100">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer or Ranger, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -26,7 +26,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
 [hidden]{display:none!important}
 .frame{position:absolute;display:flex;gap:6px;align-items:center;padding:5px 7px 5px 5px;background:linear-gradient(#2a1f17ee,#17110dee);border:1.5px solid var(--gold2);border-radius:10px;box-shadow:0 2px 8px #0008}
-.port{width:42px;height:42px;border-radius:50%;border:2px solid var(--gold);background:#0c0a09 center/86% no-repeat;image-rendering:pixelated;flex:none;position:relative}
+.port{width:42px;height:42px;border-radius:50%;border:2px solid var(--gold);background:#0c0a09 center/cover no-repeat;flex:none;position:relative}
 .port b{position:absolute;bottom:-6px;right:-6px;background:#1a120c;border:1.5px solid var(--gold);border-radius:10px;font-size:12px;padding:0 5px;line-height:17px;font-weight:800;color:var(--gold)}
 .fbody{flex:1;display:grid;gap:3px}
 .fname{display:flex;justify-content:space-between;gap:6px;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-shadow:0 1px 2px #000}
@@ -42,7 +42,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #uf{width:190px;order:0}#pf{order:1}#tf{order:2}#gold{order:3}#track{order:4}
 #tf{width:190px;padding-left:9px}
 #pf{width:156px;padding:3px 6px 3px 3px;gap:5px}
-#pf .port{width:28px;height:28px;border-width:1.5px;background-size:92%}
+#pf .port{width:28px;height:28px;border-width:1.5px}
 #pf .bar{height:10px}#pf .bar b{font-size:9.5px;line-height:9px}
 #pf.dead{filter:grayscale(1) brightness(.7)}
 .petcard{display:flex;gap:12px;align-items:center;background:#1c140eea;border:1.5px solid var(--gold2);border-radius:12px;padding:10px}
@@ -377,6 +377,9 @@ function freezeCanvas(cv) {
   if (IS_NODE || typeof OffscreenCanvas === 'undefined' || !cv.width || !cv.height) return cv;
   try { const o = new OffscreenCanvas(cv.width, cv.height); o.getContext('2d').drawImage(cv, 0, 0); const b = o.transferToImageBitmap(); b._rs = cv._rs; return b; } catch (e) { return cv; }
 }
+// let go of a canvas that is no longer needed, at once instead of whenever the browser gets round to it
+// (phones, iPhones above all, stop making canvases once too much picture memory is held)
+function dropCanvas(c) { if (IS_NODE || !c || typeof c.getContext !== 'function') return; try { c.width = 0; c.height = 0; } catch (e) { } }
 function mkCanvas(w, h) {
   if (IS_NODE) return { width: w, height: h, getContext: () => STUBCTX, toDataURL: () => '' };
   const c = document.createElement('canvas'); c.width = w; c.height = h; return c;
@@ -1587,7 +1590,7 @@ function loadSheets() {
         const v = list[key], spec = typeof v === 'string' ? { file: v } : v;
         if (!spec || typeof spec.file !== 'string' || !/^[\w.-]+\.png$/i.test(spec.file)) continue;
         const img = new Image();
-        img.onload = () => { const sh = sheetMeasure(img, spec, kind); if (!sh) return; const sk = (K.prefix || '') + key; SHEETS[sk] = sh; for (const k in SPRITES) { const sp = SPRITES[k]; if (sp && sp.fig && (sp.fig.sk === sk || sp.fig.hart === sk)) sp._c = null; } };
+        img.onload = () => { const sh = sheetMeasure(img, spec, kind); if (!sh) return; const sk = (K.prefix || '') + key; SHEETS[sk] = sh; for (const k in SPRITES) { const sp = SPRITES[k]; if (sp && sp.fig && (sp.fig.sk === sk || sp.fig.hart === sk)) sp._c = null; } if (G.player) UI.sheetLoaded(sk); };
         img.src = K.dir + spec.file + '?b=' + b;
       }
     }).catch(() => { });
@@ -1610,7 +1613,7 @@ function sheetMeasure(img, spec, kind = 'beast') {
   if (fw < 8 || fh < 8 || rows < 1) return null;
   const n = new Array(K.rows[0]).fill(0); for (let r = 0; r < rows; r++) n[r] = SHEET_COLS;
   try {
-    const cv = mkCanvas(img.width, img.height), x = cv.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, img.width, img.height).data;
+    const cv = mkCanvas(img.width, img.height), x = cv.getContext('2d'); x.drawImage(img, 0, 0); const d = x.getImageData(0, 0, img.width, img.height).data; dropCanvas(cv);
     const st = Math.max(1, Math.floor(Math.min(fw, fh) / 120));
     const full = (col, row) => { for (let y = row * fh; y < (row + 1) * fh; y += st) for (let xx = col * fw; xx < (col + 1) * fw; xx += st) if (d[(y * img.width + xx) * 4 + 3] > 8) return true; return false; };
     for (let r = 0; r < rows; r++) { let k = 0; while (k < SHEET_COLS && full(k, r)) k++; n[r] = k; }
@@ -2005,6 +2008,7 @@ function drawPortrait(cv, F, opt = {}) {
   // fine sparkles from glowing gear or eyes
   if (F.eyeGlow || (opt.wep && opt.wep.rar >= 3)) { x.save(); x.globalCompositeOperation = 'lighter'; const col = opt.wep && opt.wep.rar >= 3 ? RAR_GLOW[opt.wep.rar] : F.eye; for (let i = 0; i < 10; i++) { const a = i * 2.4 + t * .7, r = (i * 13 % 40) + 10, px = W / 2 + Math.cos(a) * r * 2, py = H * .45 + Math.sin(a * 1.3) * r * 1.6 - (t * 12 + i * 20) % 60; x.fillStyle = rgbaHex(col, .5 + .4 * Math.sin(t * 3 + i)); x.fillRect(px, py, 2, 2); } x.restore(); }
   // frame
+  if (opt.frame === false) return;
   x.strokeStyle = '#2a2030'; x.lineWidth = 3; x.strokeRect(1.5, 1.5, W - 3, H - 3); x.strokeStyle = 'rgba(255,236,200,.55)'; x.lineWidth = 1; x.strokeRect(5.5, 5.5, W - 11, H - 11);
 }
 // keep a portrait canvas gently alive while it is on screen
@@ -3058,17 +3062,36 @@ const ISO = (() => {
     const w = cv.width, h = cv.height; let d; try { d = cx.getImageData(0, 0, w, h).data; } catch (e) { return cv; }
     let x0 = w, y0 = h, x1 = -1, y1 = -1;
     for (let y = 0; y < h; y++) { const row = y * w * 4; let a = -1, b = -1; for (let x = 0; x < w; x++) if (d[row + x * 4 + 3]) { a = x; break; } if (a < 0) continue; for (let x = w - 1; x >= a; x--) if (d[row + x * 4 + 3]) { b = x; break; } if (a < x0) x0 = a; if (b > x1) x1 = b; if (y < y0) y0 = y; y1 = y; }
-    if (x1 < 0) { const e = mkCanvas(1, 1); e._rs = cv._rs; e._dx = 0; e._dy = 0; return e; }
+    if (x1 < 0) { dropCanvas(cv); const e = mkCanvas(1, 1); e._rs = cv._rs; e._dx = 0; e._dy = 0; return e; }
     x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(w - 1, x1 + 2); y1 = Math.min(h - 1, y1 + 2);
     const nw = x1 - x0 + 1, nh = y1 - y0 + 1; let out = cv;
     if (nw * nh < w * h * .9) { out = mkCanvas(nw, nh); out.getContext('2d').drawImage(cv, x0, y0, nw, nh, 0, 0, nw, nh); } else { x0 = 0; y0 = 0; }
-    out = freezeCanvas(out); out._rs = cv._rs; out._dx = x0; out._dy = y0; return out;
+    const src = out, rs = cv._rs; out = freezeCanvas(out); if (out !== src) dropCanvas(src); if (src !== cv) dropCanvas(cv);
+    out._rs = rs; out._dx = x0; out._dy = y0; return out;
   }
   function boundsV(pts, mg) { let a = 1e9, b = 1e9, c2 = -1e9, d = -1e9; for (const p of pts) { const q = PV(p[0], p[1], p[2]); if (q[0] < a) a = q[0]; if (q[1] < b) b = q[1]; if (q[0] > c2) c2 = q[0]; if (q[1] > d) d = q[1]; } return [a - mg, b - mg, c2 + mg, d + mg]; }
   function hull(pts) { pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = []; for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); }
   const toGround = p => [p[0] + p[2] * LT.kx, p[1] + p[2] * LT.ky];
   function vbox(x0, y0, x1, y1) { const a = toV(x0, y0), b = toV(x1, y1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }
   const PROP_MG = { tree: 20, pine: 14, dead: 14, bush: 12, rock: 10 };
+  // ---------- picture memory guard ----------
+  // Finished pictures (buildings, props, ground pieces) stay in memory while there is room. Past the limit, the ones
+  // seen longest ago are let go and simply drawn again if they come back on screen, so turning the view and visiting
+  // many places can't run a phone out of picture memory. Nothing on screen (this frame or the last) is let go.
+  const KEEP = new Map(), KEEP_MAX = 30e6; let KEEP_PX = 0;
+  function freeImg(img) { if (IS_NODE || !img) return; try { if (typeof img.close === 'function') img.close(); else dropCanvas(img); } catch (e) { } }
+  function keep(o, img, drop) {
+    let r = KEEP.get(o); if (r && r.img === img) { r.used = FRN; return; }
+    if (r) { KEEP_PX -= r.px; if (r.img !== img) freeImg(r.img); }
+    r = { img, px: (img.width || 0) * (img.height || 0), drop, used: FRN }; KEEP.set(o, r); KEEP_PX += r.px;
+  }
+  function unkeep(o) { const r = KEEP.get(o); if (!r) return; KEEP.delete(o); KEEP_PX -= r.px; freeImg(r.img); }
+  function keepTrim() {
+    if (IS_NODE || KEEP_PX <= KEEP_MAX) return;
+    const old = []; for (const e of KEEP) if (e[1].used < FRN - 1) old.push(e);
+    old.sort((a, b) => a[1].used - b[1].used);
+    for (const [o, r] of old) { if (KEEP_PX <= KEEP_MAX * .8) break; KEEP.delete(o); KEEP_PX -= r.px; r.drop(); freeImg(r.img); }
+  }
   function sprShared(key, relBB, sd, fn) {
     const k = key + '@' + RS;
     if (!SPR[k]) SPR[k] = { img: null, bb: relBB, sd, fn, key };
@@ -3077,6 +3100,7 @@ const ISO = (() => {
   // a redrawn world piece (sprites/world) is stretched over the same box the code art fills
   function sprImg(sp) {
     if (!sp.img || sp.gen !== ART_GEN) { const A = !ART_OPT.bare && ART.world[sp.key], bb = sp.bb; sp.img = A ? render3(bb, sp.sd, c => c.drawImage(A, bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1])) : render3(bb, sp.sd, sp.fn); sp.gen = ART_GEN; }
+    keep(sp, sp.img, () => { sp.img = null; });
     return sp.img;
   }
   function buildView(m) {
@@ -3266,12 +3290,12 @@ const ISO = (() => {
   let FRN = 0;
   function chunkOf(m, V, cx, cy, build) {
     const k = cx + ',' + cy + '@' + GRS() + '#' + ART_GEN; let ch = V.chunks.get(k);
-    if (ch) { ch.used = FRN; return ch; }
+    if (ch) { ch.used = FRN; const r = KEEP.get(ch); if (r) r.used = FRN; return ch; }
     if (!build) return null;
-    ch = buildChunk(m, V, cx, cy); ch.used = FRN; V.chunks.set(k, ch);
+    ch = buildChunk(m, V, cx, cy); ch.used = FRN; V.chunks.set(k, ch); keep(ch, ch.img, () => V.chunks.delete(k));
     const all = []; for (const vv of m.iso.R) if (vv) for (const [kk, c2] of vv.chunks) all.push([c2.used, vv, kk]);
     const cap = Math.max(30, (V.need || 0) + 12, (V.needL || 0) + 12);
-    if (all.length > cap) { all.sort((a, b) => a[0] - b[0]); for (let i = 0; i < all.length - cap && all[i][0] < FRN; i++) all[i][1].chunks.delete(all[i][2]); }
+    if (all.length > cap) { all.sort((a, b) => a[0] - b[0]); for (let i = 0; i < all.length - cap && all[i][0] < FRN; i++) { const c2 = all[i][1].chunks.get(all[i][2]); all[i][1].chunks.delete(all[i][2]); unkeep(c2); } }
     return ch;
   }
   // ---------- view state and camera ----------
@@ -3377,7 +3401,7 @@ const ISO = (() => {
       if (s.chr) { s.it.draw(x, s.q[0], s.q[1]); continue; }
       let img;
       if (s.sp) img = sprImg(s.sp);
-      else { if (!s.img || s.imgRS !== RS || s.imgGen !== ART_GEN) { if (s.win) s.win.length = 0; s.img = render3(s.bb, 500 + s.uid * 7, s.draw); s.imgRS = RS; s.imgGen = ART_GEN; } img = s.img; }
+      else { if (!s.img || s.imgRS !== RS || s.imgGen !== ART_GEN) { if (s.win) s.win.length = 0; s.img = render3(s.bb, 500 + s.uid * 7, s.draw); s.imgRS = RS; s.imgGen = ART_GEN; } img = s.img; keep(s, img, () => { s.img = null; }); }
       x.drawImage(img, s.bb[0] + img._dx / img._rs, s.bb[1] + img._dy / img._rs, img.width / img._rs, img.height / img._rs);
       if (s.shrine) shrineRune(x, [s.ox, s.oy], t);
       if (s.win && s.win.length) {
@@ -3391,6 +3415,7 @@ const ISO = (() => {
       for (let j = i + 1; j < list.length; j++) { const o2 = list[j]; if (o2.chr || !o2.tall || !ovl(o2, s)) continue; const sb = s.bb, ob = o2.bb; if (ob[1] > sb[3] - 8 || ob[3] < sb[1] + 10) continue; s.it.ghost(x, s.q[0], s.q[1]); break; }
     }
     if (o.air) o.air(x);
+    keepTrim();
     return { wins: wins.map(p => [(p[0] - VIEW.cx) * SC + W / 2, (p[1] - VIEW.cy) * SC + H / 2]), lamps: V.lamps };
   }
   function drawFade(x, dt) {
@@ -5503,9 +5528,19 @@ const Social = {
 // ---------- UI ----------
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
+// the small round faces (hero and pet frames, hero menu, people you talk to): the same lit, detailed portrait as the big
+// views, framed on the face, cached per look (and redrawn once a painted hero's sheet has loaded)
+const PORT_CACHE = {};
 function portrait(key) {
-  return iconURL('port_' + key, 48, (x) => { const s = SPRITES[key]; if (!s || !s.fig) return; x.drawImage(figCanvas(s.fig, 48, 48, { head: 1, lw: .8 }), 0, 0); });
+  const s = SPRITES[key], F = s && s.fig;
+  if (!F) return iconURL('port_' + key, 48, () => { });
+  const ck = key + (!ART_OPT.bare && ((F.hart && SHEETS[F.hart]) || (F.sk && SHEETS[F.sk])) ? '|art' : '');
+  if (PORT_CACHE[ck]) return PORT_CACHE[ck];
+  const cv = mkCanvas(128, 128); drawPortrait(cv, F, { close: 1, frame: false });
+  return PORT_CACHE[ck] = cv.toDataURL();
 }
+// change a label only when its words change, so the screen isn't laid out again for nothing
+function setTxt(e, v) { v = String(v); if (e.textContent !== v) e.textContent = v; }
 function fmtTime(s) { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? h + 'h ' + m + 'm' : m + 'm'; }
 function statLine(it) {
   const a = [];
@@ -5546,6 +5581,13 @@ const UIx = {
       mk('potion', 'potion', '#5a2a2a', ...at(178), 'sm'); mk('pet', 'paw', '#7a5a2a', ...at(146), 'sm'); mk('mend', 'mend', '#2e5a34', ...at(114), 'sm'); mk('home', 'home', '#2a4a7a', ...at(82), 'sm');
     } else { mk('potion', 'potion', '#5a2a2a', ...at(165), 'sm'); mk('home', 'home', '#2a4a7a', ...at(105), 'sm'); }
   },
+  // a painted sheet just arrived: redraw the hero or pet face if it uses it
+  sheetLoaded(sk) {
+    const p = G.player; if (!p || IS_NODE) return; const hs = SPRITES[p.sprKey];
+    if (hs && hs.fig && hs.fig.hart === sk) this.portChanged();
+    const rec = activePet(p), pk = rec && petSprKey(rec), ps = pk && SPRITES[pk];
+    if (ps && ps.fig && ps.fig.sk === sk && !$('#pf').hidden) $('#pfPort').style.backgroundImage = `url(${portrait(pk)})`;
+  },
   portChanged() { const p = G.player; $('#ufPort').style.backgroundImage = `url(${portrait(p.sprKey || p.cls)})`; },
   petChanged() {
     const p = G.player; if (!p || IS_NODE) return; const rec = activePet(p), has = p.cls === 'ranger' && !!rec && (p.petOut || p.petDead);
@@ -5566,19 +5608,19 @@ const UIx = {
   frame(dt) {
     this.frameT -= dt; if (this.frameT > 0) return; this.frameT = .08;
     const p = G.player; if (!p) return;
-    $('#ufName').textContent = p.name; $('#ufLvl').textContent = p.lvl;
-    $('#ufHp').style.transform = `scaleX(${clamp(p.hp / p.maxhp, 0, 1)})`; $('#ufHpT').textContent = Math.ceil(Math.max(0, p.hp)) + ' / ' + p.maxhp;
+    setTxt($('#ufName'), p.name); setTxt($('#ufLvl'), p.lvl);
+    $('#ufHp').style.transform = `scaleX(${clamp(p.hp / p.maxhp, 0, 1)})`; setTxt($('#ufHpT'), Math.ceil(Math.max(0, p.hp)) + ' / ' + p.maxhp);
     $('#ufRes').style.transform = `scaleX(${clamp(p.res / p.resMax, 0, 1)})`;
-    { const pp = $('#ufPips'), on = p.cls === 'pyro', h = p.heat | 0; pp.hidden = !on; if (on && pp._h !== h) { pp._h = h; pp.querySelectorAll('i').forEach((x, i) => x.classList.toggle('on', i < h)); pp.classList.toggle('hot', h >= 3); pp.title = h >= 3 ? 'Heat 3: your next Firebolt is instant and free' : 'Heat ' + h + ' of 3'; } } $('#ufResT').textContent = Math.floor(p.res) + ' ' + CLASSES[p.cls].res;
+    { const pp = $('#ufPips'), on = p.cls === 'pyro', h = p.heat | 0; pp.hidden = !on; if (on && pp._h !== h) { pp._h = h; pp.querySelectorAll('i').forEach((x, i) => x.classList.toggle('on', i < h)); pp.classList.toggle('hot', h >= 3); pp.title = h >= 3 ? 'Heat 3: your next Firebolt is instant and free' : 'Heat ' + h + ' of 3'; } } setTxt($('#ufResT'), Math.floor(p.res) + ' ' + CLASSES[p.cls].res);
     const t = p.target, tf = $('#tf');
     if (t && !t.dead) {
-      tf.hidden = false; $('#tfName').textContent = t.name; tf.classList.toggle('elite', !!(t.def && t.def.elite)); tf.classList.toggle('friendly', t.kind !== 'mob');
-      $('#tfLvl').textContent = t.kind === 'mob' ? (t.def.boss ? 'Boss' : (t.def.elite ? 'Elite ' : '') + 'Lv ' + t.lvl) : '';
+      tf.hidden = false; setTxt($('#tfName'), t.name); tf.classList.toggle('elite', !!(t.def && t.def.elite)); tf.classList.toggle('friendly', t.kind !== 'mob');
+      setTxt($('#tfLvl'), t.kind === 'mob' ? (t.def.boss ? 'Boss' : (t.def.elite ? 'Elite ' : '') + 'Lv ' + t.lvl) : '');
       $('#tfLvl').style.color = t.kind === 'mob' ? levelColor(p.lvl, t.lvl) : '#fff';
-      $('#tfHp').style.transform = `scaleX(${clamp(t.hp / t.maxhp, 0, 1)})`; $('#tfHpT').textContent = t.kind === 'mob' ? Math.ceil(t.hp) + ' / ' + t.maxhp : '';
-      $('#tfAur').textContent = t.auras ? t.auras.map(a => ({ stun: 'Stunned', root: a.frost ? 'Frozen' : 'Snared', slow: 'Slowed', burn: a.bleed ? 'Bleeding' : 'Burning', quarry: 'Your quarry' }[a.type])).filter(Boolean).join(' · ') : '';
+      $('#tfHp').style.transform = `scaleX(${clamp(t.hp / t.maxhp, 0, 1)})`; setTxt($('#tfHpT'), t.kind === 'mob' ? Math.ceil(t.hp) + ' / ' + t.maxhp : '');
+      setTxt($('#tfAur'), t.auras ? t.auras.map(a => ({ stun: 'Stunned', root: a.frost ? 'Frozen' : 'Snared', slow: 'Slowed', burn: a.bleed ? 'Bleeding' : 'Burning', quarry: 'Your quarry' }[a.type])).filter(Boolean).join(' · ') : '');
     } else tf.hidden = true;
-    $('#goldT').textContent = p.gold + ' gold'; $('#potT').textContent = p.potions + ' potion' + (p.potions === 1 ? '' : 's');
+    setTxt($('#goldT'), p.gold + ' gold'); setTxt($('#potT'), p.potions + ' potion' + (p.potions === 1 ? '' : 's'));
     $('#xp i').style.width = (p.lvl >= MAX_LVL ? 100 : p.xp / XP_NEED[p.lvl] * 100) + '%';
     for (const id in this.abBtns) {
       const b = this.abBtns[id];
@@ -5586,19 +5628,19 @@ const UIx = {
       const st = abilityState(p, id);
       b.classList.toggle('locked', !!st.locked); b.classList.toggle('nores', !!st.noRes); b.classList.toggle('oor', !!st.oor);
       const tx = b.querySelector('.t');
-      if (st.locked) { b.style.setProperty('--p', 0); tx.textContent = st.lockText ?? 'Lv' + ABIL[id].lvl; continue; }
+      if (st.locked) { b.style.setProperty('--p', 0); setTxt(tx, st.lockText ?? 'Lv' + ABIL[id].lvl); continue; }
       const own = id === 'potion' || id === 'home' ? (p.cds[id] || 0) : (p.cds[id] || 0);
       const frac = own > 0 ? own / (id === 'potion' ? 45 : id === 'home' ? 120 : abilCD(p, id)) : (id !== 'potion' && id !== 'home' && id !== 'pet' && p.gcd > 0 ? p.gcd : 0);
       b.style.setProperty('--p', clamp(frac, 0, 1));
-      tx.textContent = own > 1.5 ? Math.ceil(own) : (st.label || '');
-      if (id === 'potion') b.querySelector('.n').textContent = p.potions;
+      setTxt(tx, own > 1.5 ? Math.ceil(own) : (st.label || ''));
+      if (id === 'potion') setTxt(b.querySelector('.n'), p.potions);
     }
-    if (!$('#pf').hidden) { const pt = G.pet, rec = activePet(p), dead = p.petDead || (pt && pt.dead); const f = pt && !pt.dead ? pt.hp / pt.maxhp : (dead ? 0 : p.petHpF || 1); $('#pfHp').style.transform = `scaleX(${clamp(f, 0, 1)})`; $('#pfHpT').textContent = dead ? 'Fallen' : pt ? Math.ceil(pt.hp) + ' / ' + pt.maxhp : 'Resting'; $('#pf').classList.toggle('dead', !!dead); if (rec && $('#pfName').textContent !== rec.name) $('#pfName').textContent = rec.name; }
+    if (!$('#pf').hidden) { const pt = G.pet, rec = activePet(p), dead = p.petDead || (pt && pt.dead); const f = pt && !pt.dead ? pt.hp / pt.maxhp : (dead ? 0 : p.petHpF || 1); $('#pfHp').style.transform = `scaleX(${clamp(f, 0, 1)})`; setTxt($('#pfHpT'), dead ? 'Fallen' : pt ? Math.ceil(pt.hp) + ' / ' + pt.maxhp : 'Resting'); $('#pf').classList.toggle('dead', !!dead); if (rec && $('#pfName').textContent !== rec.name) setTxt($('#pfName'), rec.name); }
     const cb = $('#castbar');
-    if (p.cast) { cb.hidden = false; cb.querySelector('i').style.transform = `scaleX(${p.cast.t / p.cast.total})`; cb.querySelector('b').textContent = p.cast.name; } else cb.hidden = true;
+    if (p.cast) { cb.hidden = false; cb.querySelector('i').style.transform = `scaleX(${p.cast.t / p.cast.total})`; setTxt(cb.querySelector('b'), p.cast.name); } else cb.hidden = true;
     const cx = $('#ctxBtn');
     if (G.ctx && !p.dead) { cx.hidden = false; const h = `${esc(G.ctx.label)}<small>${esc(G.ctx.sub)}</small>`; if (cx.dataset.h !== h) { cx.innerHTML = h; cx.dataset.h = h; } } else cx.hidden = true;
-    const zn = G.map.regionAt(Math.floor(p.x), Math.floor(p.y)), lmk = G.map.id === 'world' && landmarkAt(p.x, p.y); $('#mmZone').textContent = lmk ? lmk.n : REGIONS[zn === 'river' ? (G.region || 'meadow') : zn].name;
+    const zn = G.map.regionAt(Math.floor(p.x), Math.floor(p.y)), lmk = G.map.id === 'world' && landmarkAt(p.x, p.y); setTxt($('#mmZone'), lmk ? lmk.n : REGIONS[zn === 'river' ? (G.region || 'meadow') : zn].name);
     $('#joyHint').hidden = p.stats.play > 40;
     if (p.hp < p.maxhp * .3 && !p.flags.tipHp && inCombat(p)) { p.flags.tipHp = 1; this.tip('Health is low! Press the red <b>potion</b> button to heal. Out of combat, health comes back quickly on its own.'); }
   },
@@ -6336,7 +6378,7 @@ const SFXx = {
 // ---------- render (ink and light isometric) ----------
 const R = { c: null, x: null, W: 0, H: 0, dpr: 1, light: null, lx: null, tap: null, vig: null };
 function resize() {
-  const c = R.c, dpr = Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+  const c = R.c, dpr = Math.min(PERF.cap, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight;
   R.dpr = dpr; R.W = c.width = Math.round(w * dpr); R.H = c.height = Math.round(h * dpr);
   const mm = $('#mm'); mm.width = mm.height = Math.round(100 * dpr);
   ISO.VIEW.warm = true;
@@ -6432,8 +6474,9 @@ function pxText(x, s, bx, by, col, size, outline = 2, live) {
     const l = Math.ceil(m.actualBoundingBoxLeft ?? m.width / 2), r = Math.ceil(m.actualBoundingBoxRight ?? m.width / 2), a = Math.ceil(m.actualBoundingBoxAscent ?? size), d = Math.ceil(m.actualBoundingBoxDescent ?? size * .3);
     const cv = mkCanvas(Math.max(1, l + r + pad * 2), Math.max(1, a + d + pad * 2));
     pxTextRaw(cv.getContext('2d'), s, l + pad, a + pad, col, size, outline);
-    if (TXTC.size > 300) TXTC.clear();
-    e = { cv: freezeCanvas(cv), ox: l + pad, oy: a + pad }; TXTC.set(k, e);
+    if (TXTC.size > 300) { for (const v of TXTC.values()) if (v.cv && v.cv.close) v.cv.close(); TXTC.clear(); }
+    const fz = freezeCanvas(cv); if (fz !== cv) dropCanvas(cv);
+    e = { cv: fz, ox: l + pad, oy: a + pad }; TXTC.set(k, e);
   }
   x.drawImage(e.cv, Math.round(bx) - e.ox, Math.round(by) - e.oy);
 }
@@ -6805,20 +6848,34 @@ function tabTarget() {
 }
 
 // ---------- loop ----------
-let lastT = 0, titleT = 0;
+let lastT = 0, titleT = 0, pausedT = 0, TIP_EL = null;
+// smoothness watch: if the phone keeps taking too long per frame while you play, the world is drawn at a slightly
+// lower sharpness (never below 1.25x) so it moves smoothly again. Fast phones never notice it.
+const PERF = { n: 0, slow: 0, cap: 2, cool: 0 };
+function perfWatch(ms) {
+  if (ms > 120 || PERF.cool > 0) { PERF.cool = Math.max(0, PERF.cool - 1); return; }
+  PERF.n++; if (ms > 30) PERF.slow++;
+  if (PERF.n < 180) return;
+  if (PERF.slow > PERF.n * .6 && PERF.cap > 1.25 && (window.devicePixelRatio || 1) > 1.25) { PERF.cap = Math.max(1.25, +(PERF.cap - .35).toFixed(2)); resize(); PERF.cool = 120; }
+  PERF.n = PERF.slow = 0;
+}
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(.05, Math.max(0, (now - lastT) / 1000)); lastT = now; G.dt = (G.mode === 'play' && (UIx.open || !$('#tip').hidden)) ? 0 : dt;
+  const ms = now - lastT, dt = Math.min(.05, Math.max(0, ms / 1000)); lastT = now;
+  const tip = TIP_EL || (TIP_EL = $('#tip')), paused = G.mode === 'play' && (!!UIx.open || !tip.hidden);
+  G.dt = paused ? 0 : dt;
   if (R.tap) R.tap.t += dt; G.rdt = dt;
   if (G.mode === 'play' && G.player) {
     keyMove();
-    const paused = !!UIx.open || !$('#tip').hidden;
-    if (!paused) update(dt);
+    if (!paused) { update(dt); pausedT = 0; if (!document.hidden) perfWatch(ms); }
     else if (G.input.jid !== undefined) { G.input.jid = undefined; G.input.on = false; G.input.jx = G.input.jy = 0; }
     const p = G.player, k = 1 - Math.pow(.0005, dt);
     G.cam.x += (p.x - G.cam.x) * k; G.cam.y += (p.y - G.cam.y) * k;
     if (Math.hypot(p.x - G.cam.x, p.y - G.cam.y) > 12) { G.cam.x = p.x; G.cam.y = p.y; }
-    Social.tick(dt); render(); UIx.frame(dt); drawMinimap(dt);
+    Social.tick(dt);
+    // the world stands still behind a menu, so it is drawn only now and then there: menus scroll smoother and the battery lasts longer
+    if (paused) { pausedT -= dt; if (pausedT <= 0) { pausedT = .1; render(); } PERF.cool = 30; } else render();
+    UIx.frame(dt); drawMinimap(dt);
   } else {
     titleT += dt; G.t += dt; G.map = G.maps.world;
     G.cam.x = 64 + Math.cos(titleT * .05) * 14; G.cam.y = 62 + Math.sin(titleT * .05) * 10;
