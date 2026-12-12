@@ -31,6 +31,10 @@ Each color of an animal is its own sheet, because the colors are painted in.
 | `rimewisp` | Rime wisp (the frosty wisp) |
 | `glimmerwisp` | Glimmer Wisp (the grotto wisp) |
 | `fenwisp` | Fen Wisp (the Mirelight marsh) |
+| `tallstrider` | Meadow Tallstrider (southwest meadows, levels 1-2) |
+| `bear` | Thornwood Bear (Whisperwood, levels 4-5) |
+| `gryphon` | Crag Gryphon (northwest Whisperwood, levels 5-6) |
+| `raptor` | Mire Raptor (the Mirefen, levels 6-7) |
 | `brood` | Broodmother (story spider) |
 
 Pets use the same sheets as the wild animal of the same color.
