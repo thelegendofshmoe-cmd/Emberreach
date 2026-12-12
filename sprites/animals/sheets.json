@@ -1,3 +1,26 @@
 {
-  "sheets": {}
+  "sheets": {
+    "boar": {"file": "boar.png", "ppu": 4.85, "feet": [93.5, 192.5]},
+    "boar_1": {"file": "boar_1.png", "ppu": 4.85, "feet": [93.5, 192.5]},
+    "boar_2": {"file": "boar_2.png", "ppu": 4.85, "feet": [93.5, 192.5]},
+    "ironhide": {"file": "ironhide.png", "ppu": 4.85, "feet": [93.5, 192.5]},
+    "wolf": {"file": "wolf.png", "ppu": 3.75, "feet": [96.0, 192.5], "neck": [142.5, 119.0], "head": [152.5, 87.5]},
+    "wolf_1": {"file": "wolf_1.png", "ppu": 3.75, "feet": [96.0, 192.5], "neck": [142.5, 119.0], "head": [152.5, 87.5]},
+    "wolf_2": {"file": "wolf_2.png", "ppu": 3.75, "feet": [96.0, 192.5], "neck": [142.5, 119.0], "head": [152.5, 87.5]},
+    "wolf_3": {"file": "wolf_3.png", "ppu": 3.75, "feet": [96.0, 192.5], "neck": [142.5, 119.0], "head": [152.5, 87.5]},
+    "lynx": {"file": "lynx.png", "ppu": 4.0, "feet": [88.5, 192.5], "head": [145.0, 97.5]},
+    "lynx_1": {"file": "lynx_1.png", "ppu": 4.0, "feet": [88.5, 192.5], "head": [145.0, 97.5]},
+    "lynx_2": {"file": "lynx_2.png", "ppu": 4.0, "feet": [88.5, 192.5], "head": [145.0, 97.5]},
+    "duskmane": {"file": "duskmane.png", "ppu": 4.0, "feet": [88.5, 192.5], "head": [145.0, 97.5]},
+    "lurker": {"file": "lurker.png", "ppu": 3.55, "feet": [108.5, 193.0]},
+    "lurker_1": {"file": "lurker_1.png", "ppu": 3.55, "feet": [108.5, 193.0]},
+    "lurker_2": {"file": "lurker_2.png", "ppu": 3.55, "feet": [108.5, 193.0]},
+    "mirefang": {"file": "mirefang.png", "ppu": 3.55, "feet": [108.5, 193.0]},
+    "spider": {"file": "spider.png", "ppu": 5.25, "feet": [109.0, 192.0]},
+    "spider_1": {"file": "spider_1.png", "ppu": 5.25, "feet": [109.0, 192.0]},
+    "spider_2": {"file": "spider_2.png", "ppu": 5.25, "feet": [109.0, 192.0]},
+    "shade": {"file": "shade.png", "ppu": 5.0, "feet": [99.0, 216.5]},
+    "wisp": {"file": "wisp.png", "ppu": 6.5, "feet": [95, 235.5]},
+    "rimewisp": {"file": "rimewisp.png", "ppu": 6.5, "feet": [93, 233.5]}
+  }
 }

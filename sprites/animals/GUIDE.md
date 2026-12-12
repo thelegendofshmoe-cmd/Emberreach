@@ -8,7 +8,7 @@ Every animal in Emberreach is drawn by code. You can replace any of them with yo
 - `originals/_template.png`: an empty grid with the labels, the ground line and the feet point in every frame.
 - `originals/_all-animals.png`: every animal with its file name, to find the one you want.
 - `originals/_pet-gear.png`: where pet collars, bandanas, bells, flowers and capes sit on each body shape.
-- `sheets.json`: the list of sheets the game should use. It starts empty.
+- `sheets.json`: the list of sheets the game uses, with the size (`ppu`) and feet point set for each so the animals keep their in-game size. The sheets in this folder are half the size they were drawn at, which keeps the game light on phones.
 
 ## The files
 
