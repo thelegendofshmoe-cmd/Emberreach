@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612200100">
+<meta name="emberreach-build" content="202612210100">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -4757,7 +4757,7 @@ function populateMap(m) {
 }
 function initWorld() {
   G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto(); G.maps.lampvault = genLampVault(); G.maps.badlands = genBadlands(); G.maps.rifts = genRifts();
-  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world);
+  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world); phase4bWorld();
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -5023,6 +5023,7 @@ function kill(t, src, credit) {
   if (p.target === t) { p.target = null; p.attacking = false; }
   if (t.key === 'vargoth') { for (const o of G.map.ents) if (o.key === 'risen' && !o.dead) { o.dead = true; o.respawnT = Infinity; } UI.banner('Victory', 'Vargoth the Bone Warden has fallen'); SFX.complete(); p.flags.vargoth = (p.flags.vargoth || 0) + 1; Social.note('boss', 1); }
   if (t.def.rare && !t.def.boss && credit) Social.note('rare', t.key);
+  if (t.def.dboss) dunBossDown(t, credit);
   // credit
   if (credit) {
     p.stats.kills++;
@@ -5049,7 +5050,7 @@ function respawnPlayer() {
   p.dead = false; p.hp = Math.round(p.maxhp * .6); p.auras = []; p.x = best.x; p.y = best.y; p.combatT = -99; if (isManaCls(p.cls)) p.res = Math.round(p.resMax * .6);
   G.cam.x = p.x; G.cam.y = p.y; UI.toast('You rise at ' + best.n, '#c0e0ff'); markSave();
 }
-function evade(m) { m.state = 'evade'; m.target = null; m.thr = null; m.path = null; m.auras = []; m.tag = null; m.myHit = false; if (m.key === 'vargoth') { for (const o of G.map.ents) if (o.key === 'risen' && !o.dead) { o.dead = true; o.respawnT = Infinity; } m.phase = 0; m.enraged = false; G.tele = []; } }
+function evade(m) { if (m.def && m.def.dboss) dunReset(m); m.state = 'evade'; m.target = null; m.thr = null; m.path = null; m.auras = []; m.tag = null; m.myHit = false; if (m.key === 'vargoth') { for (const o of G.map.ents) if (o.key === 'risen' && !o.dead) { o.dead = true; o.respawnT = Infinity; } m.phase = 0; m.enraged = false; G.tele = []; } }
 
 function nearestHostile(p, maxD = 12) {
   let best = null, bd = maxD;
@@ -5360,6 +5361,7 @@ function updateMob(e, dt) {
   if (e.def.boss) bossLogic(e, dt);
   if (e.winding) { e.winding -= dt; if (e.winding <= 0) e.winding = 0; return; }
   const T = e.def.boss ? p : mobTarget(e); if (!T) { evade(e); return; } e.target = T;
+  if (e.def.dboss && dunBoss(e, T, dt)) return;
   if (e.def.slam) { e.specT -= dt; if (e.specT <= 0 && dist(e, T) < 3.5) { e.specT = 9; e.winding = 1.3; G.tele.push({ x: e.x, y: e.y, r: 2.3, t: 0, total: 1.3, dmg: e.dmg * 1.8, src: e, col: '255,60,40' }); Net.teleOut(e, G.tele[G.tele.length - 1]); floatText(e.x, e.y - 2, e.def.name.split(' ').slice(-1)[0] + ' winds up!', '#ffd36a', 13); return; } }
   if (stunned(e)) return;
   const d = dist(e, T), rng = e.def.ranged || (.85 + T.r + e.r * .5);
@@ -8464,6 +8466,204 @@ function phase4Tick(dt) {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mk); else mk();
 }
+
+// ---------- Phase 4, part 2: two group dungeons, bosses that use the group's roles, and enemies that grow with the group ----------
+// Bosses here are elites, not story bosses, so friends share them: the host decides who they hit (by threat, so the tank holds them),
+// and every telegraph and add is sent to the group. Adds wait in the boss room from the start and wake on cue, so every copy agrees.
+Object.assign(NPC_FIGS, {
+  sallow: { body: 'robe', head: 'hood', hood: '#2e4a1e', skin: '#9ab070', col: '#3a4a24', trim: '#b8e070', eye: '#e8ff80', eyeGlow: 1, wep: { kind: 'staff', rar: 3 }, orb: '#b8ff5a', build: 2, cape: '#24321a' },
+  bogthrall: { body: 'rags', hair: 'wild', hairCol: '#3e5a24', skin: '#8aa070', col: '#4a5a30', trim: '#2a3420', eye: '#d0ff70', eyeGlow: 1, pants: '#2e3a22', build: 1 },
+});
+Object.assign(MOBS, {
+  bogthrall: { name: 'Bogroot Thrall', spr: 'bogthrall', sc: 1, spd: 2.5, hpM: 1.05, junk: ['Root-bound Rag', 'Bog Slime', 'Mossy Button'], zone: 'Rotroot' },
+  rotwisp: { name: 'Rot Wisp', spr: 'fenwisp', sc: .85, spd: 3, ranged: 5, bolt: '#b8ff5a', hpM: .8, junk: ['Damp Cinder', 'Glowcap Spore'], zone: 'Rotroot' },
+  warrenlurker: { name: 'Warren Lurker', spr: 'lurker', sc: 1.1, spd: 2.5, hpM: 1.15, junk: ['Murky Scale', 'Swamp Slime'], zone: 'Rotroot' },
+  gnashjaw: { name: 'Gnashjaw', spr: 'lurker', sc: 1.6, spd: 2.5, elite: 1, lv: 8, hpM: 3, dmgM: 1.2, junk: ['Gnashjaw\'s Tooth'], zone: 'Rotroot', slam: 1 },
+  sallowbrood: { name: 'Sallow\'s Brood', spr: 'bogthrall', sc: .8, spd: 3, hpM: .55, dmgM: .7, alpha: .9, junk: [], zone: 'Rotroot', noxp: 1 },
+  sallow: { name: 'Mother Sallow', spr: 'sallow', sc: 1.9, spd: 2.3, elite: 1, lv: 9, hpM: 7, dmgM: 1.25, junk: ['Sallow\'s Ladle'], zone: 'Rotroot', dboss: { add1: .7, add2: .35, title: 'Mother Sallow', line: '"Come closer, little lights. Mother is hungry."' } },
+  slagfist: { name: 'Slagfist', spr: 'cindertroll', sc: 1.6, spd: 2.6, elite: 1, lv: 14, hpM: 3, dmgM: 1.2, junk: ['Slag-crusted Knuckle'], zone: 'Slagmaw', slam: 1 },
+  slagspawn: { name: 'Slagspawn', spr: 'riftflame', sc: .85, spd: 2.8, ranged: 5, bolt: '#ffb040', hpM: .5, dmgM: .75, junk: [], zone: 'Slagmaw', noxp: 1 },
+  korrath: { name: 'Korrath the Slagmaw', spr: 'cindertroll', sc: 2.15, spd: 2.4, elite: 1, lv: 15, hpM: 7.5, dmgM: 1.25, junk: ['Korrath\'s Molten Tooth'], zone: 'Slagmaw', dboss: { add1: .66, add2: .33, title: 'Korrath the Slagmaw', line: '"MORE FUEL FOR THE FORGE."' } },
+});
+Object.assign(REGIONS, {
+  rotroot: { name: 'The Rotroot Warrens', lv: '8', tint: 'rgba(90,140,40,.08)' },
+  slagmaw: { name: 'The Slagmaw Deeps', lv: '14', tint: 'rgba(160,60,10,.1)' },
+});
+Object.assign(MAP_PARENT, { rotroot: 'world', slagmaw: 'rifts' });
+Object.assign(ZONE_PREFIX, { Rotroot: ['Rootbound', 'Bogwoven', 'Sallow-touched'], Slagmaw: ['Slagforged', 'Deepfire', 'Korrath\'s'] });
+Object.assign(DUNGEONS, {
+  rotroot: { name: 'The Rotroot Warrens', lv: 8, where: 'a root-choked hatch in the Mirefen' },
+  slagmaw: { name: 'The Slagmaw Deeps', lv: 14, where: 'a forge hatch in the west of the Cinder Rifts' },
+});
+TITLES.push(
+  { id: 'warren', n: 'Warren-Breaker', how: 'Defeat Mother Sallow in the Rotroot Warrens', ok: p => ((p.flags.dun || {}).sallow | 0) > 0 },
+  { id: 'slag', n: 'Slagbreaker', how: 'Defeat Korrath in the Slagmaw Deeps', ok: p => ((p.flags.dun || {}).korrath | 0) > 0 },
+);
+for (const t of TITLES) TITLE[t.id] = t;
+
+// ---- the two maps
+function genRotroot() {
+  const m = genCave('rotroot', 36, 40, 8188, [[18, 35, 3.2, 2.6], [9, 28, 4.2, 3.4], [27, 28, 4.2, 3.4], [18, 21, 4.6, 3.2], [8.5, 13, 4, 3.2], [27.5, 13, 4, 3.2], [18, 6.5, 6.4, 4.4]],
+    [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 5], [4, 6], [5, 6]],
+    { mote: '#c8f090', rocks: .35, minN: 5, litter: .08, nook: r => r() < .5 ? D_.STUMP : D_.ROCK, floorDeco: r => r() < .55 ? D_.SHROOM : D_.REEDS, name: 'The Rotroot Warrens', out: [95.5, 71.8], outLabel: 'Climb up to the Mirefen' });
+  m.dun = 1;
+  const ex = m.portals[0]; delete ex.door; delete ex.cave; ex.trap = 1; ex.up = 1; ex.verb = 'Climb up'; ex.y -= .3;
+  for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) { const i = idx(m, x, y); if (!m.solid[i] && Math.sin(x * .8 + y * .5) + Math.cos(y * .6 - x * .4) > 1.05) m.ground[i] = T_.MUD; }
+  for (const [x, y] of [[18, 34], [9, 27.5], [27, 27.5], [18, 20.5], [8.5, 12.5], [27.5, 12.5], [13, 6], [23, 6]]) m.lights.push({ x, y, r: 2.7, c: '170,230,110', z: 2.2 });
+  const sp = (mob, lv, x, y, o) => { const [a, b] = m.near(x, y); m.spawns.push({ mob, lv, x: a, y: b, noRespawn: 1, ...o }); };
+  sp('bogthrall', [7, 8], 8, 27); sp('bogthrall', [7, 8], 10, 29); sp('rotwisp', [7, 8], 7, 30);
+  sp('warrenlurker', [7, 8], 26, 27); sp('warrenlurker', [7, 8], 28, 29); sp('rotwisp', [8, 8], 29, 26.5);
+  sp('gnashjaw', [8, 8], 18, 20); sp('bogthrall', [8, 8], 16, 22); sp('bogthrall', [8, 8], 20, 22);
+  sp('bogthrall', [8, 8], 7.5, 12); sp('bogthrall', [8, 8], 9.5, 14); sp('rotwisp', [8, 8], 6, 14.5); sp('rotwisp', [8, 8], 10.5, 11.5);
+  sp('warrenlurker', [8, 8], 26.5, 12); sp('warrenlurker', [8, 8], 28.5, 14); sp('bogthrall', [8, 8], 29.5, 11.5);
+  sp('sallow', [9, 9], 18, 5);
+  for (const [x, y, w] of [[13, 5.5, 1], [23, 5.5, 1], [14, 8.5, 2], [22, 8.5, 2]]) sp('sallowbrood', [8, 8], x, y, { dorm: w, own: 'sallow' });
+  m.links();
+  return m;
+}
+function genSlagmaw() {
+  const m = genCave('slagmaw', 38, 42, 9393, [[19, 37, 3.2, 2.6], [9, 30, 4.4, 3.4], [29, 30, 4.4, 3.4], [19, 23, 4.8, 3.3], [8.5, 15, 4.2, 3.3], [29.5, 15, 4.2, 3.3], [19, 6.5, 6.8, 4.6]],
+    [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 5], [4, 6], [5, 6]],
+    { mote: '#ffb060', rocks: .3, minN: 5, litter: .07, nook: r => r() < .35 ? D_.MENHIR : D_.ROCK, floorDeco: () => D_.BONES, name: 'The Slagmaw Deeps', out: [13.5, 27.2], outLabel: 'Back to the Cinder Rifts' });
+  m.dun = 1; m.heat = 1;
+  const ex = m.portals[0]; ex.to = 'rifts'; delete ex.door; delete ex.cave; ex.trap = 1; ex.up = 1; ex.verb = 'Climb up'; ex.y -= .3;
+  for (let y = 1; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) { const i = idx(m, x, y); if (!m.solid[i] && Math.sin(x * .7 + y * .45) + Math.cos(y * .55 - x * .5) > 1.1) m.ground[i] = T_.DIRT; }
+  // lava vents along the walls of each hall
+  for (const [x, y] of [[5.5, 30.5], [33.5, 29.5], [14.5, 21.5], [24.5, 24.5], [5.5, 13.5], [33.5, 16.5], [13.5, 4.5], [25.5, 4.5]]) {
+    const i = idx(m, Math.floor(x), Math.floor(y)); if (m.solid[i]) continue; m.deco[i] = 0; m.solid[i] = 1; m.objects.push({ type: 'fire', x, y }); m.lights.push({ x, y, r: 3, c: '255,130,40' });
+  }
+  for (const [x, y] of [[19, 36], [9, 29.5], [29, 29.5], [19, 22.5], [8.5, 14.5], [29.5, 14.5], [19, 9]]) m.lights.push({ x, y, r: 2.6, c: '255,170,90', z: 2.2 });
+  const sp = (mob, lv, x, y, o) => { const [a, b] = m.near(x, y); m.spawns.push({ mob, lv, x: a, y: b, noRespawn: 1, ...o }); };
+  sp('cindertroll', [14, 14], 8, 29); sp('cindertroll', [14, 14], 10, 31); sp('riftflame', [14, 14], 7, 32);
+  sp('magmaraptor', [14, 14], 28, 29); sp('magmaraptor', [14, 14], 30, 31); sp('magmaraptor', [14, 15], 27, 31.5);
+  sp('slagfist', [14, 14], 19, 22); sp('magmaraptor', [14, 15], 17, 24); sp('riftflame', [14, 15], 21, 24);
+  sp('cindertroll', [14, 15], 8, 14); sp('riftflame', [14, 15], 6.5, 16.5); sp('riftflame', [15, 15], 10.5, 13);
+  sp('magmaraptor', [15, 15], 28.5, 14); sp('magmaraptor', [15, 15], 31, 16); sp('cindertroll', [15, 15], 30, 13);
+  sp('korrath', [15, 15], 19, 5);
+  for (const [x, y, w] of [[13.5, 7, 1], [24.5, 7, 1], [14.5, 9.5, 2], [23.5, 9.5, 2]]) sp('slagspawn', [14, 14], x, y, { dorm: w, own: 'korrath' });
+  m.links();
+  return m;
+}
+// the doors in: a hatch in the Mirefen, a cave in the west of the Rifts
+function phase4bWorld() {
+  G.maps.rotroot = genRotroot(); G.maps.slagmaw = genSlagmaw();
+  Object.assign(AMB, {
+    rotroot: [{ col: '#c8f090', n: 2.5, vy: -.15, dur: 4, sz: .05, blink: 1 }, { col: '#8ab060', n: 1.5, vx: .1, vy: .05, dur: 5, sz: .04 }],
+    slagmaw: [{ col: '#ffb040', n: 3.5, vy: -.5, dur: 2.4, sz: .06, blink: 1 }, { col: '#c8c0b8', n: 1.2, vx: .15, vy: .1, dur: 5, sz: .05 }],
+  });
+  const W = G.maps.world, R = G.maps.rifts;
+  for (const [m, x, y] of [[W, 95.5, 70.5], [R, 13.5, 25.5]]) { m.spawns = m.spawns.filter(s => Math.hypot(s.x - x, s.y - y) > 4); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = idx(m, Math.floor(x) + dx, Math.floor(y) + dy); m.solid[i] = 0; m.deco[i] = 0; } }
+  W.portals.push({ x: 95.5, y: 70.5, r: .9, to: 'rotroot', tx: 18.5, ty: 36.6, label: 'The Rotroot Warrens', verb: 'Go down', trap: 1, minLvl: 6, sugLvl: 8 });
+  W.lights.push({ x: 95.5, y: 70.5, r: 2.2, c: '170,230,110' });
+  R.portals.push({ x: 13.5, y: 25.5, r: .9, to: 'slagmaw', tx: 19.5, ty: 38.6, label: 'The Slagmaw Deeps', verb: 'Go down', trap: 1, minLvl: 12, sugLvl: 14 });
+  R.lights.push({ x: 13.5, y: 25.5, r: 2.4, c: '255,150,60' });
+}
+// a dungeon starts fresh each time you walk in, with its adds asleep in the boss room
+const prevPopulate = populateMap;
+populateMap = function (m) { prevPopulate(m); if (m.dun) for (const e of m.ents) if (e.kind === 'mob' && e.sp && e.sp.dorm) dunSleep(e); };
+const prevEnterMap = enterMap;
+enterMap = function (id, x, y) { const m = G.maps[id]; if (m && m.dun && (!G.map || G.map.id !== id)) populateMap(m); return prevEnterMap(id, x, y); };
+function dunSleep(e) { e.dead = true; e.hp = 0; e.auras = []; e.state = 'idle'; e.target = null; e.thr = null; e.respawnT = Infinity; e.deadT = 99; e.credited = true; }
+
+// ---- enemies that grow with the group: dungeon enemies and rare elites, measured when they are at rest
+function dunBaseHp(e) { const d = e.def; let hp = (75 + 45 * (e.lvl - 1)) * (d.hpM || 1); if (d.ranged) hp *= .85; return Math.round(hp); }
+function dunHeroes(e, r) {
+  const p = G.player, out = []; if (!p.dead && p.mapId === G.map.id && dist(e, p) < r) out.push(p);
+  if (Net.role === 'host') for (const g of Net.oth) if (Net.live(g) && dist(e, g) < r) out.push(g);
+  return out;
+}
+function dunGrow(e, n) { return Math.round(dunBaseHp(e) * (1 + (e.def.elite ? .75 : .45) * (n - 1))); }
+function dunScale() {
+  const m = G.map, p = G.player; if (!m || !p || (Net.role !== 'host' && Net.role !== 'solo')) return;
+  const all = 1 + (Net.role === 'host' ? Net.oth.filter(g => Net.live(g)).length : 0);
+  for (const e of m.ents) {
+    if (e.kind !== 'mob' || e.dead || e.state !== 'idle' || e.hp < e.maxhp || e.def.boss || e.def.duel) continue;
+    if (!m.dun && !e.def.rare) continue;
+    const n = Math.min(4, m.dun ? all : 1 + (Net.role === 'host' ? Net.oth.filter(g => Net.live(g) && dist(e, g) < 20).length : 0));
+    const want = dunGrow(e, n); if (e.maxhp !== want) { e.maxhp = e.hp = want; if (e.def.dboss && n > 1 && dist(e, p) < 16) UI.toast(e.def.dboss.title + ' grows stronger against ' + n + ' heroes', '#ff9a6a'); }
+  }
+}
+
+// ---- the bosses
+const DSAY = ['Rot rises!', 'Breathe deep, little lights...', 'Wake, my brood!', 'The slag remembers!', 'Burn!', 'Rise, children of the forge!', 'Mother is ANGRY!', 'THE FORGE ROARS!', 'Feel the heat!'];
+const DCOL = ['255,60,40', '150,230,90', '255,140,40', '190,255,120'];
+function dunSay(e, s, big) {
+  floatText(e.x, e.y - 2.8, DSAY[s], s < 3 || s === 6 ? '#c8ff80' : '#ffb060', big ? 18 : 15);
+  if (big) { UI.toast(e.def.dboss.title + ': ' + DSAY[s], s < 3 || s === 6 ? '#c8ff80' : '#ffb060'); SFX.boss(); }
+  if (Net.role === 'host' && Net.shared(e)) Social.push({ k: 'dsay', m: G.map.id, i: e.sp.i, w: s, b: big ? 1 : 0 });
+}
+function dunTele(e, pts, r, tt, dmg, c) {
+  pts = pts.slice(0, 6);
+  for (const q of pts) G.tele.push({ x: q.x, y: q.y, r, t: 0, total: tt, dmg, src: e, col: DCOL[c] });
+  if (Net.role === 'host' && Net.shared(e)) Social.push({ k: 'dtl', m: G.map.id, i: e.sp.i, p: pts.map(q => [Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10]), r, tt, d: Math.round(dmg), c });
+}
+function dunWake(e, w, T) {
+  const m = G.map, n = Math.min(4, 1 + (Net.role === 'host' ? Net.oth.filter(g => Net.live(g)).length : 0));
+  for (const o of m.ents) {
+    if (o.kind !== 'mob' || !o.sp || o.sp.dorm !== w || o.sp.own !== e.key || !o.dead) continue;
+    Object.assign(o, makeMob(o.sp), { id: o.id }); o.maxhp = o.hp = dunGrow(o, n);
+    burst(o.x, o.y, e.key === 'korrath' ? '#ffb040' : '#b8ff5a', 16, 3);
+    enterCombat(o, T && T !== G.player ? T : undefined);
+  }
+}
+function dunReset(e) {
+  e.ds = null; e.enraged = false;
+  for (const o of G.map.ents) if (o.kind === 'mob' && o.sp && o.sp.own === e.key) dunSleep(o);
+  G.tele = G.tele.filter(t => t.src !== e);
+}
+// host or solo only: followers' copies just follow the host's
+function dunBoss(e, T, dt) {
+  const D = e.def.dboss, st = e.ds || (e.ds = { a: 6, b: 12, c: 5, w: 0 }), f = e.hp / e.maxhp, sal = e.key === 'sallow';
+  if (st.w < 1 && f < D.add1) { st.w = 1; dunWake(e, 1, T); dunSay(e, sal ? 2 : 5, 1); }
+  if (st.w < 2 && f < D.add2) { st.w = 2; dunWake(e, 2, T); dunSay(e, sal ? 2 : 5, 1); }
+  if (!e.enraged && f < .15) { e.enraged = true; dunSay(e, sal ? 6 : 7, 1); }
+  st.a -= dt; st.b -= dt; st.c -= dt;
+  const H = dunHeroes(e, 14);
+  if (sal) {
+    // rot pools under everyone: step out of them
+    if (st.a <= 0 && H.length) { st.a = e.enraged ? 8 : 10.5; dunTele(e, H.map(h => ({ x: h.x, y: h.y })), 1.5, 1.7, e.dmg * 1.6, 1); dunSay(e, 0); }
+    // spores fill the room: too wide to dodge, so the healer earns their keep
+    if (f < .6 && st.b <= 0) { st.b = 16; e.winding = 1.1; dunTele(e, [{ x: e.x, y: e.y }], 7.5, 2.4, e.dmg * .7, 3); dunSay(e, 1, 1); return true; }
+  } else {
+    // a slam on whoever holds him: the tank steps out, or takes it
+    if (st.c <= 0 && dist(e, T) < 3.5) { st.c = e.enraged ? 7 : 9; e.winding = 1.25; dunTele(e, [{ x: T.x, y: T.y }], 2.1, 1.25, e.dmg * 2.2, 0); dunSay(e, 3); return true; }
+    // eruptions under everyone and around him
+    if (st.a <= 0 && H.length) { st.a = e.enraged ? 9 : 12; const pts = H.map(h => ({ x: h.x, y: h.y })); for (let i = 0; i < 2; i++) { const a = Math.random() * TAU, r = rnd(2, 4.5), x = e.x + Math.cos(a) * r, y = e.y + Math.sin(a) * r; if (!isSolid(G.map, Math.floor(x), Math.floor(y))) pts.push({ x, y }); } dunTele(e, pts, 1.4, 1.7, e.dmg * 1.5, 2); dunSay(e, 4); }
+    // a wave of slag through the whole hall
+    if (f < .5 && st.b <= 0) { st.b = 15; e.winding = 1.2; dunTele(e, [{ x: e.x, y: e.y }], 8, 2.4, e.dmg * .8, 2); dunSay(e, 8, 1); return true; }
+  }
+  return false;
+}
+function dunBossDown(t, credit) {
+  const p = G.player;
+  for (const o of G.map.ents) if (o.kind === 'mob' && o.sp && o.sp.own === t.key && !o.dead) dunSleep(o);
+  G.tele = G.tele.filter(x => x.src !== t);
+  UI.banner('Dungeon cleared', t.def.dboss.title + ' has fallen'); SFX.complete();
+  if (!credit) return;
+  const d = p.flags.dun || (p.flags.dun = {}); d[t.key] = (d[t.key] | 0) + 1;
+  const slot = () => Math.random() < .3 ? 'weapon' : pick(['head', 'chest', 'hands', 'legs', 'trinket']);
+  addItem(p, genItem(slot(), t.lvl + 1, 3, p.cls, t.def.zone));
+  if (Math.random() < (t.key === 'korrath' ? .5 : .3)) addItem(p, genItem(slot(), t.lvl + 1, 4, p.cls, t.def.zone));
+  titleCheck(p); markSave();
+}
+// what the host's bosses send the group
+function dunMoment(g, ev) {
+  if (ev.k !== 'dtl' && ev.k !== 'dsay') return false;
+  if (Net.role !== 'follow' || g.peer !== Net.hostPeer) return true;
+  const e = Net.mobAt(ev.i, ev.m); if (!e || !e.def.dboss || e.dead) return true;
+  if (ev.k === 'dsay') {
+    const s = Math.round(socNum(ev.w, 0, DSAY.length - 1, 0)), big = ev.b === 1, warm = s < 3 || s === 6 ? '#c8ff80' : '#ffb060';
+    floatText(e.x, e.y - 2.8, DSAY[s], warm, big ? 18 : 15); if (big) { UI.toast(e.def.dboss.title + ': ' + DSAY[s], warm); SFX.boss(); }
+  } else {
+    const M = G.map, c = DCOL[Math.round(socNum(ev.c, 0, DCOL.length - 1, 0))] || DCOL[0], r = socNum(ev.r, .5, 9, 1.5), tt = socNum(ev.tt, .3, 3, 1.5), d = socNum(ev.d, 0, 5000, 0);
+    for (const q of (Array.isArray(ev.p) ? ev.p : []).slice(0, 6)) if (Array.isArray(q)) G.tele.push({ x: socNum(q[0], 0, M.w, e.x), y: socNum(q[1], 0, M.h, e.y), r, t: 0, total: tt, dmg: d, src: e, col: c });
+  }
+  return true;
+}
+const prevP4Moment = phase4Moment;
+phase4Moment = function (g, e) { return dunMoment(g, e) || prevP4Moment(g, e); };
+let dunScaleT = 0;
+const prevTick4b = Social.tick; Social.tick = function (dt) { prevTick4b.call(this, dt); dunScaleT -= dt; if (dunScaleT <= 0) { dunScaleT = 1; dunScale(); } };
 
 // ---------- sound ----------
 const SFXx = {
