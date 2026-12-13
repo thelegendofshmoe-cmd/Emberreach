@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612150310">
+<meta name="emberreach-build" content="202612150330">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -2007,6 +2007,12 @@ const LOOK_EXTRA = { marks: ['None', 'Freckles', 'War paint', 'Scar', 'Rune mark
 const PET_ACCS = ['None', 'Collar', 'Bandana', 'Bell', 'Flowers', 'Cape'];
 const PET_ACC_COLS = ['#b8312f', '#2b5aa8', '#e0a43a', '#3f6b3a', '#7a3aa8', '#d8d4c8', '#2a9a8a', '#a83a6a'];
 function paintedKey(cls, rc, n) { return 'hero:' + (RACES[rc] || RACES[0]).id + '_' + cls + (n > 1 ? '_' + n : ''); }
+// a starting look for a class: the first race that has a painted body for it, with that race's own skin, ears, eyes and beard
+function paintedLookFor(cls) {
+  const l = { ...LOOK_DEFAULT[cls] }, rc = RACES.findIndex((r, i) => paintedCount(cls, i) > 0);
+  if (rc > 0) { const r = RACES[rc]; Object.assign(l, { rc, sk: r.sk, ea: r.ea, ey: r.ey, bd: r.bd || 0 }); }
+  return l;
+}
 function paintedCount(cls, rc) { let n = 0; while (n < 8 && SHEETS[paintedKey(cls, rc, n + 1)]) n++; return n; }
 function heroFig(cls, l) {
   const skin = LOOK.skins[l.sk][1], hair = LOOK.hairCols[l.hc], of = LOOK.outfits[l.of], tr = LOOK.trims[l.tr];
@@ -6699,7 +6705,7 @@ const UIx = {
       let notes = '';
       if (note) notes += `<p class="lkNote hi">${esc(note)}</p>`;
       if (tab[0] === 'hair' && cv.includes('hair')) notes += `<p class="lkNote">Your ${gearName} covers your hair. <button class="chip" data-k="hg" data-v="0">Take it off</button></p>`;
-      if (tab[0] === 'race') notes += `<p class="lkNote">Each race has its own look and a small bonus. Any race can play any class.${pt ? ' Every race and class has its own painted look.' : ''}${l.hg && !pt ? ` <button class="chip" data-k="hg" data-v="0">Take off ${esc(gearName)}</button>` : ''}</p>`;
+      if (tab[0] === 'race') notes += `<p class="lkNote">Each race has its own look and a small bonus. Any race can play any class.${pt ? ' This race has a painted look for this class.' : ''}${l.hg && !pt ? ` <button class="chip" data-k="hg" data-v="0">Take off ${esc(gearName)}</button>` : ''}</p>`;
       if (tab[0] === 'face') notes += `<p class="lkNote">Face details show on your portrait and in close-up. In the world your hero is drawn small.</p>`;
       if (tab[0] === 'face' && cv.includes('ears')) notes += `<p class="lkNote">Your ${gearName} covers your ears.</p>`;
       if (tab[0] === 'gear' && cv.includes('acc')) notes += `<p class="lkNote">Your ${gearName} hides your ${esc(LOOK_EXTRA.accs[l.ac].toLowerCase())}.</p>`;
@@ -6778,7 +6784,7 @@ const UIx = {
         <input type="text" id="nm" maxlength="16" placeholder="Name your hero" value="${esc(this.pendingName || '')}" aria-label="Hero name">
         ${replacing ? '<p style="color:var(--dim);margin:0;font-size:14px">Your other heroes stay saved. Switch between them from the Menu.</p>' : ''}
         <div class="tbtns"><button class="btn pri" id="tGo">Begin the adventure</button><button class="btn" id="tBack">Back</button></div></div>`;
-        const look = looks[sel] || (looks[sel] = { ...LOOK_DEFAULT[sel] });
+        const look = looks[sel] || (looks[sel] = paintedLookFor(sel));
         this.lookEditor($('#lkBox'), sel, look, (l) => { looks[sel] = l; const h = $('#lkTitle'); if (h) h.textContent = 'Your ' + raceOf(l).name + ' ' + C.name; });
         $('#tGo').onclick = () => {
           SFX.unlock(); const nm = ($('#nm').value || '').trim().replace(/[<>]/g, '').slice(0, 16) || pick(['Aldric', 'Seren', 'Bryn', 'Kael', 'Mira', 'Tobin', 'Ysolde', 'Rowan']);
@@ -6791,7 +6797,11 @@ const UIx = {
       <div class="classes">${Object.keys(CLASSES).map(k => `<button class="cls${k === sel ? ' on' : ''}" data-c="${k}"><canvas width="14" height="18" data-s="${k}"></canvas><b>${CLASSES[k].name}</b><small>${CLASSES[k].res} · ${CLASSES[k].diff}</small></button>`).join('')}</div>
       <div class="clsinfo"><b style="color:var(--gold)">${C.name}</b>: ${C.blurb}${sel === 'ranger' ? ' <b style="color:#9aff8a">Can tame wild beasts as pets.</b>' : ''}<div style="margin-top:6px"><b style="color:var(--gold)">${C.trait.n}:</b> ${C.trait.d}</div><ul>${C.abil.map(a => `<li><b style="color:var(--ink)">${ABIL[a].name}</b> (level ${ABIL[a].lvl}): ${ABIL[a].desc}</li>`).join('')}</ul></div>
       <div class="tbtns"><button class="btn pri" id="tNext">Next: race and looks</button>${replacing ? '<button class="btn" id="tBack">Back</button>' : ''}</div></div>`;
-      t.querySelectorAll('canvas[data-s]').forEach(c => paintFig(c, heroFullFig(c.dataset.s, looks[c.dataset.s] || LOOK_DEFAULT[c.dataset.s]), 56, 72));
+      // the cards show a painted race for each class; hero sheets load in the background, so repaint as they arrive
+      const heroN = () => Object.keys(SHEETS).filter(k => k.startsWith('hero:')).length;
+      const paintCards = () => t.querySelectorAll('canvas[data-s]').forEach(c => paintFig(c, heroFullFig(c.dataset.s, looks[c.dataset.s] || paintedLookFor(c.dataset.s)), 56, 72));
+      paintCards();
+      if (!IS_NODE) { let n = heroN(), tries = 0; clearInterval(this.clsPoll); this.clsPoll = setInterval(() => { if (!t.querySelector('canvas[data-s]') || ++tries > 40) return clearInterval(this.clsPoll); const m = heroN(); if (m !== n) { n = m; paintCards(); } }, 500); }
       t.querySelectorAll('.cls').forEach(b => b.onclick = () => { sel = b.dataset.c; this.pendingCls = sel; SFX.click(); render(); });
       $('#tNext').onclick = () => { SFX.click(); step = 2; if (this.lkView) this.lkView.tab = 'race'; render(); t.scrollTop = 0; };
       const bk = $('#tBack'); if (bk) bk.onclick = () => this.title();
