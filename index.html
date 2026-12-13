@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612230100">
+<meta name="emberreach-build" content="202612240100">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -4757,7 +4757,7 @@ function populateMap(m) {
 }
 function initWorld() {
   G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto(); G.maps.lampvault = genLampVault(); G.maps.badlands = genBadlands(); G.maps.rifts = genRifts();
-  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world); phase4bWorld(); phase5World(); phase5bWorld();
+  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world); phase4bWorld(); phase5World(); phase5bWorld(); phase5cWorld();
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -7340,7 +7340,7 @@ const MUSIC = {
     const p = G.player, m = G.map;
     if (inCombat(p) && m.ents.some(e => e.kind === 'mob' && !e.dead && e.def.boss && e.state === 'combat')) return 'boss';
     if (m.id === 'world') return { town: 'town', meadow: 'meadow', forest: 'forest', ridge: 'ridge', swamp: 'swamp', grave: 'grave', river: 'meadow' }[G.region] || this.cur || 'meadow';
-    if (['inn', 'cellar', 'shop', 'chapel', 'cottage', 'pim'].includes(m.id)) return 'interior';
+    if (['inn', 'cellar', 'shop', 'chapel', 'cottage', 'pim', 'homestead'].includes(m.id)) return 'interior';
     return 'dungeon';
   },
   stop() { const a = SFXx.ac; if (this.bus && a) { const b = this.bus; b.gain.setTargetAtTime(0, a.currentTime, .4); setTimeout(() => { try { b.disconnect(); } catch (e) { } }, 3000); } this.bus = null; this.cur = null; },
@@ -9276,6 +9276,444 @@ Object.assign(UIx, {
     back.parentNode.parentNode.insertBefore(d, back.parentNode);
     d.querySelectorAll('[data-mo]').forEach(x => x.onclick = () => { SFX.click(); p.flags.mount = x.dataset.mo; if (p.mounted) { setMounted(p, false, true); } markSave(); this.renderStyle(); });
     d.querySelectorAll('[data-rd]').forEach(x => x.onclick = () => { SFX.click(); p.flags.ride = +x.dataset.rd; if (!p.flags.ride && p.mounted) setMounted(p, false); markSave(); this.renderStyle(); });
+  };
+}
+
+// ---------- Phase 5, part 3: seasonal festivals and your own hearth ----------
+// ---- festivals: Hearthfest in winter, the Harvest Festival in autumn. While one runs, Brightwater is decorated,
+// a festival keeper stands by the fountain with three short tasks a day, and festival tokens buy a costume,
+// a companion, dyes and a festive corner for your hearth.
+const FEST = {
+  hearth: { n: 'Hearthfest', tok: 'Hearthfest Embers', tok1: 'Hearthfest Ember', col: '#ff7a4a', from: [12, 1], to: [1, 6], when: 'from December 1 to January 6',
+    hi: 'Hearthfest! The longest nights, the brightest lamps. Lend a hand and I\'ll pay you in embers from the great Hearth itself.',
+    tasks: [
+      { id: 'lan', n: 'Light the Lanterns', how: 'Light the five festival lanterns around Brightwater', c: 5 },
+      { id: 'visit', n: 'Warm Cider', how: 'Share warm cider with three townsfolk by talking to them', c: 3 },
+      { id: 'kill', n: 'Safe Roads Home', how: 'Defeat ten enemies outdoors', c: 10 },
+    ] },
+  harvest: { n: 'Harvest Festival', tok: 'Harvest Tokens', tok1: 'Harvest Token', col: '#e8a030', from: [9, 15], to: [11, 10], when: 'from September 15 to November 10',
+    hi: 'The fields are in and the tables are out! Help fill the feast and I\'ll pay you in harvest tokens.',
+    tasks: [
+      { id: 'gath', n: 'Bring In the Harvest', how: 'Gather six herbs or ore', c: 6 },
+      { id: 'fish', n: 'Fish for the Feast', how: 'Catch three fish', c: 3 },
+      { id: 'kill', n: 'Scare Off the Pests', how: 'Defeat ten enemies outdoors', c: 10 },
+    ] },
+};
+const FEST_SHOP = {
+  hearth: [
+    { id: 'hcap', kind: 'cos', n: 'Hearthfest cap and scarf', d: 'A red cap with a white pom, and a scarf to match', cost: 12 },
+    { id: 'snowhare', kind: 'comp', n: 'Snow Hare', d: 'A white hare that hops along beside you', cost: 20 },
+    { id: 'hollyred', kind: 'dye', n: 'Holly Red dye', cost: 5 },
+    { id: 'frost', kind: 'dye', n: 'Frost White dye', cost: 5 },
+    { id: 'hearthtree', kind: 'furn', n: 'Hearthfest tree', d: 'A little lit tree for the festive corner of your hearth', cost: 8 },
+  ],
+  harvest: [
+    { id: 'strawhat', kind: 'cos', n: 'Harvest straw hat', d: 'A wide straw hat with a ribbon', cost: 12 },
+    { id: 'haypup', kind: 'comp', n: 'Hay Pup', d: 'A sandy pup that trots along beside you', cost: 20 },
+    { id: 'pumpkin', kind: 'dye', n: 'Pumpkin dye', cost: 5 },
+    { id: 'wheat', kind: 'dye', n: 'Wheat Gold dye', cost: 5 },
+    { id: 'harvest', kind: 'furn', n: 'Harvest table', d: 'Pumpkins and a sheaf for the festive corner of your hearth', cost: 8 },
+  ],
+};
+const COSTUMES = { hcap: 'Hearthfest cap and scarf', strawhat: 'Harvest straw hat' };
+DYES.push({ id: 'hollyred', n: 'Holly Red', c: '#b8202a', fest: 1 }, { id: 'frost', n: 'Frost White', c: '#dce8f0', fest: 1 }, { id: 'pumpkin', n: 'Pumpkin', c: '#e07a1a', fest: 1 }, { id: 'wheat', n: 'Wheat Gold', c: '#d8b860', fest: 1 });
+for (const d of DYES) DYE[d.id] = d;
+COMPANIONS.push({ id: 'snowhare', n: 'Snow Hare', spr: 'lynx', sc: .42, dye: '#eef2f6', fest: 1 }, { id: 'haypup', n: 'Hay Pup', spr: 'wolf', sc: .48, dye: '#c8a060', fest: 1 });
+for (const c of COMPANIONS) COMP[c.id] = c;
+Object.assign(STYLE_SPOT, { snowhare: 'A snow hare comes from the Hearthfest keeper in winter.', haypup: 'A hay pup comes from the Harvest Festival keeper in autumn.' });
+TITLES.push({ id: 'merry', n: 'the Merrymaker', how: 'Finish 20 Hearthfest tasks', ok: p => ((p.flags.festN || {}).hearth | 0) >= 20 },
+  { id: 'harvesthand', n: 'Harvest Hand', how: 'Finish 20 Harvest Festival tasks', ok: p => ((p.flags.festN || {}).harvest | 0) >= 20 });
+for (const t of TITLES) TITLE[t.id] = t;
+
+const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function season() {
+  if (G.seasonForce !== undefined) return G.seasonForce;
+  const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
+  for (const k in FEST) { const F = FEST[k], a = F.from[0] * 100 + F.from[1], b = F.to[0] * 100 + F.to[1]; if (a <= b ? md >= a && md <= b : md >= a || md <= b) return k; }
+  return null;
+}
+function festState(p) {
+  const ev = season(); if (!ev || !p || !p.flags) return null;
+  let f = p.flags.fest; const day = dayKey();
+  if (!f || f.day !== day || f.ev !== ev) f = p.flags.fest = { day, ev, n: {}, cl: {}, lit: [], seen: [] };
+  return f;
+}
+function festBump(p, id, by = 1) {
+  const f = festState(p); if (!f) return; const T = FEST[f.ev].tasks.find(t => t.id === id); if (!T || f.cl[id]) return;
+  const was = f.n[id] | 0; if (was >= T.c) return; f.n[id] = Math.min(T.c, was + by);
+  if (f.n[id] >= T.c) { UI.toast(FEST[f.ev].n + ': ' + T.n + ' done. See the festival keeper by the fountain', FEST[f.ev].col); SFX.quest(); }
+  markSave();
+}
+function festClaim(p, id) {
+  const f = festState(p); if (!f) return; const F = FEST[f.ev], T = F.tasks.find(t => t.id === id); if (!T || f.cl[id] || (f.n[id] | 0) < T.c) return;
+  f.cl[id] = 1; const tk = p.flags.tok || (p.flags.tok = {}); let n = 1;
+  const all = F.tasks.every(t => f.cl[t.id]); if (all) n++;
+  tk[f.ev] = (tk[f.ev] | 0) + n; const fn = p.flags.festN || (p.flags.festN = {}); fn[f.ev] = (fn[f.ev] | 0) + 1;
+  const gold = 8 + p.lvl * 2; p.gold += gold; gainXP(p, Math.round((XP_NEED[Math.min(p.lvl, 14)] || 1000) * .06));
+  UI.toast('+' + n + ' ' + (n > 1 ? F.tok : F.tok1) + ' and ' + gold + ' gold' + (all ? '. All three done today, with a bonus ember' : ''), F.col); SFX.complete();
+  titleCheck(p); markSave();
+}
+function festBuy(p, it) {
+  const ev = season(); if (!ev) return; const tk = p.flags.tok || (p.flags.tok = {}); if ((tk[ev] | 0) < it.cost || festOwns(p, it)) return;
+  tk[ev] -= it.cost;
+  if (it.kind === 'cos') { (p.flags.cosOwn = p.flags.cosOwn || {})[it.id] = 1; p.flags.cos = it.id; UI.toast('Costume: ' + it.n + '. Wear it or take it off in Hero > Style', FEST[ev].col); Social.styleDue && Social.styleDue(); }
+  else if (it.kind === 'comp') { (p.flags.comps = p.flags.comps || {})[it.id] = 1; p.flags.comp = it.id; compSync(); UI.toast(it.n + ' joins you', FEST[ev].col); }
+  else if (it.kind === 'dye') giveDye(p, it.id);
+  else if (it.kind === 'furn') { homeOf(p).own[it.id] = 1; UI.toast(it.n + ' is waiting at your hearth, south of the fountain', FEST[ev].col); }
+  SFX.loot(); markSave();
+}
+function festOwns(p, it) {
+  return it.kind === 'cos' ? !!(p.flags.cosOwn || {})[it.id] : it.kind === 'comp' ? !!(p.flags.comps || {})[it.id] : it.kind === 'dye' ? ownsDye(p, it.id) : !!homeOf(p).own[it.id];
+}
+// the keeper, the lanterns and the decorations all sit around the fountain
+NPCS.push({ id: 'festkeep', name: 'Merrow Fenn', title: 'Festival Keeper', map: 'world', x: 66.5, y: 73.5, spr: 'villager2', show: () => !!season(), hi: 'Festivals are the best of Brightwater.' });
+const FEST_SPOTS = { lan: [], deco: [], tree: null };
+
+// ---- your own hearth: a small house south of the fountain. Furnish it, set trophies on the plinths,
+// keep your steed in the stable, and friends can visit from your card.
+const HOME_DOOR = [69, 90.7], HOME_OUT = [69, 91.5];
+INTERIOR_EXIT.homestead = HOME_OUT;
+REGIONS.homestead = { name: 'Your Hearth', lv: '', tint: null };
+const FURN = {
+  b: { n: 'Bed', opts: [{ id: 'bed', n: 'Plain bed', d: 'BED', v: 0, gold: 0 }] },
+  t: { n: 'Table', opts: [{ id: 'table', n: 'Oak table', d: 'TABLE', v: 0, gold: 40 }, { id: 'table2', n: 'Round table', d: 'TABLE', v: 1, gold: 55 }, { id: 'table3', n: 'Long table', d: 'TABLE', v: 2, gold: 70 }] },
+  s: { n: 'Shelves', opts: [{ id: 'shelf', n: 'Bookshelves', d: 'SHELF', v: 0, gold: 30 }, { id: 'goods', n: 'Pantry shelves', d: 'GOODS', v: 0, gold: 30 }, { id: 'herbs', n: 'Drying racks', d: 'HERBS', v: 0, gold: 25 }] },
+  c: { n: 'Corner', opts: [{ id: 'keg', n: 'Ale keg', d: 'KEG', v: 0, gold: 25 }, { id: 'cauldron', n: 'Cauldron', d: 'CAULDRON', v: 0, gold: 45 }, { id: 'chest', n: 'Old chest', d: 'CHEST', v: 0, gold: 35 }, { id: 'pots', n: 'Clay pots', d: 'POT', v: 1, gold: 15 }] },
+  f: { n: 'Festive corner', opts: [{ id: 'hearthtree', n: 'Hearthfest tree', fest: 'hearth' }, { id: 'harvest', n: 'Harvest table', fest: 'harvest' }] },
+};
+const FURN_BY = {}; for (const k in FURN) for (const o of FURN[k].opts) FURN_BY[o.id] = Object.assign(o, { slot: k });
+function homeOf(p) { const h = p.flags.home || (p.flags.home = { own: { bed: 1 }, s: { b: 'bed' }, x: [] }); h.own = h.own || {}; h.s = h.s || {}; h.x = h.x || []; return h; }
+function trophyOpts(p) {
+  const out = [];
+  for (const k of Object.keys(p.flags.dun || {})) if (MOBS[k]) out.push(k);
+  for (const k of RARE_KEYS) if (((p.flags.rk || {})[k] || (p.journal || {})[k]) && MOBS[k]) out.push(k);
+  return out;
+}
+// what a hearth looks like, sent to friends so they can visit it: only known pieces and beasts pass
+function homeCode(p) { const h = homeOf(p); return { s: Object.assign({}, h.s), r: h.r || '', x: h.x.slice(0, 3) }; }
+function cleanHome(o) {
+  if (!o || typeof o !== 'object') return null; const s = {}, src = o.s && typeof o.s === 'object' ? o.s : {};
+  for (const k in FURN) { const v = src[k]; if (typeof v === 'string' && FURN_BY[v] && FURN_BY[v].slot === k) s[k] = v; }
+  return { s, r: typeof o.r === 'string' && DYE[o.r] ? o.r : '', x: (Array.isArray(o.x) ? o.x : []).filter(k => typeof k === 'string' && MOBS[k] && (MOBS[k].rare || MOBS[k].dboss)).slice(0, 3) };
+}
+function genHome(code) {
+  const c = cleanHome(code) || { s: {}, r: '', x: [] };
+  const [m, K] = makeRoom('homestead', 10, 8, { style: 'cottage', H: 3, bg: '#14100c', dim: .22, slab: '#4a3a2a', rug: c.r ? DYE[c.r].c : '#7a4a2a', decor: ['pic', 'win', 'win', 'pic'], decorRate: .55, mote: '#ffd890' });
+  K.put(1, 3, D_.FIREPLACE, 1);
+  const P = (slot, x, y, dir) => { const o = FURN_BY[c.s[slot]]; if (o && o.d && D_[o.d] !== undefined) K.put(x, y, D_[o.d], dir || 0, o.v); return !!o; };
+  P('b', 8, 3, 3); P('s', 2, 1); P('s', 6, 1); P('s', 7, 1); P('c', 8, 5);
+  if (P('t', 4, 4)) { K.put(3, 4, D_.STOOL); K.put(5, 4, D_.STOOL); }
+  K.rug(3, 3, 6, 5);
+  for (let i = 0; i < 3; i++) m.solid[idx(m, 3 + i, 1)] = 1;
+  m.solid[idx(m, 1, 5)] = 1;
+  K.door(4.5, 6.5, 'world', HOME_OUT[0], HOME_OUT[1], 'Out to Brightwater');
+  m.home = c; m.ledger = { x: 1.6, y: 1.6 }; m.plinths = [0, 1, 2].map(i => ({ x: 3.5 + i, y: 1.55, k: c.x[i] || null })); m.festive = c.s.f || null;
+  K.light(1.8, 3.5, 3.8, '255,140,60'); K.light(4.5, 4, 2.8, WARM, .9); K.light(4.5, 6, 2.2, '255,230,170'); K.light(4.5, 1.6, 2.2, '255,210,150', 1.6);
+  if (m.festive) K.light(1.5, 5.4, 2.2, m.festive === 'hearthtree' ? '255,200,120' : '255,170,60', 1);
+  return m;
+}
+function buildHome(code) { const m = genHome(code); G.maps.homestead = m; bakeMap(m); populateMap(m); return m; }
+const homeOwner = () => G.visit ? G.visit.peer : Social.myPeer;
+function visitHome(g) {
+  const p = G.player;
+  if (!g || !g.hd) return UI.toast('Their hearth is not open to visitors yet', '#ffb0a0');
+  if (inCombat(p) || p.dead) return UI.toast('Finish the fight first', '#ffb0a0');
+  if (G.map && G.map.dun) return UI.toast('Leave the dungeon first', '#ffb0a0');
+  G.visit = { peer: g.peer, name: g.name, code: g.hd };
+  UIx.close(); enterMap('homestead', 4.5, 5.6); UI.banner(g.name + '\'s hearth', 'Leave by the door to come out in Brightwater'); SFX.portal();
+}
+
+function phase5cWorld() {
+  const m = G.maps.world;
+  // the house, its yard and the stable
+  const S = (x, y, w, h, o) => { m.structs.push({ type: 'house', x, y, w, h, ...o }); for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const k = idx(m, i, j); m.solid[k] = 1; m.deco[k] = 0; } };
+  for (let j = 86; j <= 92; j++) for (let i = 65; i <= 74; i++) { const k = idx(m, i, j); if (m.deco[k] && m.solid[k] && m.ground[k] !== T_.WATER) { m.deco[k] = 0; m.solid[k] = 0; } else if (m.deco[k]) m.deco[k] = 0; }
+  S(67, 87, 4, 3, { roof: '#9a4a3a', mine: 1 });
+  for (const [x, y] of [[72, 87], [73, 87], [72, 88], [73, 88]]) m.solid[idx(m, x, y)] = 1;
+  m.stable = { x: 73, y: 89 };
+  m.spawns = m.spawns.filter(s => Math.hypot(s.x - 69, s.y - 89) > 7);
+  m.portals.push({ x: HOME_DOOR[0], y: HOME_DOOR[1], r: .9, to: 'homestead', tx: 4.5, ty: 5.6, label: 'Your Hearth', door: 1 });
+  m.lights.push({ x: 69.8, y: 90.6, r: 2.2, c: '255,200,120' });
+  for (let j = 90; j <= 92; j++) { const k = idx(m, 69, j); if (m.road) m.road[k] = 1; }
+  // festival spots: lanterns and decorations around the fountain, on open ground
+  const r = mulberry32(1225), taken = [], near = (x, y, d) => taken.some(o => Math.hypot(o[0] - x, o[1] - y) < d) || m.portals.some(o => Math.hypot(o.x - x, o.y - y) < 2.5) || NPCS.some(n => n.map === 'world' && Math.hypot(n.x - x, n.y - y) < 2) || VILLAGERS.some(v => Math.hypot(v.x - x, v.y - y) < 2);
+  const free = (x, y) => canStand(m, x, y, .45) && !m.solid[idx(m, Math.floor(x), Math.floor(y))] && m.regionAt(Math.floor(x), Math.floor(y)) === 'town';
+  // the keeper's spot first, just south-east of the fountain
+  for (const [x, y] of [[66.5, 73.5], [67.5, 73.5], [66.5, 74.5], [62.5, 73.5], [67.5, 71.5]]) if (free(x, y) && !near(x, y, 1)) { const N = NPCS.find(n => n.id === 'festkeep'); N.x = x; N.y = y; taken.push([x, y]); break; }
+  for (let t = 0; t < 4000 && (FEST_SPOTS.lan.length < 5 || FEST_SPOTS.deco.length < 8); t++) {
+    const a = r() * TAU, d = 3.5 + r() * 9, x = Math.floor(64.5 + Math.cos(a) * d) + .5, y = Math.floor(70.5 + Math.sin(a) * d) + .5;
+    if (!free(x, y) || near(x, y, 3.2)) continue;
+    const L = FEST_SPOTS.lan.length < 5 && (FEST_SPOTS.lan.length <= FEST_SPOTS.deco.length / 2);
+    (L ? FEST_SPOTS.lan : FEST_SPOTS.deco).push({ x, y, i: L ? FEST_SPOTS.lan.length : FEST_SPOTS.deco.length }); taken.push([x, y]);
+  }
+  for (const [x, y] of [[61.5, 69.5], [67.5, 69.5], [64.5, 67.5], [64.5, 73.5]]) if (free(x, y) && !near(x, y, 1.5)) { FEST_SPOTS.tree = { x, y }; break; }
+  G.maps.homestead = genHome(null);
+}
+
+// ---- drawing: festival decorations, lanterns, the stable, and the hearth's plinths, ledger and festive corner
+function drawLantern(c, x, y, lit, t, col) {
+  c.save(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(14,10,8,.9)';
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x, y + 1, 7, 3, 0, 0, TAU); c.fill();
+  c.fillStyle = '#3a2a1e'; c.fillRect(x - 1.6, y - 30, 3.2, 30); c.strokeRect(x - 1.6, y - 30, 3.2, 30);
+  c.fillRect(x - 1.6, y - 31, 9, 2.4);
+  const lx = x + 6.5, ly = y - 26;
+  c.strokeStyle = '#2a2018'; c.beginPath(); c.moveTo(lx, y - 29); c.lineTo(lx, ly - 4); c.stroke();
+  if (lit) { const g = c.createRadialGradient(lx, ly + 3, 1, lx, ly + 3, 16); g.addColorStop(0, col + 'aa'); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(lx, ly + 3, 16, 0, TAU); c.fill(); }
+  c.fillStyle = lit ? '#ffe2a0' : '#5a4a3a'; c.strokeStyle = 'rgba(14,10,8,.9)'; c.beginPath(); c.roundRect ? c.roundRect(lx - 4, ly - 3, 8, 11, 2) : c.rect(lx - 4, ly - 3, 8, 11); c.fill(); c.stroke();
+  if (lit) { c.fillStyle = col; c.beginPath(); c.ellipse(lx, ly + 3 + Math.sin(t * 7) * .6, 1.6, 2.6, 0, 0, TAU); c.fill(); }
+  c.fillStyle = '#b8202a'; c.beginPath(); c.moveTo(x - 1.6, y - 22); c.lineTo(x - 6, y - 17); c.lineTo(x - 1.6, y - 18); c.closePath(); c.fill();
+  c.restore();
+}
+function drawWreathPost(c, x, y, t) {
+  c.save(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(14,10,8,.9)';
+  c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x, y + 1, 8, 3, 0, 0, TAU); c.fill();
+  c.fillStyle = '#4a3424'; c.fillRect(x - 2, y - 24, 4, 24); c.strokeRect(x - 2, y - 24, 4, 24);
+  c.lineWidth = 4.5; c.strokeStyle = '#2a5a2a'; c.beginPath(); c.arc(x, y - 20, 6, 0, TAU); c.stroke();
+  c.lineWidth = 2; c.strokeStyle = '#3e7a3a'; c.beginPath(); c.arc(x, y - 20, 6, 0, TAU); c.stroke();
+  for (let i = 0; i < 5; i++) { const a = i * 1.26 + .3; c.fillStyle = i % 2 ? '#ffd86a' : '#d8282a'; c.beginPath(); c.arc(x + Math.cos(a) * 6, y - 20 + Math.sin(a) * 6, 1.4, 0, TAU); c.fill(); }
+  c.fillStyle = '#c8202a'; c.beginPath(); c.moveTo(x, y - 14); c.lineTo(x - 3.5, y - 10); c.lineTo(x - 1, y - 14); c.moveTo(x, y - 14); c.lineTo(x + 3.5, y - 10); c.lineTo(x + 1, y - 14); c.fill();
+  c.restore();
+}
+function drawFestTree(c, x, y, t, big) {
+  const k = big ? 1.6 : .75; c.save(); c.lineWidth = 1.3; c.strokeStyle = 'rgba(14,10,8,.9)';
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x, y + 1, 16 * k, 6 * k, 0, 0, TAU); c.fill();
+  c.fillStyle = '#5a3a24'; c.fillRect(x - 3 * k, y - 8 * k, 6 * k, 8 * k);
+  for (let i = 0; i < 3; i++) { const w = (17 - i * 4.5) * k, b = y - (7 + i * 13) * k, h = 19 * k; c.fillStyle = i % 2 ? '#2e6a38' : '#245a30'; c.beginPath(); c.moveTo(x - w, b); c.lineTo(x, b - h); c.lineTo(x + w, b); c.closePath(); c.fill(); c.stroke(); }
+  const cols = ['#ffd86a', '#ff6a4a', '#8ad0ff', '#ffe8c0'];
+  for (let i = 0; i < 14; i++) { const fy = .15 + (i * .37 % 1) * .8, row = y - (8 + fy * 40) * k, half = (17 - fy * 15) * k * .85, fx = x + Math.sin(i * 2.4) * half; const on = Math.sin(t * 3 + i) > -.3; c.fillStyle = on ? cols[i % 4] : '#4a4030'; c.beginPath(); c.arc(fx, row, 1.5 * k, 0, TAU); c.fill(); }
+  c.fillStyle = '#ffe070'; c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 2.2 * k : 5 * k; c.lineTo(x + Math.cos(a) * rr, y - 47 * k + Math.sin(a) * rr); } c.closePath(); c.fill(); c.stroke();
+  c.restore();
+}
+function drawHarvest(c, x, y, i) {
+  c.save(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(14,10,8,.9)';
+  c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x, y + 1, 13, 5, 0, 0, TAU); c.fill();
+  if (i % 2 === 0) {
+    // hay bale with a pumpkin on top
+    c.fillStyle = '#d8b050'; c.beginPath(); c.rect(x - 11, y - 11, 22, 11); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(120,80,20,.7)'; for (let k = -7; k <= 7; k += 4) { c.beginPath(); c.moveTo(x + k, y - 11); c.lineTo(x + k, y); c.stroke(); }
+    c.strokeStyle = 'rgba(14,10,8,.9)'; c.fillStyle = '#e8781a'; c.beginPath(); c.ellipse(x + 2, y - 16, 7, 5.5, 0, 0, TAU); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(150,60,10,.8)'; c.beginPath(); c.moveTo(x + 2, y - 21); c.lineTo(x + 2, y - 11); c.stroke();
+    c.fillStyle = '#4a6a2a'; c.fillRect(x + 1, y - 23.5, 2, 3);
+  } else {
+    // a corn sheaf and two pumpkins
+    c.fillStyle = '#c8a040'; c.beginPath(); c.moveTo(x - 5, y); c.lineTo(x - 2, y - 26); c.lineTo(x + 2, y - 26); c.lineTo(x + 5, y); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#9a3a2a'; c.fillRect(x - 4, y - 12, 8, 3);
+    for (const [dx, s] of [[-9, 5], [9, 6]]) { c.fillStyle = '#e8781a'; c.beginPath(); c.ellipse(x + dx, y - s * .8, s * 1.2, s, 0, 0, TAU); c.fill(); c.stroke(); }
+  }
+  c.restore();
+}
+function drawStable(c, x, y) {
+  c.save(); c.lineWidth = 1.3; c.strokeStyle = 'rgba(14,10,8,.9)';
+  c.fillStyle = '#6a4a30'; c.fillRect(x - 30, y - 34, 4, 34); c.fillRect(x + 26, y - 34, 4, 34); c.strokeRect(x - 30, y - 34, 4, 34); c.strokeRect(x + 26, y - 34, 4, 34);
+  c.fillStyle = '#8a3a2a'; c.beginPath(); c.moveTo(x - 36, y - 32); c.lineTo(x - 18, y - 46); c.lineTo(x + 18, y - 46); c.lineTo(x + 36, y - 32); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#d8b050'; c.beginPath(); c.ellipse(x - 14, y - 2, 10, 4, 0, 0, TAU); c.fill();
+  c.strokeStyle = '#5a3a24'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x - 26, y - 14); c.lineTo(x - 40, y - 8); c.moveTo(x + 30, y - 14); c.lineTo(x + 44, y - 8); c.stroke();
+  c.restore();
+}
+function drawPlinth(c, x, y) {
+  c.save(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(14,10,8,.9)';
+  c.fillStyle = '#7a7068'; c.beginPath(); c.ellipse(x, y - 12, 9, 3.5, 0, 0, TAU); c.fill(); c.stroke();
+  c.fillStyle = '#5e5650'; c.fillRect(x - 7, y - 12, 14, 12); c.strokeRect(x - 7, y - 12, 14, 12);
+  c.fillStyle = '#8a8078'; c.beginPath(); c.ellipse(x, y - 13, 8, 3, 0, 0, TAU); c.fill(); c.stroke();
+  c.restore();
+}
+function drawLedger(c, x, y) {
+  c.save(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(14,10,8,.9)';
+  c.fillStyle = '#5a3a24'; c.fillRect(x - 2, y - 16, 4, 16); c.strokeRect(x - 2, y - 16, 4, 16);
+  c.fillStyle = '#6a4a30'; c.beginPath(); c.moveTo(x - 10, y - 16); c.lineTo(x + 10, y - 16); c.lineTo(x + 8, y - 21); c.lineTo(x - 8, y - 21); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#f0e4c8'; c.beginPath(); c.moveTo(x - 8, y - 20); c.lineTo(x, y - 18.5); c.lineTo(x + 8, y - 20); c.lineTo(x + 7, y - 23.5); c.lineTo(x, y - 22); c.lineTo(x - 7, y - 23.5); c.closePath(); c.fill(); c.stroke();
+  c.restore();
+}
+// a small likeness of a beast: the same figure, scaled to fit a plinth
+function figurine(c, key, sx, sy, h) {
+  const d = MOBS[key]; if (!d) return; const e = { kind: 'fpet', id: -1, sprKey: d.spr, sc: 1, x: 0, y: 0, auras: [], flash: 0, facing: 1, _sf: 1, anim: 0, moving: false };
+  const sp = spriteFor(e); if (!sp || !sp.fig) return; e.sc = h / Math.max(8, entH(e, sp)); const cs = ISO.charShadow; ISO.charShadow = () => { };
+  try { drawEntIso(c, e, sp, sx, sy); } finally { ISO.charShadow = cs; }
+}
+{
+  const prevItems = phase5Items;
+  phase5Items = function (items, m, p, t, v) {
+    prevItems(items, m, p, t, v);
+    if (m.id === 'world') {
+      const ev = season(), f = ev && festState(p);
+      if (ev === 'hearth') {
+        for (const o of FEST_SPOTS.lan) { const lit = f && f.lit.includes(o.i); items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 24, h: 40, draw: (c, sx, sy) => drawLantern(c, sx, sy, lit, t, '#ffb060') }); }
+        for (const o of FEST_SPOTS.deco) items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 20, h: 30, draw: (c, sx, sy) => drawWreathPost(c, sx, sy, t) });
+        const T = FEST_SPOTS.tree; if (T) items.push({ x: T.x, y: T.y, z: heightAt(m, T.x, T.y), w: 60, h: 90, draw: (c, sx, sy) => drawFestTree(c, sx, sy, t, 1) });
+      } else if (ev === 'harvest') {
+        for (const o of FEST_SPOTS.deco.concat(FEST_SPOTS.lan)) items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 30, h: 30, draw: (c, sx, sy) => drawHarvest(c, sx, sy, o.i + (o.lan ? 1 : 0)) });
+        const T = FEST_SPOTS.tree; if (T) items.push({ x: T.x, y: T.y, z: heightAt(m, T.x, T.y), w: 30, h: 30, draw: (c, sx, sy) => { drawHarvest(c, sx - 10, sy, 0); drawHarvest(c, sx + 12, sy + 4, 1); } });
+      }
+      const S = m.stable; if (S && p && p.flags) {
+        const k = hasMount(p) && mountKey(p) !== 'pet' ? (MOUNTS[p.flags.mount] ? p.flags.mount : Object.keys(p.flags.mounts)[0]) : null;
+        items.push({ x: S.x, y: S.y - .9, z: heightAt(m, S.x, S.y), w: 80, h: 60, draw: (c, sx, sy) => {
+          drawStable(c, sx, sy);
+          if (k && !p.mounted) { const M = { kind: 'fpet', id: -2, sprKey: MOUNTS[k].spr, sc: MOUNTS[k].sc * .9, x: S.x, y: S.y, auras: [], flash: 0, facing: -1, _sf: -1, anim: t * .3, moving: false }; const sp = spriteFor(M); if (sp && sp.fig) drawEntIso(c, M, sp, sx, sy + 2); }
+        } });
+      }
+    } else if (m.id === 'homestead') {
+      const L = m.ledger; items.push({ x: L.x, y: L.y, z: 0, w: 24, h: 30, draw: (c, sx, sy) => drawLedger(c, sx, sy) });
+      for (const o of m.plinths) items.push({ x: o.x, y: o.y, z: 0, w: 24, h: 50, draw: (c, sx, sy) => { drawPlinth(c, sx, sy); if (o.k) figurine(c, o.k, sx, sy - 13, 22); } });
+      if (m.festive) items.push({ x: 1.5, y: 5.4, z: 0, w: 40, h: 60, draw: (c, sx, sy) => m.festive === 'hearthtree' ? drawFestTree(c, sx, sy, t, 0) : drawHarvest(c, sx, sy, 0) });
+    }
+  };
+}
+function lightLantern(i) {
+  const p = G.player, f = festState(p); if (!f || f.ev !== 'hearth' || f.lit.includes(i)) return;
+  f.lit.push(i); const o = FEST_SPOTS.lan[i]; burst(o.x + .3, o.y - .9, '#ffd080', 12, 1.8); SFX.fire && SFX.fire(); festBump(p, 'lan'); markSave();
+}
+
+// ---- costumes: drawn over a hero's own head, for you and for friends who wear one
+function drawCostume(c, e, k, sx, sy, hh) {
+  const dir = e._sf > 0 ? 1 : -1, s = hh / 30, top = sy - hh * .93, back = e._bk;
+  c.save(); c.translate(sx, top); c.scale(s, s); c.lineWidth = 1.3 / s; c.strokeStyle = 'rgba(14,10,8,.9)';
+  if (k === 'hcap') {
+    // scarf at the neck first, then the cap
+    c.save(); c.translate(0, hh * .25 / s); c.fillStyle = '#c8202a'; c.beginPath(); c.ellipse(0, 0, 8, 2.8, 0, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#f0f0f0'; c.fillRect(-7, -.6, 14, 1.2);
+    c.fillStyle = '#c8202a'; c.beginPath(); c.rect(dir * (back ? -4 : 3), 0, 3.2, 8); c.fill(); c.stroke(); c.restore();
+    c.fillStyle = '#c8202a'; c.beginPath(); c.moveTo(-7.5, 6); c.quadraticCurveTo(-5, -6, -dir * 9, -9); c.quadraticCurveTo(2, -5, 7.5, 6); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#f4f4f4'; c.beginPath(); c.ellipse(0, 6, 8.5, 2.8, 0, 0, TAU); c.fill(); c.stroke();
+    c.beginPath(); c.arc(-dir * 9.5, -9.5, 2.6, 0, TAU); c.fill(); c.stroke();
+  } else if (k === 'strawhat') {
+    c.fillStyle = '#e0c070'; c.beginPath(); c.ellipse(0, 6, 15, 4.2, 0, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#d8b460'; c.beginPath(); c.moveTo(-7, 6); c.quadraticCurveTo(-7, -4, 0, -4); c.quadraticCurveTo(7, -4, 7, 6); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#b8402a'; c.fillRect(-7, 2.4, 14, 2.6);
+    c.strokeStyle = 'rgba(140,100,30,.6)'; c.beginPath(); c.moveTo(-11, 7); c.lineTo(-13, 9); c.moveTo(11, 7); c.lineTo(13, 9); c.stroke();
+  }
+  c.restore();
+}
+{
+  const prevDraw = drawEntIso;
+  drawEntIso = function (c, e, sp, sx, sy, ghost) {
+    prevDraw(c, e, sp, sx, sy, ghost);
+    const k = e.kind === 'player' ? e.flags && e.flags.cos : e.kind === 'friend' ? e.co : null;
+    if (!k || !COSTUMES[k] || e.dead || ghost || e.flying || !sp || !sp.fig || sp.fig.type === 'beast') return;
+    if (e.kind === 'friend' && e.mapId === 'homestead~') return;
+    G._rideDraw = 1; let hh = entH(e, sp), lift = 0;
+    if ((e.kind === 'player' && e.mounted) || (e.kind === 'friend' && e.mt)) { const M = mountEnt(e), msp = M && spriteFor(M); if (msp && msp.fig) lift = entH(M, msp) * .36; }
+    G._rideDraw = 0;
+    drawCostume(c, e, k, sx, sy - lift, hh);
+  };
+}
+
+// ---- hooks: tasks, the ledger, presence and visits
+{
+  const prevKill = phase2Kill;
+  phase2Kill = function (p, t) { prevKill(p, t); if (G.map && RIDE_MAPS.includes(G.map.id)) festBump(p, 'kill'); };
+  const prevAdd = Mats.add;
+  Mats.add = function (p, k, n = 1) { prevAdd.call(this, p, k, n); if (FISH[k]) festBump(p, 'fish', 1); else if (HERBS[k] || ORES[k]) festBump(p, 'gath', n); };
+  const prevTalk = UIx.renderTalk;
+  UIx.renderTalk = function (def, qid) {
+    prevTalk.call(this, def, qid);
+    const p = G.player, f = festState(p);
+    if (f && f.ev === 'hearth' && !qid && DELIVER_TO.includes(def.id) && !f.seen.includes(def.id) && (f.n.visit | 0) < 3 && !f.cl.visit) { f.seen.push(def.id); festBump(p, 'visit'); floatText(p.x, p.y - 1.6, 'Warm cider shared', '#ffb060', 13); }
+    if (def.id === 'festkeep' && !qid && f) {
+      const b = $('#pBody'), btn = document.createElement('button'); btn.className = 'qopt'; btn.innerHTML = `<span class="mk">✦</span>${esc(FEST[f.ev].n)}: today's tasks and the festival stall`;
+      btn.onclick = () => { SFX.click(); this.show('fest'); }; b.appendChild(btn);
+    }
+  };
+  const prevUP = updatePlayer;
+  updatePlayer = function (dt) {
+    prevUP(dt);
+    const p = G.player, m = G.map; if (!p || !m || G.ctx) return;
+    if (m.id === 'world' && season() === 'hearth') { const f = festState(p); for (const o of FEST_SPOTS.lan) if (!f.lit.includes(o.i) && Math.hypot(o.x - p.x, o.y - p.y) < 2) { G.ctx = { label: 'Light', sub: 'A festival lantern', fn: () => lightLantern(o.i) }; break; } }
+    if (m.id === 'homestead' && Math.hypot(m.ledger.x - p.x, m.ledger.y - p.y) < 2) G.ctx = { label: G.visit ? 'Look' : 'Furnish', sub: G.visit ? G.visit.name + '\'s hearth' : 'Your hearth ledger', fn: () => UIx.show('hearthbook') };
+  };
+  const prevEnter = enterMap;
+  enterMap = function (id, x, y) {
+    if (id === 'homestead') { if (!G.visit || !Social.ghosts.has(G.visit.peer)) { G.visit = null; buildHome(homeCode(G.player)); } else buildHome(G.visit.code); }
+    if (id === 'homestead') REGIONS.homestead.name = G.visit ? G.visit.name + '\'s Hearth' : 'Your Hearth';
+    else if (G.visit) G.visit = null;
+    return prevEnter(id, x, y);
+  };
+  const prevPres = phase4Pres;
+  phase4Pres = function (st) { prevPres(st); const p = G.player; st.hd = homeCode(p); if (p.mapId === 'homestead') st.ho = homeOwner(); const k = p.flags.cos; if (k && COSTUMES[k]) st.co = k; };
+  const prevRead = phase4Read;
+  phase4Read = function (g, s) {
+    prevRead(g, s);
+    g.hd = cleanHome(s.hd); g.co = typeof s.co === 'string' && COSTUMES[s.co] ? s.co : null;
+    if (g.mapId === 'homestead' && (typeof s.ho !== 'string' || s.ho !== homeOwner())) { g.mapId = 'homestead~'; if (g.pet) g.pet.mapId = 'homestead~'; }
+  };
+  const prevFriend = UIx.renderFriend;
+  if (prevFriend) UIx.renderFriend = function (e, quiet) {
+    prevFriend.call(this, e, quiet);
+    const g = this.fCard; if (!g || g.kind !== 'friend' || !g.hd || !Social.ghosts.has(g.peer)) return;
+    const b = $('#pBody'), row = document.createElement('div'); row.className = 'petbtns';
+    row.innerHTML = `<button class="btn">Visit ${esc(g.name)}'s hearth</button>`; row.querySelector('button').onclick = () => { SFX.click(); visitHome(g); };
+    b.appendChild(row);
+  };
+}
+
+// ---- panels: the festival stall, and the hearth ledger
+Object.assign(UIx, {
+  renderFest() {
+    const p = G.player, b = $('#pBody'), f = festState(p);
+    if (!f) { $('#pTitle').textContent = 'Festivals'; b.innerHTML = `<p>No festival is on right now. Hearthfest runs ${FEST.hearth.when}, and the Harvest Festival ${FEST.harvest.when}.</p><div class="row"><button class="btn" id="fsBack">Close</button></div>`; $('#fsBack').onclick = () => this.close(); return; }
+    const F = FEST[f.ev], tk = (p.flags.tok || {})[f.ev] | 0; $('#pTitle').textContent = F.n;
+    let h = `<p style="font-size:14px">${esc(F.hi)}</p><p style="color:var(--dim);font-size:13px">${esc(F.n)} runs ${F.when}. Three new tasks each day. You have <b style="color:${F.col}">${tk} ${tk === 1 ? esc(F.tok1) : esc(F.tok)}</b>.</p><h4>Today</h4>`;
+    for (const T of F.tasks) {
+      const n = Math.min(T.c, f.n[T.id] | 0), done = n >= T.c, cl = f.cl[T.id];
+      h += `<div class="craftRow"><div><b style="color:${cl ? 'var(--dim)' : 'inherit'}">${cl ? '✓ ' : ''}${esc(T.n)}</b><p>${esc(T.how)}. ${cl ? 'Done for today.' : n + ' / ' + T.c}</p></div>${!cl ? `<button class="btn${done ? ' pri' : ''}" data-fc="${T.id}" ${done ? '' : 'disabled'}>Claim</button>` : ''}</div>`;
+    }
+    h += `<h4>Festival stall</h4>`;
+    for (const it of FEST_SHOP[f.ev]) {
+      const own = festOwns(p, it), ok = !own && tk >= it.cost, D = it.kind === 'dye' ? DYE[it.id] : null;
+      h += `<div class="craftRow">${D ? `<span class="sw" style="background:${D.c};flex:none;width:26px;height:26px"></span>` : ''}<div><b>${esc(it.n)}</b><p>${it.d ? esc(it.d) + '. ' : ''}${own ? 'You have this.' : it.cost + ' ' + esc(F.tok)}</p></div>${own ? '' : `<button class="btn${ok ? ' pri' : ''}" data-fb="${it.id}" ${ok ? '' : 'disabled'}>Buy</button>`}</div>`;
+    }
+    h += `<div class="row" style="margin-top:12px"><button class="btn" id="fsBack">Back</button></div>`;
+    b.innerHTML = h;
+    b.querySelectorAll('[data-fc]').forEach(x => x.onclick = () => { festClaim(p, x.dataset.fc); this.renderFest(); });
+    b.querySelectorAll('[data-fb]').forEach(x => x.onclick = () => { festBuy(p, FEST_SHOP[f.ev].find(i => i.id === x.dataset.fb)); this.renderFest(); });
+    $('#fsBack').onclick = () => { SFX.click(); const N = NPCS.find(n => n.id === 'festkeep'); this.show('talk', N); };
+  },
+  renderHome() {
+    const p = G.player, b = $('#pBody');
+    if (G.visit) { $('#pTitle').textContent = G.visit.name + '\'s hearth'; b.innerHTML = `<p>${esc(G.visit.name)} keeps their hearth here. Leave by the door to come out in Brightwater, by your own.</p><div class="row"><button class="btn" id="hmBack">Close</button></div>`; $('#hmBack').onclick = () => this.close(); return; }
+    const H = homeOf(p); $('#pTitle').textContent = 'Your hearth';
+    let h = `<p style="color:var(--dim);font-size:13px">Pick a piece for each spot. Friends can visit from your card in their Friends list and see it as you leave it.</p>`;
+    for (const k in FURN) {
+      const S = FURN[k]; h += `<h4>${esc(S.n)}</h4><div class="petStyle"><div><button class="chip${!H.s[k] ? ' on' : ''}" data-hs="${k}" data-hv="">Empty</button>`;
+      for (const o of S.opts) {
+        const own = H.own[o.id];
+        if (own) h += `<button class="chip${H.s[k] === o.id ? ' on' : ''}" data-hs="${k}" data-hv="${o.id}">${esc(o.n)}</button>`;
+        else if (o.fest) h += `<span class="mchip no">${esc(o.n)} <small>(${esc(FEST[o.fest].n)} stall)</small></span>`;
+        else h += `<button class="chip" data-hb="${o.id}" ${p.gold >= o.gold ? '' : 'disabled'}>Buy ${esc(o.n)}, ${o.gold}g</button>`;
+      }
+      h += `</div></div>`;
+    }
+    const dyes = DYES.filter(d => ownsDye(p, d.id));
+    h += `<h4>Rug</h4><div class="petStyle"><div><button class="chip${!H.r ? ' on' : ''}" data-hr="">Plain</button>${dyes.map(d => `<button class="sw${H.r === d.id ? ' on' : ''}" data-hr="${d.id}" style="background:${d.c}" title="${esc(d.n)}" aria-label="${esc(d.n)}"></button>`).join('')}</div><small style="color:var(--dim)">Any dye you own can color the rug.</small></div>`;
+    const tro = trophyOpts(p);
+    h += `<h4>Trophies</h4>`;
+    if (!tro.length) h += `<p style="color:var(--dim);font-size:13px">Defeat a dungeon boss or a rare beast, or tame one, and a likeness of it can stand on a plinth here.</p>`;
+    else for (let i = 0; i < 3; i++) h += `<div class="petStyle"><small>Plinth ${i + 1}</small><div><button class="chip${!H.x[i] ? ' on' : ''}" data-hx="${i}" data-hk="">Empty</button>${tro.map(k => `<button class="chip${H.x[i] === k ? ' on' : ''}" data-hx="${i}" data-hk="${k}">${esc(MOBS[k].name)}</button>`).join('')}</div></div>`;
+    h += `<p style="color:var(--dim);font-size:13px">${hasMount(p) ? 'Your steed rests in the stable beside the house while you are on foot.' : 'At level 15 Brenna has a steed for you, and it will rest in the stable beside the house.'}</p>`;
+    h += `<div class="row" style="margin-top:12px"><button class="btn" id="hmBack">Close</button></div>`;
+    b.innerHTML = h;
+    const redo = () => { markSave(); const pl = G.player, x = pl.x, y = pl.y; buildHome(homeCode(pl)); const m = G.maps.homestead; m.ents.push(pl); G.map = m; pl.x = x; pl.y = y; this.renderHome(); };
+    b.querySelectorAll('[data-hs]').forEach(x => x.onclick = () => { SFX.click(); if (x.dataset.hv) H.s[x.dataset.hs] = x.dataset.hv; else delete H.s[x.dataset.hs]; redo(); });
+    b.querySelectorAll('[data-hb]').forEach(x => x.onclick = () => { const o = FURN_BY[x.dataset.hb]; if (!o || p.gold < o.gold || H.own[o.id]) return; p.gold -= o.gold; H.own[o.id] = 1; H.s[o.slot] = o.id; SFX.coin(); redo(); });
+    b.querySelectorAll('[data-hr]').forEach(x => x.onclick = () => { SFX.click(); H.r = x.dataset.hr || ''; redo(); });
+    b.querySelectorAll('[data-hx]').forEach(x => x.onclick = () => { SFX.click(); H.x[+x.dataset.hx] = x.dataset.hk || null; H.x = H.x.slice(0, 3); redo(); });
+    $('#hmBack').onclick = () => { SFX.click(); this.close(); };
+  },
+});
+{
+  const prevShow = UIx.show;
+  UIx.show = function (name, arg) {
+    if (name === 'fest' || name === 'hearthbook') { this.fCard = null; this.open = name; this.sel = null; $('#panel').hidden = false; $('#tip').hidden = true; name === 'fest' ? this.renderFest() : this.renderHome(); $('#pBody').scrollTop = 0; }
+    else prevShow.call(this, name, arg);
+  };
+  // the Style panel lets you wear or take off a costume
+  const prevStyle = UIx.renderStyle;
+  UIx.renderStyle = function () {
+    prevStyle.call(this);
+    const p = G.player, back = $('#sBack'), own = Object.keys(p.flags.cosOwn || {}).filter(k => COSTUMES[k]); if (!back || !own.length) return;
+    const d = document.createElement('div');
+    d.innerHTML = `<h4>Costume</h4><div class="petStyle"><div><button class="chip${!p.flags.cos ? ' on' : ''}" data-co="">None</button>${own.map(k => `<button class="chip${p.flags.cos === k ? ' on' : ''}" data-co="${k}">${esc(COSTUMES[k])}</button>`).join('')}</div></div>`;
+    back.parentNode.parentNode.insertBefore(d, back.parentNode);
+    d.querySelectorAll('[data-co]').forEach(x => x.onclick = () => { SFX.click(); if (x.dataset.co) p.flags.cos = x.dataset.co; else delete p.flags.cos; markSave(); Social.styleDue && Social.styleDue(); this.renderStyle(); });
   };
 }
 
