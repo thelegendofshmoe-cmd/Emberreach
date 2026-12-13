@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612250100">
+<meta name="emberreach-build" content="202612250120">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -206,6 +206,9 @@ h4{margin:14px 0 6px;font:800 15px Cinzel,serif;color:var(--gold)}
 .ql small{color:var(--dim)}
 .vend{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #3a2c20}
 /* title */
+#artLoad{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#120d10;text-align:center}
+#artLoad .alBar{width:min(260px,70vw);height:8px;margin:14px auto 0;border-radius:4px;background:#2a2026;overflow:hidden;border:1px solid #4a3a2a}
+#artLoad .alBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c8862a,#f0c060);transition:width .2s}
 #title{position:fixed;inset:0;display:grid;place-items:center;padding:calc(var(--st) + 16px) 16px calc(var(--sb) + 16px);background:radial-gradient(ellipse at center,#0000 30%,#000c 100%);overflow:auto;touch-action:pan-y}
 .tbox{width:min(560px,100%);display:grid;gap:14px;justify-items:center;text-align:center}
 .logo{font:800 clamp(44px,13vw,82px)/.95 Cinzel,serif;color:#ffd36a;text-shadow:0 4px 0 #6a3a10,0 0 30px #ff7a2a88,0 0 4px #000;margin:0;letter-spacing:.01em}
@@ -743,6 +746,16 @@ const ICON_CACHE = {};
 // redrawn icons: sprites/icons/icons.json maps an icon key (ab_fire, it_sword, or it_sword_3 for one rarity)
 // to a picture in that folder; any icon it leaves out keeps the one drawn in code
 const ICON_ART = {};
+// every picture the game loads at start: the loading screen waits on these so the painted art shows from the first frame
+const ART_LOAD = { n: 0, d: 0, jobs: [] };
+function artImage(url, onload) {
+  ART_LOAD.n++;
+  const p = new Promise(res => { const img = new Image(); img.onload = () => { try { onload(img); } catch (e) { } ART_LOAD.d++; res(1); }; img.onerror = () => { ART_LOAD.d++; res(0); }; img.src = url; });
+  ART_LOAD.jobs.push(p); return p;
+}
+function artManifest(url) { const p = fetch(url).then(r => r.ok ? r.json() : null).catch(() => null); ART_LOAD.jobs.push(p); return p; }
+// resolves when every manifest and every picture has loaded or failed (pictures found late are waited on too)
+function artReady() { let seen = 0; const step = () => { if (ART_LOAD.jobs.length === seen) return Promise.resolve(); seen = ART_LOAD.jobs.length; return Promise.all(ART_LOAD.jobs.slice()).then(step); }; return step(); }
 function iconArt(key) { return ICON_ART[key] || (/^it_.+_[0-4]$/.test(key) ? ICON_ART[key.replace(/_[0-4]$/, '')] : null) || null; }
 function iconURL(key, size, draw) {
   const art = iconArt(key); if (art) return art;
@@ -753,23 +766,22 @@ function iconURL(key, size, draw) {
 function loadIcons() {
   if (IS_NODE || typeof fetch !== 'function') return;
   const b = (document.querySelector('meta[name="emberreach-build"]') || {}).content || '0', dir = 'sprites/icons/';
-  fetch(dir + 'icons.json?b=' + b).then(r => r.ok ? r.json() : null).then(m => {
+  artManifest(dir + 'icons.json?b=' + b).then(m => {
     const list = m && m.icons; if (!list || typeof list !== 'object') return;
     for (const key in list) {
       const file = list[key];
       if (!/^(ab_[a-z]+|it_[a-z]+(_[0-4])?|it_(junk|quest)_[a-z]+)$/.test(key) || typeof file !== 'string' || !/^[\w.-]+\.png$/i.test(file)) continue;
-      const url = dir + file + '?b=' + b, img = new Image();
-      img.onload = () => {
+      const url = dir + file + '?b=' + b;
+      artImage(url, () => {
         ICON_ART[key] = url;
         // swap any copy of the old icon already on screen
         for (const k in ICON_CACHE) {
           const now = iconArt(k); if (!now) continue;
           for (const im of document.querySelectorAll('img')) if (im.getAttribute('src') === ICON_CACHE[k]) im.src = now;
         }
-      };
-      img.src = url;
+      });
     }
-  }).catch(() => { });
+  });
 }
 // ---------- redrawn art: gear and pet gear, world pieces, ground, spell effects ----------
 // Each folder sprites/gear, sprites/world, sprites/ground and sprites/effects lists its pictures in art.json as
@@ -779,16 +791,16 @@ let ART_GEN = 0;
 function loadArt() {
   if (IS_NODE || typeof fetch !== 'function') return;
   const b = (document.querySelector('meta[name="emberreach-build"]') || {}).content || '0';
-  for (const set in ART) fetch('sprites/' + set + '/art.json?b=' + b).then(r => r.ok ? r.json() : null).then(m => {
+  for (const set in ART) artManifest('sprites/' + set + '/art.json?b=' + b).then(m => {
     const list = m && m.art; if (!list || typeof list !== 'object') return;
     const jobs = [];
     for (const key in list) {
       const file = list[key]; if (!/^[a-z][\w.-]*$/i.test(key) || typeof file !== 'string' || !/^[\w.-]+\.png$/i.test(file)) continue;
-      jobs.push(new Promise(res => { const img = new Image(); img.onload = () => { ART[set][key] = img; res(1); }; img.onerror = () => res(0); img.src = 'sprites/' + set + '/' + file + '?b=' + b; }));
+      jobs.push(artImage('sprites/' + set + '/' + file + '?b=' + b, img => { ART[set][key] = img; }));
     }
     // one redraw once the whole folder is in
     Promise.all(jobs).then(ok => { if (!ok.some(Boolean)) return; ART_GEN++; if (set === 'gear') for (const k in SPRITES) if (SPRITES[k]) SPRITES[k]._c = null; });
-  }).catch(() => { });
+  });
 }
 // a picture painted in light tones, colored by multiplying it with a color (pet gear, enemy bolts, sparks, rings)
 const ART_TINT = new Map();
@@ -1688,24 +1700,26 @@ function sheetPhase(F, o, row, kind) {
   if (kind === 'hum') return row === 1 || row === 4 ? (o.wa === undefined ? t * 8 : o.wa) / TAU : (t * 2.1 + sd) / TAU;
   return row === 1 ? (t * 12 + sd) / TAU : (t * 2.2 + sd) / TAU;
 }
+// sheets that are listed but still loading: a figure waiting on its painting draws nothing rather than its old look
+const SHEET_WAIT = new Set();
 function loadSheets() {
   if (IS_NODE || typeof fetch !== 'function') return;
   const b = (document.querySelector('meta[name="emberreach-build"]') || {}).content || '0';
   for (const kind in SHEET_KINDS) {
     const K = SHEET_KINDS[kind];
-    fetch(K.dir + 'sheets.json?b=' + b).then(r => r.ok ? r.json() : null).then(m => {
+    artManifest(K.dir + 'sheets.json?b=' + b).then(m => {
       const list = m && m.sheets; if (!list || typeof list !== 'object') return;
       for (const key in list) {
         const v = list[key], spec = typeof v === 'string' ? { file: v } : v;
         if (!spec || typeof spec.file !== 'string' || !/^[\w.-]+\.png$/i.test(spec.file)) continue;
-        const img = new Image();
+        const sk = (K.prefix || '') + key; SHEET_WAIT.add(sk);
         // a hero sheet may list a sharp face picture for close portraits; it loads alongside the sheet
         let face = null;
-        if (typeof spec.face === 'string' && /^faces\/[\w.-]+\.png$/i.test(spec.face)) { const fi = new Image(); fi.onload = () => { face = fi; const sh = SHEETS[(K.prefix || '') + key]; if (sh) sh.face = fi; }; fi.src = K.dir + spec.face + '?b=' + b; }
-        img.onload = () => { const sh = sheetMeasure(img, spec, kind); if (!sh) return; if (face) sh.face = face; const sk = (K.prefix || '') + key; SHEETS[sk] = sh; for (const k in SPRITES) { const sp = SPRITES[k]; if (sp && sp.fig && (sp.fig.sk === sk || sp.fig.hart === sk)) sp._c = null; } if (G.player) UI.sheetLoaded(sk); };
-        img.src = K.dir + spec.file + '?b=' + b;
+        if (typeof spec.face === 'string' && /^faces\/[\w.-]+\.png$/i.test(spec.face)) artImage(K.dir + spec.face + '?b=' + b, fi => { face = fi; const sh = SHEETS[sk]; if (sh) sh.face = fi; });
+        artImage(K.dir + spec.file + '?b=' + b, img => { const sh = sheetMeasure(img, spec, kind); if (!sh) return; if (face) sh.face = face; SHEETS[sk] = sh; for (const k in SPRITES) { const sp = SPRITES[k]; if (sp && sp.fig && (sp.fig.sk === sk || sp.fig.hart === sk)) sp._c = null; } if (G.player) UI.sheetLoaded(sk); })
+          .then(() => SHEET_WAIT.delete(sk));
       }
-    }).catch(() => { });
+    });
   }
 }
 const numPair = (a) => Array.isArray(a) && a.length === 2 && isFinite(a[0]) && isFinite(a[1]) ? [+a[0], +a[1]] : null;
@@ -2022,6 +2036,7 @@ function eye(c, x, y, col, D, lw, r = 1) {
 }
 // draw any figure: c is already at the feet, flip and back say which way it faces
 function drawFig(c, F, o) {
+  if (!ART_OPT.bare && ((F.hart && SHEET_WAIT.has(F.hart)) || (F.sk && SHEET_WAIT.has(F.sk)))) return;
   c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
   if (o.alpha !== undefined) c.globalAlpha *= o.alpha;
   const s = (F.sc || 1) * (o.sc || 1); c.scale(o.flip ? -s : s, s);
@@ -10836,7 +10851,14 @@ function boot() {
   G.input.toWorld = (sx, sy) => ISO.dirToWorld(sx, sy);
   const bt = (id, f) => { const b = $(id); if (b) b.addEventListener('click', e => { e.stopPropagation(); SFXx.unlock(); f(); }); };
   bt('#rotL', () => turnView(-1)); bt('#rotR', () => turnView(1)); bt('#zoomB', zoomView); bt('#mmBtn', () => { if (G.mode === 'play' && G.player) UIx.show('map'); });
-  UIx.init(); bindInput(); UIx.title();
+  UIx.init(); bindInput();
+  // the painted art loads before the title shows, so nothing appears in its old look first
+  const ld = document.createElement('div'); ld.id = 'artLoad';
+  ld.innerHTML = '<div class="tbox"><h1 class="logo">Emberreach</h1><p class="tag" id="artLoadTx">Loading the art</p><div class="alBar"><i id="artLoadBar"></i></div></div>';
+  document.body.appendChild(ld);
+  const tick = setInterval(() => { const n = ART_LOAD.n, d = ART_LOAD.d, bar = $('#artLoadBar'); if (bar) bar.style.width = (n ? Math.round(d / n * 100) : 0) + '%'; const tx = $('#artLoadTx'); if (tx && n) tx.textContent = 'Loading the art ' + d + ' of ' + n; }, 120);
+  let shown = false; const go = () => { if (shown) return; shown = true; clearInterval(tick); ld.remove(); UIx.title(); };
+  artReady().then(go); setTimeout(go, 30000);
   Cloud.init(); Social.init();
   const persist = () => { if (G.mode === 'play' && G.player) { saveGame(); Cloud.flush(); Social.flush(); } };
   document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
