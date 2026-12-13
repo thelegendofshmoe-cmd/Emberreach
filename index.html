@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612220100">
+<meta name="emberreach-build" content="202612230100">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -4757,7 +4757,7 @@ function populateMap(m) {
 }
 function initWorld() {
   G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto(); G.maps.lampvault = genLampVault(); G.maps.badlands = genBadlands(); G.maps.rifts = genRifts();
-  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world); phase4bWorld(); phase5World();
+  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world); phase4bWorld(); phase5World(); phase5bWorld();
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -8966,6 +8966,316 @@ Object.assign(UIx, {
     const el = Object.keys(ELIXIRS).filter(k => elixOn(p, k)).map(k => `<span class="mchip"><i style="background:${ELIXIRS[k].col}"></i>${esc(ELIXIRS[k].n)} <small>(${Math.ceil((p.flags.elix[k] - p.stats.play) / 60)} min)</small></span>`).join('');
     d.innerHTML = `<h4>Materials</h4>${keys.length ? `<div class="matGrid">${keys.map(k => `<span class="mchip"><i style="background:${matCol(k)}"></i>${esc(matName(k))} <small>×${M[k]}</small></span>`).join('')}</div>` : ''}<p style="color:var(--dim);font-size:13px">${keys.length ? '' : 'Gather herbs, mine ore and fish by the water to fill your pouch. '}Brother Tamsin and Wren brew potions and elixirs, Dalla makes dyes and pet treats, and Thane Borrik's forge tempers your gear.</p>${el ? `<div class="matGrid">${el}</div>` : ''}`;
     const tip = [...b.querySelectorAll('p')].pop(); if (tip && tip.nextSibling) b.insertBefore(d, tip.nextSibling); else b.appendChild(d);
+  };
+}
+
+// ---------- Phase 5, part 2: mounts, achievements and heroic dungeons ----------
+// ---- mounts: Brenna's quest at level 15 earns a riding beast. You mount up on your own once you travel outdoors,
+// and step down for a fight, a cast or a door. Rangers can ride their own pet instead.
+const MOUNTS = {
+  tallstrider: { n: 'Meadow Tallstrider', spr: 'tallstrider', sc: 1.9 },
+  raptor: { n: 'Mire Raptor', spr: 'raptor', sc: 2.1 },
+  wolf: { n: 'Timber Wolf', spr: 'wolf', sc: 1.9 },
+  magmaraptor: { n: 'Glassfield Raptor', spr: 'magmaraptor', sc: 2 },
+};
+const MOUNT_MUL = 1.6, RIDE_MAPS = ['world', 'badlands', 'rifts'];
+QUESTS.push({ id: 'steed', name: 'A Steed of Your Own', giver: 'brenna', turnin: 'brenna', lvl: 15, type: 'kill', mob: ['magmaraptor'], count: 6, area: { x: 14, y: 14, r: 12, map: 'rifts' },
+  text: 'You have walked every road in Emberreach, and it shows on your boots. I raise a few young beasts fit to ride, but the wild raptors from the glassfields keep running off with my feed carts. Thin out six of them in the Cinder Rifts and I will let you pick a steed of your own.',
+  obj: 'Hunt Magma Raptors in the Cinder Rifts', done: 'Six! The carts can roll again. Come, pick one. They are gentle, mostly, and they already like you more than they like me.' });
+QMAP.steed = QUESTS[QUESTS.length - 1];
+{ const prevCA = canAccept; canAccept = function (p, q) { if (q && q.id === 'steed' && p.lvl < 15) return false; return prevCA(p, q); }; }
+{
+  const prevTI = turnInQuest;
+  turnInQuest = function (p, id) {
+    prevTI(p, id);
+    if (id === 'steed' && qState(p, 'steed') === 'turned' && !p.flags.mounts) {
+      p.flags.mounts = { tallstrider: 1, raptor: 1, wolf: 1, magmaraptor: 1 }; p.flags.mount = 'tallstrider'; p.flags.ride = 1; markSave();
+      setTimeoutG(1, () => { UI.banner('You can ride', 'Pick your steed in Hero > Style. You mount up when you travel outdoors.'); SFX.quest(); });
+    }
+  };
+}
+const hasMount = (p) => !!(p.flags.mounts && Object.keys(p.flags.mounts).length);
+function mountKey(p) {
+  const k = p.flags.mount;
+  if (k === 'pet') return p.cls === 'ranger' && activePet(p) && G.pet && !G.pet.dead ? 'pet' : null;
+  return MOUNTS[k] && p.flags.mounts && p.flags.mounts[k] ? k : null;
+}
+function setMounted(p, on, quiet) {
+  if (!!p.mounted === !!on) return;
+  p.mounted = on ? mountKey(p) : null;
+  p.spd = (p._spd0 || p.spd) * (p.mounted ? MOUNT_MUL : 1);
+  if (!quiet) { burst(p.x, p.y - .2, '#d8c8a0', 10, 1.8, .5); SFX.roll(); }
+  Social.presT = 0;
+}
+{
+  const prevRC = recalc;
+  recalc = function (p) { prevRC(p); p._spd0 = p.spd; if (p.mounted) p.spd *= MOUNT_MUL; };
+}
+function rideTick(p, m, dt) {
+  const can = RIDE_MAPS.includes(m.id) && hasMount(p) && p.flags.ride !== 0 && mountKey(p) && !p.dead && !p.flying && !G.flight && !p.cast && !G.fish && !inCombat(p) && !p.attacking && !(Duel && Duel.on);
+  if (!can) { p.rideT = 0; if (p.mounted) setMounted(p, false); return; }
+  if (p.mounted && p.mounted !== mountKey(p)) { setMounted(p, false, true); setMounted(p, true, true); }
+  if (p.moving) p.rideT = (p.rideT || 0) + dt;
+  if (!p.mounted && p.rideT > 1.1) setMounted(p, true);
+}
+// what a hero rides: a beast drawn under them, its legs moving with theirs
+function mountEnt(e) {
+  const k = e.kind === 'player' ? e.mounted : e.mt; if (!k) return null;
+  if (k === 'pet') {
+    const src = e.kind === 'player' ? G.pet : e.pet; if (!src) return null;
+    const M = e._mEnt && e._mEnt.k === 'pet' && e._mEnt.sprKey === src.sprKey ? e._mEnt : (e._mEnt = { k: 'pet', kind: 'fpet', id: UID++, auras: [], flash: 0 });
+    Object.assign(M, { sprKey: src.sprKey, spr: src.spr, rec: src.rec, dye: src.dye, owner: src.owner, sc: (src.sc || 1) * 1.9 });
+    return M;
+  }
+  const D = MOUNTS[k]; if (!D) return null;
+  if (!e._mEnt || e._mEnt.k !== k) e._mEnt = { k, kind: 'fpet', id: UID++, sprKey: D.spr, sc: D.sc, auras: [], flash: 0 };
+  return e._mEnt;
+}
+{
+  const prevDraw = drawEntIso;
+  drawEntIso = function (c, e, sp, sx, sy, ghost) {
+    if (e.kind === 'pet' && G.player && G.player.mounted === 'pet' && e === G.pet) return;
+    if (e.kind === 'fpet' && e.owner && e.owner.mt === 'pet') return;
+    const rider = (e.kind === 'player' && e.mounted) || (e.kind === 'friend' && e.mt);
+    if (!rider || e.dead || e.flying) return prevDraw(c, e, sp, sx, sy, ghost);
+    const M = mountEnt(e), msp = M && spriteFor(M);
+    if (!msp || !msp.fig) return prevDraw(c, e, sp, sx, sy, ghost);
+    Object.assign(M, { x: e.x, y: e.y, moving: e.moving, anim: (e.anim || 0) * .8, _sf: e._sf, _bk: e._bk, facing: e.facing, dead: false });
+    // the rider sits on the beast's back, legs hidden down its side
+    G._rideDraw = 1; const lift = entH(M, msp) * .36, hh = entH(e, sp); G._rideDraw = 0; const mv = e.moving, cs = ISO.charShadow;
+    prevDraw(c, M, msp, sx, sy, ghost);
+    e.moving = false; ISO.charShadow = () => { };
+    c.save(); c.beginPath(); c.rect(sx - 400, sy - lift - hh * 3, 800, hh * 3 - hh * .22); c.clip();
+    G._rideDraw = 1;
+    try { prevDraw(c, e, sp, sx, sy - lift, ghost); } finally { G._rideDraw = 0; c.restore(); e.moving = mv; ISO.charShadow = cs; }
+  };
+  // names, health bars and markers sit above a rider's head
+  const prevH = entH;
+  entH = function (e, sp) {
+    const h = prevH(e, sp);
+    if (G._rideDraw || !e || e.dead || e.flying || !((e.kind === 'player' && e.mounted) || (e.kind === 'friend' && e.mt))) return h;
+    const M = mountEnt(e), msp = M && spriteFor(M); return msp && msp.fig ? h + prevH(M, msp) * .36 : h;
+  };
+  const prevPres = phase4Pres;
+  phase4Pres = function (st) { prevPres(st); const p = G.player; if (p.mounted) st.mt = p.mounted; };
+  const prevRead = phase4Read;
+  phase4Read = function (g, s) { prevRead(g, s); g.mt = typeof s.mt === 'string' && (MOUNTS[s.mt] || s.mt === 'pet') ? s.mt : null; };
+}
+
+// ---- heroic dungeons: a brazier at each dungeon's door. Light it before the first pull and every enemy inside
+// rises to level 15 or 16 and hits harder; the bosses' turns come faster. A heroic boss gives a glowing weapon and a dye.
+const HEROIC = {
+  sallow: { dye: 'blight', glow: '#8aff5a', wep: 'Blightwood', boss: 'Mother Sallow', dun: 'rotroot' },
+  korrath: { dye: 'molten', glow: '#ff7a2a', wep: 'Forgeheart', boss: 'Korrath', dun: 'slagmaw' },
+};
+function phase5bWorld() {
+  for (const id of ['rotroot', 'slagmaw']) {
+    const m = G.maps[id]; if (!m) continue;
+    const en = id === 'rotroot' ? [18.5, 36.6] : [19.5, 38.6];
+    let best = null, bd = 1e9;
+    for (let dy = -4; dy <= 2; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const x = Math.floor(en[0]) + dx + .5, y = Math.floor(en[1]) + dy + .5;
+      if (!canStand(m, x, y, .4) || m.portals.some(o => Math.hypot(o.x - x, o.y - y) < 2) || Math.hypot(x - en[0], y - en[1]) < 1.6) continue;
+      const d = Math.abs(Math.hypot(x - en[0], y - en[1]) - 2.4); if (d < bd) { bd = d; best = [x, y]; }
+    }
+    if (best) m.hbraz = { x: best[0], y: best[1] };
+  }
+}
+const bossOf = (m) => m && (m.id === 'rotroot' ? 'sallow' : m.id === 'slagmaw' ? 'korrath' : null);
+function heroicWhyNot(p, m) {
+  const b = bossOf(m); if (!b) return 'Not here';
+  if (p.lvl < 15) return 'Heroic dungeons open at level 15';
+  if (!((p.flags.dun || {})[b] > 0)) return 'Clear this dungeon once first';
+  if (m.ents.some(e => e.kind === 'mob' && (e.state === 'combat' || (!e.dead && e.hp < e.maxhp) || (e.dead && !(e.sp && e.sp.dorm))))) return 'Light it before the first fight. Step out and back in to start fresh';
+  return null;
+}
+// while a dungeon is lit for heroic, every enemy it makes (the adds a boss wakes too) is made at heroic strength
+{
+  const prevMake = makeMob;
+  makeMob = function (sp, force) {
+    const m = G.map;
+    if (force || !m || !m.heroic || !m.dun || !m.spawns.includes(sp)) return prevMake(sp, force);
+    const d = MOBS[sp.mob], e = prevMake(sp, { key: sp.mob, L: d.dboss || d.elite ? 16 : 15 });
+    e.heroic = 1; e.hp = e.maxhp = Math.round(e.maxhp * 1.5); e.dmg *= 1.15; return e;
+  };
+}
+function heroicize(m) {
+  m.heroic = 1;
+  for (const e of m.ents) if (e.kind === 'mob' && e.sp && m.spawns.includes(e.sp)) { const asleep = e.sp.dorm; Object.assign(e, makeMob(e.sp), { id: e.id }); if (asleep) dunSleep(e); }
+}
+function lightHeroic() {
+  const p = G.player, m = G.map, why = heroicWhyNot(p, m);
+  if (why) return UI.toast(why, '#ffb0a0');
+  heroicize(m); if (G.dunRun) G.dunRun.heroic = 1;
+  UI.banner('Heroic', DUNGEONS[m.id].name + ' grows dangerous'); SFX.boss(); burst(p.x, p.y - .5, '#c070ff', 20, 2.6);
+  Social.push({ k: 'hdl', m: m.id }); markSave();
+}
+{
+  const prevBase = dunBaseHp; dunBaseHp = function (e) { const h = prevBase(e); return e.heroic ? Math.round(h * 1.5) : h; };
+  const prevBoss = dunBoss; dunBoss = function (e, T, dt) { return prevBoss(e, T, e.heroic ? dt * 1.25 : dt); };
+  const prevEnter = enterMap;
+  enterMap = function (id, x, y) { const m = G.maps[id]; if (m && m.dun && (!G.map || G.map.id !== id)) { m.heroic = 0; G.dunRun = { map: id, deaths: 0, heroic: 0 }; } return prevEnter(id, x, y); };
+  const prevMoment = phase4Moment;
+  phase4Moment = function (g, e) {
+    if (e && e.k === 'hdl') { const m = G.map; if (m && m.dun && e.m === m.id && !m.heroic && !m.ents.some(x => x.kind === 'mob' && !x.dead && x.state === 'combat')) { heroicize(m); if (G.dunRun) G.dunRun.heroic = 1; UI.banner('Heroic', g.name + ' lit the heroic brazier'); SFX.boss(); } return true; }
+    return prevMoment(g, e);
+  };
+  const prevDown = dunBossDown;
+  dunBossDown = function (t, credit) {
+    const heroic = !!t.heroic, clean = G.dunRun && G.dunRun.deaths === 0;
+    prevDown(t, credit);
+    const p = G.player; if (!credit) return;
+    if (clean) { p.flags.clean = (p.flags.clean | 0) + 1; }
+    if (heroic) {
+      const H = HEROIC[t.key], hd = p.flags.hdun || (p.flags.hdun = {}), first = !hd[t.key]; hd[t.key] = (hd[t.key] | 0) + 1;
+      UI.banner('Heroic victory', H.boss + ' falls on Heroic');
+      if (first || Math.random() < .35) {
+        const it = genItem('weapon', 17, 4, p.cls, t.def.zone); it.name = H.wep + ' ' + it.name.split(' ').slice(1).join(' ').replace(/ of .*/, ''); it.cw = p.cls; it.glow = H.glow; it.dmg = Math.round(it.dmg * 1.06);
+        if (addItem(p, it)) setTimeoutG(1.2, () => UI.toast('Heroic reward: ' + it.name + ', a weapon that glows', H.glow));
+      }
+      if (!ownsDye(p, H.dye)) setTimeoutG(1.6, () => giveDye(p, H.dye));
+    }
+    featCheck(p, true); titleCheck(p); markSave();
+  };
+}
+function drawBrazier(c, x, y, lit, t) {
+  c.save(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(14,10,8,.9)';
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x, y + 1, 14, 5, 0, 0, TAU); c.fill();
+  c.strokeStyle = '#2a2420'; c.lineWidth = 2.4; for (const dx of [-8, 0, 8]) { c.beginPath(); c.moveTo(x + dx, y); c.lineTo(x + dx * .4, y - 16); c.stroke(); }
+  c.lineWidth = 1.2; c.strokeStyle = 'rgba(14,10,8,.9)'; c.fillStyle = '#4a3a30'; c.beginPath(); c.ellipse(x, y - 18, 12, 4.5, 0, 0, Math.PI); c.lineTo(x - 12, y - 18); c.fill(); c.stroke();
+  c.fillStyle = '#6a5040'; c.beginPath(); c.ellipse(x, y - 18, 12, 4, 0, 0, TAU); c.fill(); c.stroke();
+  const f = lit ? ['#c070ff', '#f0c0ff'] : ['#ff6a2a', '#ffd06a'], k = lit ? 1 : .45;
+  for (let i = 0; i < 3; i++) {
+    const w = (7 - i * 2) * k + 1, h = (22 - i * 6) * k + 3, sw = Math.sin(t * 6 + i * 2) * 2 * k;
+    c.fillStyle = i === 2 ? f[1] : f[0]; c.globalAlpha = i === 0 ? .7 : 1;
+    c.beginPath(); c.moveTo(x - w, y - 19); c.quadraticCurveTo(x - w * .6 + sw, y - 19 - h * .6, x + sw, y - 19 - h); c.quadraticCurveTo(x + w * .6 + sw, y - 19 - h * .6, x + w, y - 19); c.closePath(); c.fill();
+  }
+  c.globalAlpha = 1; c.restore();
+}
+{
+  const prevItems = phase5Items;
+  phase5Items = function (items, m, p, t, v) {
+    prevItems(items, m, p, t, v);
+    const o = m.hbraz; if (o) { const lit = !!m.heroic; items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 30, h: 60, draw: (c, sx, sy) => drawBrazier(c, sx, sy, lit, t) }); if (Math.random() < (lit ? .3 : .08)) G.fx.push({ x: o.x + rnd(-.15, .15), y: o.y - .9, gy: o.y, vx: rnd(-.2, .2), vy: -1.2, t: 0, dur: .7, col: lit ? '#d8a0ff' : '#ffb060', sz: .07 }); }
+  };
+  const prevTap = phase5Tap;
+  phase5Tap = function (cx, cy, px, py, d, SC) {
+    const p = G.player;
+    const o = G.map.hbraz; if (o) { const s = toScreen(o.x, o.y); if (Math.hypot(px - s[0], py - (s[1] - 24 * SC)) < Math.max(34 * d, 30 * SC)) { if (Math.hypot(o.x - p.x, o.y - p.y) < 2.4) brazierAct(); else { p.path = findPath(G.map, p.x, p.y, o.x, o.y + 1); p.approach = false; } return true; } }
+    return prevTap(cx, cy, px, py, d, SC);
+  };
+}
+function brazierAct() { const m = G.map; if (m.heroic) UI.toast('The heroic brazier burns. Every foe here is level 15 or more', '#d8a0ff'); else lightHeroic(); }
+
+// ---- achievements: long goals, each with a title, a dye or a companion
+DYES.push(
+  { id: 'riverteal', n: 'River Teal', c: '#2a8a8a', feat: 1 }, { id: 'forgebronze', n: 'Forge Bronze', c: '#a8702a', feat: 1 }, { id: 'saddle', n: 'Saddle Tan', c: '#9a6a3a', feat: 1 },
+  { id: 'blight', n: 'Blight Green', c: '#7ab83a', heroic: 1 }, { id: 'molten', n: 'Molten Orange', c: '#e8641a', heroic: 1 },
+);
+for (const d of DYES) DYE[d.id] = d;
+COMPANIONS.push(
+  { id: 'embersprite', n: 'Ember Sprite', spr: 'wisp', sc: .34, hover: 1, glow: '#ffa060', dye: '#ff8a3a', feat: 1 },
+  { id: 'ashpup', n: 'Ash Pup', spr: 'wolf', sc: .5, dye: '#8a8078', feat: 1 },
+  { id: 'cinderling', n: 'Cinderling', spr: 'ember_elemental', sc: .36, hover: 1, glow: '#ffb060', feat: 1 },
+);
+for (const c of COMPANIONS) COMP[c.id] = c;
+const turnedCount = (p) => Object.keys(p.q || {}).filter(k => p.q[k] && p.q[k].s === 'turned').length;
+const FEATS = [
+  { id: 'beacons', n: 'Every Fire Burning', how: 'Light every beacon in Emberreach', got: p => [BEACONS_LIT(p), Object.keys(BEACONS).length], title: 'Flamekeeper' },
+  { id: 'rares', n: 'Rare Hunter', how: 'Defeat or tame every rare beast', got: p => [RARE_KEYS.filter(k => (p.flags.rk || {})[k] || (p.journal || {})[k]).length, RARE_KEYS.length], comp: 'embersprite' },
+  { id: 'quests', n: 'Tale-Teller', how: 'Finish 50 quests', got: p => [turnedCount(p), 50], title: 'Tale-Teller' },
+  { id: 'explore', n: 'Wayfinder', how: 'Explore most of the world map', got: p => [Math.min(140, (p.explored || []).filter(Boolean).length), 140], title: 'Wayfinder' },
+  { id: 'hearth', n: 'Pillar of Brightwater', how: 'Clear the Hearth Board 25 times', got: p => [p.stats.boards | 0, 25], comp: 'ashpup' },
+  { id: 'angler', n: 'Angler', how: 'Catch 50 fish', got: p => [p.stats.fish | 0, 50], dye: 'riverteal' },
+  { id: 'miner', n: 'Prospector', how: 'Mine 40 ore nodes', got: p => [p.stats.mined | 0, 40], dye: 'forgebronze' },
+  { id: 'artisan', n: 'Artisan', how: 'Craft 25 things', got: p => [p.stats.crafted | 0, 25], title: 'the Artisan' },
+  { id: 'temper', n: 'Thrice Tempered', how: 'Temper a piece of gear to +3', got: p => [Math.max(0, ...SLOTS.map(s => (p.equip[s] && p.equip[s].temper) | 0), ...p.bags.map(b => b.temper | 0)), 3], title: 'Forgeborn' },
+  { id: 'rider', n: 'Saddled', how: 'Earn a steed from Brenna', got: p => [hasMount(p) ? 1 : 0, 1], dye: 'saddle' },
+  { id: 'clean', n: 'Unbroken', how: 'Clear a group dungeon without falling once', got: p => [Math.min(1, p.flags.clean | 0), 1], title: 'the Unbroken' },
+  { id: 'heroic', n: 'Heroic', how: 'Defeat a heroic dungeon boss', got: p => [Object.keys(p.flags.hdun || {}).length ? 1 : 0, 1], title: 'the Heroic' },
+  { id: 'heroic2', n: 'Heroic Delver', how: 'Defeat both heroic dungeon bosses', got: p => [Object.keys(p.flags.hdun || {}).length, 2], comp: 'cinderling' },
+  { id: 'pack', n: 'Pack Leader', how: 'Tame six beasts', cls: 'ranger', got: p => [Math.min(6, (p.pets || []).length), 6], title: 'Pack Leader' },
+];
+const featDone = (p, id) => !!(p.flags.feats && p.flags.feats[id]);
+for (const F of FEATS) if (F.title) TITLES.push({ id: 'f_' + F.id, n: F.title, how: F.how, ok: p => featDone(p, F.id) });
+for (const t of TITLES) TITLE[t.id] = t;
+Object.assign(STYLE_SPOT, { embersprite: 'An ember sprite comes with the Rare Hunter achievement.', ashpup: 'An ash pup comes with the Pillar of Brightwater achievement.', cinderling: 'A cinderling comes with the Heroic Delver achievement.' });
+function featReward(F) { return F.title ? 'Title: ' + F.title : F.dye ? DYE[F.dye].n + ' dye' : F.comp ? 'Companion: ' + COMP[F.comp].n : ''; }
+function featCheck(p, now) {
+  if (!p || !p.flags) return; const fe = p.flags.feats || (p.flags.feats = {}); let n = 0;
+  for (const F of FEATS) {
+    if (fe[F.id] || (F.cls && F.cls !== p.cls)) continue;
+    const [a, b] = F.got(p); if (a < b) continue;
+    fe[F.id] = Date.now(); n++;
+    if (F.dye) giveDye(p, F.dye, true);
+    if (F.comp) { p.flags.comps = p.flags.comps || {}; p.flags.comps[F.comp] = 1; }
+    const k = n; setTimeoutG(.4 + k * 1.6, () => { UI.banner('Achievement: ' + F.n, featReward(F) + (F.comp ? '. Call it from Hero > Style' : F.dye || F.title ? '. Wear it from Hero > Style' : '')); SFX.complete(); });
+  }
+  if (n) { titleCheck(p); markSave(); }
+}
+{
+  const prevKill = phase2Kill;
+  phase2Kill = function (p, t) { prevKill(p, t); if (t && t.def && t.def.rare && !t.def.boss && !t.def.dboss) { p.flags.rk = p.flags.rk || {}; if (!p.flags.rk[t.key]) { p.flags.rk[t.key] = 1; markSave(); } } };
+  const prevTick = phase2Tick;
+  phase2Tick = function (dt) {
+    prevTick(dt);
+    const p = G.player; if (!p) return;
+    if (G.dunRun && G.map && G.map.id === G.dunRun.map) { if (p.dead && !G._dunDead) G.dunRun.deaths++; G._dunDead = p.dead; }
+    G.featT = (G.featT || 0) - dt; if (G.featT <= 0) { G.featT = 2.5; featCheck(p); }
+  };
+  const prevUP = updatePlayer;
+  updatePlayer = function (dt) {
+    prevUP(dt);
+    const p = G.player, m = G.map; if (!p || !m) return;
+    rideTick(p, m, dt);
+    const o = m.hbraz; if (!G.ctx && o && Math.hypot(o.x - p.x, o.y - p.y) < 2.4) G.ctx = { label: m.heroic ? 'Heroic' : 'Light', sub: m.heroic ? 'The brazier burns' : 'The heroic brazier', fn: brazierAct };
+  };
+}
+
+// ---- panels: achievements, and the steed picker in Hero > Style
+Object.assign(UIx, {
+  renderFeats() {
+    const p = G.player, b = $('#pBody'); $('#pTitle').textContent = 'Achievements'; featCheck(p);
+    const list = FEATS.filter(F => !F.cls || F.cls === p.cls), done = list.filter(F => featDone(p, F.id)).length;
+    let h = `<p style="color:var(--dim);font-size:14px">${done} of ${list.length} earned. Each one gives a title, a dye or a companion.</p>`;
+    for (const F of list) {
+      const ok = featDone(p, F.id), [a, n] = F.got(p), f = clamp(a / n, 0, 1);
+      h += `<div class="craftRow"><div><b style="color:${ok ? 'var(--gold)' : 'inherit'}">${ok ? '✓ ' : ''}${esc(F.n)}</b><p>${esc(F.how)}. ${esc(featReward(F))}</p>${ok ? '' : `<div style="height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden"><div style="height:100%;width:${Math.round(f * 100)}%;background:var(--gold)"></div></div><small style="color:var(--dim)">${Math.min(a, n)} / ${n}</small>`}</div></div>`;
+    }
+    h += `<div class="row" style="margin-top:12px"><button class="btn" id="fBack">Back to Hero</button></div>`;
+    b.innerHTML = h;
+    $('#fBack').onclick = () => { SFX.click(); this.show('hero'); };
+  },
+});
+{
+  const prevShow = UIx.show;
+  UIx.show = function (name, arg) {
+    if (name === 'feats') { this.fCard = null; this.open = 'feats'; this.sel = null; $('#panel').hidden = false; $('#tip').hidden = true; this.renderFeats(); $('#pBody').scrollTop = 0; }
+    else prevShow.call(this, name, arg);
+  };
+  const prevHero = UIx.renderHero;
+  UIx.renderHero = function () {
+    prevHero.call(this);
+    const p = G.player, b = $('#pBody'), list = FEATS.filter(F => !F.cls || F.cls === p.cls);
+    const d = document.createElement('div'); d.className = 'goal';
+    d.innerHTML = `<span>Achievements: ${list.filter(F => featDone(p, F.id)).length} of ${list.length}</span><button class="btn">Open</button>`;
+    d.querySelector('button').onclick = () => { SFX.click(); this.show('feats'); };
+    b.appendChild(d);
+  };
+  const prevStyle = UIx.renderStyle;
+  UIx.renderStyle = function () {
+    prevStyle.call(this);
+    const p = G.player, b = $('#pBody'), back = $('#sBack'); if (!back) return;
+    const d = document.createElement('div');
+    if (!hasMount(p)) d.innerHTML = `<h4>Steed</h4><p style="color:var(--dim);font-size:13px">At level 15, Brenna Thistle the Beastkeeper in Brightwater has a riding beast for you.</p>`;
+    else {
+      const opts = Object.keys(MOUNTS).filter(k => p.flags.mounts[k]).map(k => [k, MOUNTS[k].n]);
+      if (p.cls === 'ranger' && activePet(p)) opts.push(['pet', 'Ride ' + activePet(p).name]);
+      d.innerHTML = `<h4>Steed</h4><div class="petStyle"><div>${opts.map(([k, n]) => `<button class="chip${p.flags.mount === k ? ' on' : ''}" data-mo="${k}">${esc(n)}</button>`).join('')}</div><div><button class="chip${p.flags.ride !== 0 ? ' on' : ''}" data-rd="1">Ride when I travel</button><button class="chip${p.flags.ride === 0 ? ' on' : ''}" data-rd="0">Walk</button></div><small style="color:var(--dim)">You mount up after a moment of travel outdoors, and step down to fight, gather or go inside.</small></div>`;
+    }
+    back.parentNode.parentNode.insertBefore(d, back.parentNode);
+    d.querySelectorAll('[data-mo]').forEach(x => x.onclick = () => { SFX.click(); p.flags.mount = x.dataset.mo; if (p.mounted) { setMounted(p, false, true); } markSave(); this.renderStyle(); });
+    d.querySelectorAll('[data-rd]').forEach(x => x.onclick = () => { SFX.click(); p.flags.ride = +x.dataset.rd; if (!p.flags.ride && p.mounted) setMounted(p, false); markSave(); this.renderStyle(); });
   };
 }
 
