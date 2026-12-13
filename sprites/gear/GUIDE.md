@@ -13,6 +13,8 @@ All at 16 pixels per figure unit, drawn upright. The game rotates and swings the
 | wand | 96 x 208 | 48, 160 |
 | bow | 192 x 480 | 128, 256 |
 
+`bow.png` is cut from the painted bow icon (`it_bow`) with the string taken off, and serves every rarity until a painted held bow is drawn.
+
 The grip point is where the hand holds it; keep the handle there. The rare and epic glow, the staff and wand light and the bow string stay animated in code, so leave the bow string off and keep the glow faint.
 
 **Shields:** `shield.png` (the painted front) and `shield_back.png` (the wooden back), 179 x 230, centered.
