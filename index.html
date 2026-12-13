@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612210100">
+<meta name="emberreach-build" content="202612220100">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -4757,7 +4757,7 @@ function populateMap(m) {
 }
 function initWorld() {
   G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto(); G.maps.lampvault = genLampVault(); G.maps.badlands = genBadlands(); G.maps.rifts = genRifts();
-  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world); phase4bWorld();
+  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world); phase4bWorld(); phase5World();
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -5251,8 +5251,9 @@ function updatePlayer(dt) {
       if (c.id === 'home') { p.cds.home = 120; enterMap('world', 64.5, 74.5); UI.toast('You return to Brightwater', '#c0e0ff'); SFX.portal(); markSave(); }
       else if (c.id === 'tame') finishTame(c.target);
       else if (c.id === 'revive') { p.petDead = false; summonPet(.5); }
-      else if (c.id === 'herb') { const o = c.node; o.t = 60; Board.progress(p, 'gather', o.kind); burst(o.x, o.y, HERBS[o.kind].col, 12, 2); SFX.loot(); }
+      else if (c.id === 'herb') { const o = c.node; o.t = 60; Board.progress(p, 'gather', o.kind); Mats.add(p, o.kind, Math.random() < .3 ? 2 : 1); burst(o.x, o.y, HERBS[o.kind].col, 12, 2); SFX.loot(); }
       else if (c.id === 'gather') { const o = c.node; o.t = 45; questProgress(p, 'gather'); burst(o.x, o.y, '#7affc0', 12, 2); SFX.loot(); }
+      else if (c.id === 'ore') phase5Mine(p, c.node);
       else if (c.id === 'use') finishUse(p, c);
       else doAbility(p, c.id, c.target);
     }
@@ -5287,7 +5288,7 @@ function updatePlayer(dt) {
   if (!G.ctx) { const f = flightHere(p); if (f) G.ctx = { label: 'Fly', sub: 'Gryphon flights', fn: () => UIx.show('flights') }; }
   if (!G.ctx) phase4Ctx(p, m);
 }
-function cancelCast(msg) { const p = G.player; if (!p.cast) return; if (p.cast.id !== 'home' && p.cast.id !== 'gather' && p.cast.id !== 'herb' && p.cast.id !== 'use') p.gcd = 0; p.cast = null; if (msg) floatText(p.x, p.y - 1.4, msg, '#ffb0a0', 12); }
+function cancelCast(msg) { const p = G.player; if (!p.cast) return; if (p.cast.id !== 'home' && p.cast.id !== 'gather' && p.cast.id !== 'herb' && p.cast.id !== 'ore' && p.cast.id !== 'use') p.gcd = 0; p.cast = null; if (msg) floatText(p.x, p.y - 1.4, msg, '#ffb0a0', 12); }
 // ---- story: 'use' quests ask you to search or light a beacon (see BEACONS and STORY.md)
 function useBeacon(o, q) {
   const p = G.player;
@@ -8665,6 +8666,309 @@ phase4Moment = function (g, e) { return dunMoment(g, e) || prevP4Moment(g, e); }
 let dunScaleT = 0;
 const prevTick4b = Social.tick; Social.tick = function (dt) { prevTick4b.call(this, dt); dunScaleT -= dt; if (dunScaleT <= 0) { dunScaleT = 1; dunScale(); } };
 
+// ---------- Phase 5, part 1: gathering, mining, fishing and crafting ----------
+// Everything you pick, mine or catch goes into a materials pouch (p.flags.mats). Brother Tamsin and Wren brew from herbs,
+// Dalla turns herbs, ore and fish into dyes and pet treats, and Thane Borrik's forge tempers the gear you wear.
+Object.assign(HERBS, {
+  mirecap: { name: 'Mirecap', reg: 'swamp', lvl: 7, col: '#c8a0ff', mid: '#6a4a9a', leaf: '#4a6a3a' },
+  gravelily: { name: 'Grave Lily', reg: 'grave', lvl: 8, col: '#e8e8ff', mid: '#9aa8d8', leaf: '#4a5a4a' },
+  ashbloom: { name: 'Ashbloom', reg: 'badlands', lvl: 10, col: '#ff9a5a', mid: '#ffe08a', leaf: '#6a5040' },
+});
+const ORES = {
+  copper: { name: 'Copper Ore', regs: ['meadow', 'forest'], col: '#d88a4a', hi: '#ffc08a' },
+  iron: { name: 'Iron Ore', regs: ['ridge'], col: '#9a8a80', hi: '#e0d0c8' },
+  silver: { name: 'Silverstone', regs: ['grave'], col: '#b8c8e0', hi: '#ffffff' },
+  emberite: { name: 'Emberite', regs: ['badlands', 'rifts'], col: '#ff6a2a', hi: '#ffe07a' },
+};
+const FISH = {
+  trout: { name: 'Silverrun Trout', col: '#a8c8d8' },
+  perch: { name: 'Whisper Perch', col: '#8ab86a' },
+  eel: { name: 'Mire Eel', col: '#6a7a4a' },
+  ghostfin: { name: 'Ghostfin', col: '#cfe0ff' },
+  goldcarp: { name: 'Golden Carp', col: '#ffd040', rare: 1 },
+};
+const FISH_BY_REG = { town: ['trout'], meadow: ['trout'], river: ['trout', 'perch'], forest: ['perch', 'trout'], ridge: ['trout', 'perch'], swamp: ['eel', 'eel', 'perch'], grave: ['ghostfin', 'ghostfin', 'eel'] };
+const FISH_JUNK = ['Soggy Boot', 'Tangled Net', 'Rusty Hook', 'Driftwood Knot'];
+const matName = (k) => (HERBS[k] || ORES[k] || FISH[k] || {}).name || k;
+const matCol = (k) => (HERBS[k] && HERBS[k].col) || (ORES[k] && ORES[k].col) || (FISH[k] && FISH[k].col) || '#ccc';
+const Mats = {
+  of(p) { return p.flags.mats = p.flags.mats || {}; },
+  n(p, k) { return (p.flags.mats && p.flags.mats[k]) | 0; },
+  add(p, k, n = 1) { const M = this.of(p); M[k] = (M[k] | 0) + n; floatText(p.x, p.y - 1.5, '+' + n + ' ' + matName(k), matCol(k), 13); markSave(); },
+  anyFish(p) { return ['trout', 'perch', 'eel', 'ghostfin'].reduce((a, k) => a + this.n(p, k), 0); },
+  has(p, cost) { for (const k in cost) { if (k === 'gold' ? p.gold < cost[k] : k === 'fish' ? this.anyFish(p) < cost[k] : this.n(p, k) < cost[k]) return false; } return true; },
+  pay(p, cost) {
+    const M = this.of(p);
+    for (const k in cost) {
+      if (k === 'gold') p.gold -= cost[k];
+      else if (k === 'fish') { let left = cost[k]; for (const f of ['trout', 'perch', 'eel', 'ghostfin']) { const t = Math.min(left, M[f] | 0); M[f] = (M[f] | 0) - t; left -= t; } }
+      else M[k] = (M[k] | 0) - cost[k];
+    }
+    for (const k in M) if (M[k] <= 0) delete M[k];
+  },
+};
+// craftable dyes join the dye list; Royal Gold (a drop) can also come from a golden carp's scales
+DYES.push(
+  { id: 'marigold', n: 'Marigold', c: '#e0a020', craft: 1 }, { id: 'bog', n: 'Bog Brown', c: '#6a5030', craft: 1 }, { id: 'lily', n: 'Lily Pale', c: '#c8b8e0', craft: 1 },
+  { id: 'cinder', n: 'Cinder Black', c: '#2a2420', craft: 1 }, { id: 'silver', n: 'Silverstone', c: '#a8b0b8', craft: 1 },
+);
+for (const d of DYES) DYE[d.id] = d;
+const ELIXIRS = { might: { n: 'Elixir of Might', d: '8% more damage', col: '#ff8a4a' }, stone: { n: 'Stoneskin Tonic', d: '8% less damage taken', col: '#b8c0c8' } };
+const elixOn = (p, k) => !!(p && p.flags && p.flags.elix && (p.flags.elix[k] || 0) > p.stats.play);
+const STATIONS = {
+  brew: { n: 'Brewing', btn: 'Brew potions and elixirs', who: ['tamsin', 'wren'] },
+  dalla: { n: 'Dyes and treats', btn: 'Make dyes and pet treats', who: ['dalla'] },
+  forge: { n: 'The forge', btn: 'Temper your gear at the forge', who: ['borrik'] },
+};
+const RECIPES = {
+  brew: [
+    { id: 'pot1', n: 'Healing Potion', d: 'Restores 40% health.', cost: { sunpetal: 2, mossbloom: 1 }, make: p => { p.potions += 1; } },
+    { id: 'pot3', n: 'Healing Potions ×3', d: 'Three healing potions from one batch.', cost: { mirecap: 2, gravelily: 1 }, make: p => { p.potions += 3; } },
+    { id: 'might', n: 'Elixir of Might', d: '8% more damage for 15 minutes of play.', cost: { emberroot: 2, ashbloom: 1 }, elix: 'might' },
+    { id: 'stone', n: 'Stoneskin Tonic', d: 'Take 8% less damage for 15 minutes of play.', cost: { gravelily: 2, iron: 2 }, elix: 'stone' },
+  ],
+  dalla: [
+    { id: 'treat', n: 'Pet Treats ×2', d: 'Feed one to a pet for ten minutes of stronger bites.', cost: { fish: 2 }, make: p => { p.flags.treats = (p.flags.treats || 0) + 2; } },
+    { id: 'd_marigold', dye: 'marigold', cost: { sunpetal: 4, copper: 1 } },
+    { id: 'd_bog', dye: 'bog', cost: { mirecap: 3, copper: 1 } },
+    { id: 'd_lily', dye: 'lily', cost: { gravelily: 3, silver: 1 } },
+    { id: 'd_silver', dye: 'silver', cost: { silver: 3, iron: 1 } },
+    { id: 'd_cinder', dye: 'cinder', cost: { ashbloom: 2, emberite: 2 } },
+    { id: 'd_gold', dye: 'gold', cost: { goldcarp: 1 }, d: 'Ground from a golden carp\'s scales.' },
+  ],
+};
+const TEMPER = [null, { copper: 4, gold: 20 }, { iron: 4, silver: 1, gold: 40 }, { emberite: 3, silver: 2, gold: 80 }];
+function temperItem(it) {
+  const L = it.ilvl || 1; it.temper = (it.temper | 0) + 1;
+  if (it.dmg) it.dmg += Math.max(1, Math.round(it.dmg * .06));
+  if (it.armor) it.armor += Math.max(1, Math.round(it.armor * .06));
+  if (it.slot === 'trinket' || it.slot === 'weapon') it.pow = (it.pow | 0) + Math.max(1, Math.round(L / 6)); else it.stam = (it.stam | 0) + Math.max(1, Math.round(L / 5));
+  it.name = it.name.replace(/ \+\d$/, '') + ' +' + it.temper;
+  it.value = Math.round((it.value || 1) * 1.15);
+}
+
+// ---- nodes in the world: the new herbs and four kinds of ore, with their own seed so nothing else moves
+function phase5World() {
+  const place = (m, type, kind, regs, count, r) => {
+    const near = (x, y, d) => m.objects.some(o => Math.hypot(o.x - x, o.y - y) < d) || m.portals.some(o => Math.hypot(o.x - x, o.y - y) < 3) || NPCS.some(n => n.map === m.id && Math.hypot(n.x - x, n.y - y) < 3);
+    let n = 0, tries = 0;
+    while (n < count && tries++ < 6000) {
+      const x = Math.floor(r() * m.w), y = Math.floor(r() * m.h);
+      if (!inB(m, x, y) || m.solid[idx(m, x, y)] || !regs.includes(m.regionAt(x, y)) || !canStand(m, x + .5, y + .5, .35) || near(x + .5, y + .5, 4)) continue;
+      m.objects.push({ type, kind, x: x + .5, y: y + .5, t: 0 }); n++;
+    }
+  };
+  const W = G.maps.world, r = mulberry32(5521);
+  // (Mirecap and Grave Lily join the herb list, so the Hearth Board's own placement already puts ten of each in the world)
+  for (const k of ['copper', 'iron', 'silver']) place(W, 'ore', k, ORES[k].regs, k === 'copper' ? 12 : 9, r);
+  for (const id of ['badlands', 'rifts']) { const m = G.maps[id]; if (!m) continue; if (id === 'badlands') place(m, 'herb', 'ashbloom', ['badlands'], 9, r); place(m, 'ore', 'emberite', [id], 7, r); }
+}
+// a grey boulder with bright veins of ore; a mined one is a small pile of rubble until it grows back
+function drawOre(c, x, y, O, on, t, ph) {
+  c.save(); c.translate(x, y); c.scale(1.8, 1.8); x = 0; y = 0; c.lineWidth = .8; c.strokeStyle = 'rgba(16,12,10,.85)';
+  c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(x, y + 1, on ? 13 : 9, on ? 5 : 3.5, 0, 0, TAU); c.fill();
+  if (!on) { c.fillStyle = '#6a625c'; for (const [dx, dy, s] of [[-5, -2, 3.2], [3, -1, 2.6], [0, -4, 2.2], [6, -3, 1.8]]) { c.beginPath(); c.arc(x + dx, y + dy, s, 0, TAU); c.fill(); c.stroke(); } c.restore(); return; }
+  const pts = [[-12, 0], [-11, -8], [-5, -15], [3, -16], [10, -10], [12, -2], [6, 2], [-6, 2]];
+  c.fillStyle = '#7a726a'; c.beginPath(); pts.forEach(([a, b], i) => i ? c.lineTo(x + a, y + b) : c.moveTo(x + a, y + b)); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#958d84'; c.beginPath(); c.moveTo(x - 11, y - 8); c.lineTo(x - 5, y - 15); c.lineTo(x + 3, y - 16); c.lineTo(x + 1, y - 9); c.lineTo(x - 6, y - 6); c.closePath(); c.fill();
+  c.fillStyle = '#5e5852'; c.beginPath(); c.moveTo(x + 10, y - 10); c.lineTo(x + 12, y - 2); c.lineTo(x + 6, y + 2); c.lineTo(x + 4, y - 6); c.closePath(); c.fill();
+  const gl = .65 + Math.sin(t * 2.4 + ph) * .25;
+  for (const [dx, dy, s] of [[-6, -9, 3.2], [1, -12, 2.6], [5, -5, 3], [-2, -3, 2.2], [8, -8, 2]]) {
+    c.fillStyle = O.col; c.beginPath(); c.moveTo(x + dx, y + dy - s); c.lineTo(x + dx + s, y + dy); c.lineTo(x + dx, y + dy + s); c.lineTo(x + dx - s, y + dy); c.closePath(); c.fill();
+    c.fillStyle = O.hi; c.globalAlpha = gl; c.beginPath(); c.arc(x + dx - s * .3, y + dy - s * .3, s * .45, 0, TAU); c.fill(); c.globalAlpha = 1;
+  }
+  const sp = (t * .7 + ph * .37) % 3; if (sp < .5) { const a = sp * 2, sx = x - 4 + (ph * 7 % 10), sy = y - 11; c.globalAlpha = Math.sin(a * Math.PI); c.strokeStyle = '#fff'; c.lineWidth = 1; c.beginPath(); c.moveTo(sx - 4, sy); c.lineTo(sx + 4, sy); c.moveTo(sx, sy - 4); c.lineTo(sx, sy + 4); c.stroke(); c.globalAlpha = 1; }
+  c.restore();
+}
+function mineOre(o) {
+  const p = G.player;
+  if (inCombat(p)) return UI.toast('Can\'t mine in combat', '#ff6a5a');
+  if (o.t > 0) return;
+  G.fish = null; p.path = null; p.cast = { id: 'ore', t: 0, total: 1.8, name: 'Mining', node: o };
+}
+function phase5Mine(p, o) { o.t = 90; const n = Math.random() < .35 ? 2 : 1; Mats.add(p, o.kind, n); burst(o.x, o.y - .3, ORES[o.kind].col, 14, 2.4); SFX.block(); p.stats.mined = (p.stats.mined | 0) + 1; }
+
+// ---- fishing: stand by water and cast. Wait for the bobber to dip, then reel in quickly.
+const isWaterT = (m, x, y) => inB(m, x, y) && (m.ground[idx(m, x, y)] === T_.WATER || m.ground[idx(m, x, y)] === T_.SWAMPW);
+function waterNear(m, p, R) {
+  if (m.id !== 'world') return null;
+  let best = null, bd = 1e9; const X = Math.floor(p.x), Y = Math.floor(p.y);
+  for (let dy = -Math.ceil(R); dy <= Math.ceil(R); dy++) for (let dx = -Math.ceil(R); dx <= Math.ceil(R); dx++) {
+    const x = X + dx, y = Y + dy; if (!isWaterT(m, x, y)) continue;
+    const d = Math.hypot(x + .5 - p.x, y + .5 - p.y); if (d < bd && d <= R) { bd = d; best = { x, y, d }; }
+  }
+  return best;
+}
+function startFishing(wx, wy) {
+  const p = G.player, m = G.map;
+  if (p.dead || p.flying || G.flight) return;
+  if (inCombat(p)) return UI.toast('Can\'t fish in combat', '#ff6a5a');
+  let w = null;
+  if (wx !== undefined && isWaterT(m, Math.floor(wx), Math.floor(wy)) && Math.hypot(wx - p.x, wy - p.y) < 4.6) w = { x: Math.floor(wx), y: Math.floor(wy) };
+  else { const near = waterNear(m, p, 2.6); if (near) { const ang = Math.atan2(near.y + .5 - p.y, near.x + .5 - p.x); const fx = p.x + Math.cos(ang) * 3, fy = p.y + Math.sin(ang) * 3; w = isWaterT(m, Math.floor(fx), Math.floor(fy)) ? { x: Math.floor(fx), y: Math.floor(fy) } : near; } }
+  if (!w) return UI.toast('Stand by the water to fish', '#ccc');
+  const reg = m.regionAt(Math.floor(p.x), Math.floor(p.y));
+  p.path = null; p.cast = null; p.target = null; p.attacking = false;
+  const bx = w.x + .5 + rnd(-.25, .25), by = w.y + .5 + rnd(-.25, .25);
+  p.facing = bx >= p.x ? 1 : -1;
+  G.fish = { map: m.id, bx, by, t: 0, wait: rnd(2.5, 6), bite: 0, reg, sx: p.x, sy: p.y };
+  burst(bx, by, '#cfeaff', 6, 1.2, .4); SFX.swing();
+}
+function reelIn() {
+  const p = G.player, f = G.fish; if (!f) return;
+  G.fish = null;
+  if (f.bite <= 0) { floatText(p.x, p.y - 1.5, 'Too soon. It swam off', '#cfe0ff', 12); return; }
+  burst(f.bx, f.by, '#e0f4ff', 16, 2.6); p.stats.fish = (p.stats.fish | 0) + 1;
+  const r = Math.random();
+  if (r < .04) { Mats.add(p, 'goldcarp'); UI.toast('A Golden Carp! Dalla can grind its scales into Royal Gold dye', '#ffd040'); SFX.quest(); return; }
+  if (r < .14) { const it = { uid: UID++, junk: true, name: pick(FISH_JUNK), rarity: 0, value: 2 + irnd(0, 4), slot: 'junk' }; if (addItem(p, it, true)) floatText(p.x, p.y - 1.5, it.name, '#bbb', 13); else floatText(p.x, p.y - 1.5, 'Junk. Your bags are full', '#bbb', 12); SFX.click(); return; }
+  Mats.add(p, pick(FISH_BY_REG[f.reg] || ['trout'])); SFX.loot();
+}
+function fishTick(p, m, dt) {
+  const f = G.fish; if (!f) return;
+  if (f.map !== m.id || p.dead || p.cast || p.path || p.moving || inCombat(p) || Math.hypot(p.x - f.sx, p.y - f.sy) > .3) { G.fish = null; return; }
+  f.t += dt;
+  if (!f.bite && f.t >= f.wait) { f.bite = 1.3; burst(f.bx, f.by, '#ffffff', 10, 1.8, .5); SFX.click(); }
+  else if (f.bite) { f.bite -= dt; if (f.bite <= 0) { G.fish = null; floatText(p.x, p.y - 1.5, 'It got away', '#cfe0ff', 12); } }
+}
+function drawBobber(c, x, y, t, f) {
+  const p = G.player, SC = ISO.VIEW.SC, a = ISO.toScreen(f.bx, f.by, 0), b = ISO.toScreen(p.x, p.y);
+  const hx = x + (b[0] - a[0]) / SC + p.facing * 7, hy = y + (b[1] - a[1]) / SC - 26;
+  const tipx = hx + p.facing * 14, tipy = hy - 16;
+  const dip = f.bite > 0 ? 3 + Math.sin(t * 30) * 1.5 : Math.sin(t * 3) * .8;
+  c.save();
+  c.strokeStyle = '#6a4424'; c.lineWidth = 2; c.beginPath(); c.moveTo(hx, hy); c.lineTo(tipx, tipy); c.stroke();
+  c.strokeStyle = 'rgba(240,240,240,.7)'; c.lineWidth = .8; c.beginPath(); c.moveTo(tipx, tipy); c.quadraticCurveTo((tipx + x) / 2, Math.max(tipy, y) + 6, x, y - 4 + dip); c.stroke();
+  c.strokeStyle = 'rgba(220,240,255,.5)'; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y + 1, 9 + Math.sin(t * 2) * 2, 3.6, 0, 0, TAU); c.stroke();
+  c.fillStyle = '#f4f4f0'; c.beginPath(); c.arc(x, y - 3 + dip, 4, 0, Math.PI); c.fill();
+  c.fillStyle = '#d83a2a'; c.beginPath(); c.arc(x, y - 3 + dip, 4, Math.PI, TAU); c.fill();
+  if (f.bite > 0) { c.font = '900 20px Cinzel, serif'; c.textAlign = 'center'; c.lineWidth = 3.5; c.strokeStyle = '#1a0e06'; c.strokeText('!', x, y - 16); c.fillStyle = '#ffe080'; c.fillText('!', x, y - 16); }
+  c.restore();
+}
+
+// ---- hooks: drawing, tapping, the context button and the casts
+function phase5Items(items, m, p, t, v) {
+  for (const o of m.objects) if (o.type === 'ore' && inView(o, v, 2)) { const on = o.t <= 0; items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 46, h: 40, draw: (c, sx, sy) => drawOre(c, sx, sy, ORES[o.kind], on, t, o.x) }); }
+  const f = G.fish; if (f && f.map === m.id) items.push({ x: f.bx, y: f.by, z: 0, w: 80, h: 90, draw: (c, sx, sy) => drawBobber(c, sx, sy, t, f) });
+}
+function phase5Tap(cx, cy, px, py, d, SC) {
+  const p = G.player;
+  for (const o of G.map.objects) if (o.type === 'ore' && o.t <= 0) {
+    const s = toScreen(o.x, o.y);
+    if (Math.hypot(px - s[0], py - (s[1] - 14 * SC)) < Math.max(30 * d, 26 * SC)) { if (Math.hypot(o.x - p.x, o.y - p.y) < 1.8) mineOre(o); else { p.path = findPath(G.map, p.x, p.y, o.x, o.y + .6); p.approach = false; } return true; }
+  }
+  const [wx, wy] = screenToWorld(cx, cy);
+  if (G.map.id === 'world' && isWaterT(G.map, Math.floor(wx), Math.floor(wy))) {
+    if (G.fish) { reelIn(); return true; }
+    if (Math.hypot(wx - p.x, wy - p.y) < 4.6 && !inCombat(p)) { startFishing(wx, wy); return true; }
+  }
+  return false;
+}
+{
+  const prevUP = updatePlayer;
+  updatePlayer = function (dt) {
+    prevUP(dt);
+    const p = G.player, m = G.map; if (!p || !m) return;
+    fishTick(p, m, dt);
+    if (G.fish) { const f = G.fish; G.ctx = { label: 'Reel in', sub: f.bite > 0 ? 'A bite!' : 'Wait for a bite', fn: reelIn, hot: f.bite > 0 }; return; }
+    if (G.ctx) return;
+    for (const o of m.objects) if (o.type === 'ore' && o.t <= 0 && Math.hypot(o.x - p.x, o.y - p.y) < 1.8) { G.ctx = { label: 'Mine', sub: ORES[o.kind].name, fn: () => mineOre(o) }; return; }
+    if (!p.cast && !inCombat(p) && !p.moving && waterNear(m, p, 1.8)) G.ctx = { label: 'Fish', sub: 'Cast a line', fn: () => startFishing() };
+  };
+  const prevDM = p2DmgMul;
+  p2DmgMul = function (src, tgt) {
+    let k = prevDM(src, tgt);
+    if (src && src.kind === 'player' && src === G.player && elixOn(src, 'might')) k *= 1.08;
+    if (tgt && tgt.kind === 'player' && tgt === G.player && elixOn(tgt, 'stone')) k *= .92;
+    return k;
+  };
+}
+// herbs no longer wait on the Hearth Board: every patch goes in your pouch
+gatherHerb = function (o) {
+  const p = G.player;
+  if (inCombat(p)) return UI.toast('Can\'t gather in combat', '#ff6a5a');
+  if (o.t > 0) return;
+  G.fish = null; p.path = null; p.cast = { id: 'herb', t: 0, total: 1.4, name: 'Gathering', node: o };
+};
+
+// ---- the crafting panel, opened from Tamsin, Wren, Dalla and Borrik
+const stationFor = (id) => Object.keys(STATIONS).find(k => STATIONS[k].who.includes(id));
+function costHTML(p, cost) {
+  return Object.entries(cost).map(([k, n]) => {
+    const have = k === 'gold' ? p.gold : k === 'fish' ? Mats.anyFish(p) : Mats.n(p, k), ok = have >= n;
+    const name = k === 'gold' ? 'gold' : k === 'fish' ? 'any fish' : matName(k);
+    return `<span class="mchip${ok ? '' : ' no'}"><i style="background:${k === 'gold' ? '#e8c060' : k === 'fish' ? '#a8c8d8' : matCol(k)}"></i>${n} ${esc(name)} <small>(${have})</small></span>`;
+  }).join('');
+}
+if (typeof document !== 'undefined') {
+  const css = document.createElement('style');
+  css.textContent = `.mchip{display:inline-flex;align-items:center;gap:4px;margin:2px 6px 2px 0;font-size:13px;white-space:nowrap}.mchip i{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.5)}.mchip.no{color:#ff9a8a}.mchip small{color:var(--dim)}.matGrid{display:flex;flex-wrap:wrap;gap:2px 10px;margin:6px 0}.craftRow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.07)}.craftRow>div{flex:1;min-width:0}.craftRow b{font-size:15px}.craftRow p{margin:2px 0 3px;font-size:13px;color:var(--dim)}`;
+  document.head.appendChild(css);
+}
+Object.assign(UIx, {
+  renderCraft(st) {
+    const p = G.player, b = $('#pBody'), S = STATIONS[st]; this.craftSt = st; $('#pTitle').textContent = S.n;
+    let h = '';
+    if (st === 'forge') {
+      h += `<p style="font-size:15px">"Bring me ore and coin, and I'll fold it into what you carry. Three tempers is all good steel can take."</p>`;
+      for (const s of SLOTS) {
+        const it = p.equip[s]; if (!it) continue; const tl = it.temper | 0, cost = TEMPER[tl + 1];
+        h += `<div class="craftRow"><img alt="" src="${itemIcon(it)}" style="width:34px;height:34px;border:2px solid ${RARITY[it.rarity].c};border-radius:6px"><div><b style="color:${RARITY[it.rarity].c}">${esc(it.name)}</b><p>${statLine(it).join(' · ')}</p>${cost ? costHTML(p, cost) : '<span class="mchip">Fully tempered</span>'}</div>${cost ? `<button class="btn${Mats.has(p, cost) ? ' pri' : ''}" data-tp="${s}" ${Mats.has(p, cost) ? '' : 'disabled'}>Temper +${tl + 1}</button>` : ''}</div>`;
+      }
+      h += `<p style="color:var(--dim);font-size:13px;margin-top:10px">Each temper adds a little damage or armor, and stamina or power. Copper comes from the meadows and Whisperwood, iron from Sootcap Ridge, silverstone from Gravewatch Hollow and emberite from the Ashen Badlands and the Cinder Rifts.</p>`;
+    } else {
+      for (const R of RECIPES[st]) {
+        const D = R.dye && DYE[R.dye], owned = D && ownsDye(p, D.id), ok = !owned && Mats.has(p, R.cost);
+        const name = D ? D.n + ' dye' : R.n, desc = D ? (R.d || 'A new color for your armor and cape.') : R.d;
+        const on = R.elix && elixOn(p, R.elix) ? ` <small style="color:${ELIXIRS[R.elix].col}">(active, ${Math.ceil((p.flags.elix[R.elix] - p.stats.play) / 60)} min left)</small>` : '';
+        h += `<div class="craftRow">${D ? `<span class="sw" style="background:${D.c};flex:none;width:26px;height:26px"></span>` : ''}<div><b>${esc(name)}</b>${on}<p>${esc(desc)}</p>${owned ? '<span class="mchip">You have this dye</span>' : costHTML(p, R.cost)}</div><button class="btn${ok ? ' pri' : ''}" data-rc="${R.id}" ${ok ? '' : 'disabled'}>${D ? 'Make' : st === 'brew' ? 'Brew' : 'Make'}</button></div>`;
+      }
+      h += `<p style="color:var(--dim);font-size:13px;margin-top:10px">${st === 'brew' ? 'Herbs grow all over Emberreach. Walk up to a patch and gather it.' : 'Fish by any river or pool: stand at the edge, cast, and reel in when the bobber dips.'}</p>`;
+    }
+    h += `<div class="row" style="margin-top:12px"><button class="btn" id="cBack">Back</button></div>`;
+    b.innerHTML = h;
+    const back = $('#cBack'); if (back) back.onclick = () => { SFX.click(); if (this.talkDef) { this.open = 'talk'; this.renderTalk(this.talkDef); } else this.close(); };
+    b.querySelectorAll('[data-rc]').forEach(e => e.onclick = () => {
+      const R = RECIPES[st].find(r => r.id === e.dataset.rc); if (!R || !Mats.has(p, R.cost) || (R.dye && ownsDye(p, R.dye))) return;
+      Mats.pay(p, R.cost);
+      if (R.dye) giveDye(p, R.dye);
+      else if (R.elix) { const E = p.flags.elix = p.flags.elix || {}; E[R.elix] = Math.max(E[R.elix] || 0, p.stats.play) + 900; UI.toast(ELIXIRS[R.elix].n + ': ' + ELIXIRS[R.elix].d + ' for 15 minutes', ELIXIRS[R.elix].col); SFX.potion(); }
+      else { R.make(p); UI.toast(R.n + ' made', '#f0d8a0'); SFX.potion(); }
+      p.stats.crafted = (p.stats.crafted | 0) + 1; burst(p.x, p.y - .6, '#ffe0a0', 12, 2); UI.bagsChanged(); markSave(); this.renderCraft(st);
+    });
+    b.querySelectorAll('[data-tp]').forEach(e => e.onclick = () => {
+      const it = p.equip[e.dataset.tp]; if (!it) return; const cost = TEMPER[(it.temper | 0) + 1]; if (!cost || !Mats.has(p, cost)) return;
+      Mats.pay(p, cost); temperItem(it); recalc(p); SFX.block(); burst(p.x, p.y - .6, '#ffb060', 18, 2.6); UI.toast(it.name + ' is tempered', '#ffb060');
+      p.stats.crafted = (p.stats.crafted | 0) + 1; UI.bagsChanged(); markSave(); this.renderCraft(st);
+    });
+  },
+});
+{
+  const prevShow = UIx.show;
+  UIx.show = function (name, arg) {
+    if (name === 'craft') { this.fCard = null; this.open = 'craft'; this.sel = null; $('#panel').hidden = false; $('#tip').hidden = true; this.renderCraft(arg); $('#pBody').scrollTop = 0; }
+    else prevShow.call(this, name, arg);
+  };
+  const prevTalk = UIx.renderTalk;
+  UIx.renderTalk = function (def, qid) {
+    prevTalk.call(this, def, qid);
+    const st = !qid && stationFor(def.id); if (!st) return;
+    const b = $('#pBody'), btn = document.createElement('button'); btn.className = 'qopt'; btn.innerHTML = `<span class="mk">${st === 'forge' ? '⚒' : st === 'brew' ? '⚗' : '✦'}</span>${esc(STATIONS[st].btn)}`;
+    btn.onclick = () => { SFX.click(); this.show('craft', st); };
+    const v = $('#vBtn'); if (v && v.nextSibling) b.insertBefore(btn, v.nextSibling); else b.appendChild(btn);
+  };
+  // the hero panel shows the pouch and any elixir that is working
+  const prevHero = UIx.renderHero;
+  UIx.renderHero = function () {
+    prevHero.call(this);
+    const p = G.player, b = $('#pBody'), M = p.flags.mats || {}, keys = Object.keys(M).filter(k => M[k] > 0);
+    const d = document.createElement('div');
+    const el = Object.keys(ELIXIRS).filter(k => elixOn(p, k)).map(k => `<span class="mchip"><i style="background:${ELIXIRS[k].col}"></i>${esc(ELIXIRS[k].n)} <small>(${Math.ceil((p.flags.elix[k] - p.stats.play) / 60)} min)</small></span>`).join('');
+    d.innerHTML = `<h4>Materials</h4>${keys.length ? `<div class="matGrid">${keys.map(k => `<span class="mchip"><i style="background:${matCol(k)}"></i>${esc(matName(k))} <small>×${M[k]}</small></span>`).join('')}</div>` : ''}<p style="color:var(--dim);font-size:13px">${keys.length ? '' : 'Gather herbs, mine ore and fish by the water to fill your pouch. '}Brother Tamsin and Wren brew potions and elixirs, Dalla makes dyes and pet treats, and Thane Borrik's forge tempers your gear.</p>${el ? `<div class="matGrid">${el}</div>` : ''}`;
+    const tip = [...b.querySelectorAll('p')].pop(); if (tip && tip.nextSibling) b.insertBefore(d, tip.nextSibling); else b.appendChild(d);
+  };
+}
+
 // ---------- sound ----------
 const SFXx = {
   ac: null, master: null,
@@ -8870,6 +9174,7 @@ function render() {
       if (on && q && Math.random() < .03) G.fx.push({ x: o.x + rnd(-.3, .3), y: o.y - .3, gy: o.y, vx: 0, vy: -.6, t: 0, dur: 1, col: '#9affd0', sz: .06 });
     }
   }
+  phase5Items(items, m, p, t, v);
   for (const cv of m.caves || []) if (inView(cv, v, 4)) { const po = m.portals.find(q => q.cave && Math.hypot(q.x - cv.x, q.y - cv.y) < 2); items.push({ x: cv.x, y: cv.y, z: 0, w: 190, h: 110, draw: (c, sx, sy) => { const q = ISO.worldPx(po.x, po.y, 0), b = ISO.worldPx(cv.x, cv.y, 0); ISO.liveCave(c, [sx, sy], t, cv.c, [sx + q[0] - b[0], sy + q[1] - b[1]], Math.floor(cv.x)); } }); }
   for (const po of m.portals) {
     if (!inView(po, v, 2) || (po.secret && !qDone(p, po.needQ))) continue;
@@ -9163,6 +9468,7 @@ function worldTap(cx, cy) {
   // objects
   for (const o of G.map.objects) if ((o.type === 'herb' && o.t <= 0) || o.type === 'board') { const s = toScreen(o.x, o.y), big = o.type === 'board'; if (Math.hypot(px - s[0], py - (s[1] - (big ? 28 : 8) * SC)) < Math.max((big ? 40 : 26) * d, (big ? 34 : 20) * SC)) { const fn = () => big ? UIx.show('board') : gatherHerb(o); if (Math.hypot(o.x - p.x, o.y - p.y) < (big ? 2.4 : 1.8)) fn(); else { p.path = findPath(G.map, p.x, p.y, o.x, o.y + (big ? 1.2 : .6)); p.approach = false; } return; } }
   for (const o of G.map.objects) if (o.type === 'glowcap' && o.t <= 0) { const s = toScreen(o.x, o.y); if (Math.hypot(px - s[0], py - (s[1] - 10 * SC)) < Math.max(28 * d, 22 * SC)) { if (Math.hypot(o.x - p.x, o.y - p.y) < 1.8) gather(o); else { p.path = findPath(G.map, p.x, p.y, o.x, o.y + .6); p.approach = false; } return; } }
+  if (phase5Tap(cx, cy, px, py, d, SC)) return;
   // ground
   const [wx, wy] = screenToWorld(cx, cy);
   if (p.cast) cancelCast();
