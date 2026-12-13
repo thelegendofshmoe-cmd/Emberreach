@@ -9,3 +9,7 @@ To install on a phone, open the link, then choose Add to Home Screen (Safari sha
 Your hero is saved on the device. Use Menu > Move your hero to carry a hero between the installed app and another copy of the game.
 
 To redraw the animals yourself, see sprites/animals/GUIDE.md. For townsfolk and enemies, see sprites/people/GUIDE.md.
+
+## Music and sound
+
+All music and sound effects are generated in the browser by the game's own code (Web Audio synthesis in index.html). There are no recorded audio files and nothing licensed from anyone else. Music can be switched off in Menu > Music.
