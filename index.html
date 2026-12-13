@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612160100">
+<meta name="emberreach-build" content="202612170100">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -274,6 +274,8 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 @media (max-width:420px){.heroStage{grid-template-columns:1fr;justify-items:center}}
 .fcStage{display:flex;gap:10px;align-items:flex-end;justify-content:center;margin-bottom:10px}.fcStage:empty{display:none}
 #petPort{flex:none}.petcard{align-items:flex-start}
+.petgrow{display:grid;gap:2px;margin:8px 0 2px}.petgrow small{color:var(--dim)}.pettal{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;align-items:center;margin:4px 0}.pettal>small{color:var(--dim);font-weight:700}.pettal .chip{text-align:left;border-radius:12px;padding:4px 8px;min-height:44px}.pettal .chip.on{border-color:var(--gold);background:#2a2010}
+body.photo #hud{display:none!important}#photoBar{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;z-index:40;background:#0d0906d8;border:1.5px solid var(--line);border-radius:14px;padding:8px;max-width:calc(100vw - 16px)}#photoBar .btn{flex:none;min-height:40px;padding:4px 12px}
 .petStyle{margin-top:8px;display:grid;gap:4px}.petStyle small{color:var(--dim)}.petStyle .chip{min-height:30px;font-size:12px;padding:2px 8px}.petStyle .sw{width:24px;height:24px}
 .sw{width:30px;height:30px;border-radius:50%;border:2px solid #000a;padding:0;box-shadow:inset 0 -3px 0 #0004}
 .sw.none{background:repeating-linear-gradient(45deg,#2a2018 0 4px,#4a3a28 4px 8px)}
@@ -586,6 +588,8 @@ const RARE_PAL = {
   duskmane: ['lynx', { G: '#86b0ec', g: '#5574c0', s: '#d6e8ff', k: '#2a3a7a', E: '#ffffff', n: '#2a3a7a', W: '#d6ecff', t: '#d6e8ff' }],
   mirefang: ['lurker', { G: '#6a428a', g: '#462a64', Y: '#7affc0', k: '#100818', m: '#2a1838' }],
   greyjaw: ['wolf', { G: '#a4a8ae', g: '#74787f', T: '#8c9096', E: '#ff5a3a', n: '#2a2a2e', k: '#2a2a2e' }],
+  cinderjaw: ['wolf', { G: '#b84a22', g: '#7a2a14', T: '#d86a2a', E: '#ffd060', n: '#2a1208', k: '#2a1208' }],
+  hollowsilk: ['spider', { B: '#d8dce4', b: '#a8b0bc', R: '#7affe0', k: '#3a4050' }],
   glimmerback: ['boar', { D: '#2a2440', B: '#6a5aa8', b: '#4a3a7a', n: '#c8a0d0', E: '#e0c0ff', W: '#ffffff', L: '#2a2440' }],
 };
 const MOB_LEGS = { boar: 2, wolf: 3, lynx: 3, lurker: 2 };
@@ -3793,6 +3797,8 @@ const MOBS = {
   // ---- interiors and caves
   cellarspider: { name: 'Cellar Creeper', spr: 'cellarspider', sc: .62, spd: 2.8, hpM: .8, dmgM: .8, junk: ['Dusty Web', 'Cork Stopper'], zone: 'Cellar' },
   greyjaw: { name: 'Old Greyjaw', spr: 'greyjaw', fam: 'wolf', rare: 1, elite: 1, lv: 6, sc: 1.3, spd: 3.3, hpM: 2.2, dmgM: 1.15, junk: ['Torn Ear Tuft'], zone: 'Den' },
+  cinderjaw: { name: 'Cinderjaw', spr: 'cinderjaw', fam: 'wolf', rare: 1, elite: 1, lv: 6, sc: 1.2, spd: 3.4, hpM: 2.1, dmgM: 1.15, junk: ['Singed Wolf Pelt', 'Ember-warm Fang'], zone: 'Sootcap' },
+  hollowsilk: { name: 'Hollowsilk', spr: 'hollowsilk', fam: 'spider', rare: 1, elite: 1, lv: 9, sc: 1.2, spd: 3.1, hpM: 2.2, dmgM: 1.15, junk: ['Pale Silk Bundle', 'Grave-cold Fang'], zone: 'Gravewatch' },
   glimmerwisp: { name: 'Glimmer Wisp', spr: 'glimmerwisp', sc: .8, spd: 3.0, ranged: 5, bolt: '#c8a0ff', hpM: .8, junk: ['Faint Glimmer', 'Pinch of Crystal Dust', 'Glimmering Shard'], zone: 'Grotto' },
   grottospider: { name: 'Grotto Skitterer', spr: 'grottospider', sc: .8, spd: 3.0, junk: ['Violet Chitin', 'Sticky Leg', 'Chitin Plate'], zone: 'Grotto' },
   drowned: { name: 'Drowned Thrall', spr: 'drowned', sc: .98, spd: 2.4, alpha: .92, junk: ['Waterlogged Key', 'Weedy Rag', 'Rusted Key', 'Broken Chain Links'], zone: 'Drowned' },
@@ -4000,6 +4006,11 @@ const QUESTS = [
     text: 'Skulkers and shades roam Gravewatch Hollow, north-east of town past the river. Put ten of them back to rest, so the living may pass.', obj: 'Lay the dead to rest', done: 'The Hollow is quieter already. But the source still lies below.', reward: 'chest' },
   { id: 'crypt', name: 'The Bone Warden', giver: 'tamsin', turnin: 'tamsin', lvl: 9, req: 'dead', doneBy: 'captain', type: 'kill', mob: ['vargoth'], count: 1, area: { x: 110, y: 15, r: 3 }, rare: 1,
     text: 'Deep in the Sunken Crypt sleeps Vargoth, once a warden of this land, now a lord of bones. Go down, end him, and bring peace to the Hollow. Dodge the bones he raises from the floor, and bring potions.', obj: 'Defeat Vargoth in the Sunken Crypt', done: 'You did it. The bells of the Hollow have finally gone silent. Brightwater will sing of this.', reward: 'trinket' },
+  // ---- Brenna's stable: room for more beasts (ranger side quests)
+  { id: 'stable1', name: 'Room to Roam', giver: 'brenna', turnin: 'brenna', lvl: 4, cls: 'ranger', req: 'tame', type: 'tame2', count: 2, area: { x: 60, y: 36, r: 14 }, reward: 'trinket',
+    text: 'A good keeper never stops at one. Tame two more beasts, any kind you like, and I will build you a second row of pens. You will have room for six.', obj: 'Tame more beasts', done: 'Two more! I have built the new pens already. Your stable holds six now.' },
+  { id: 'stable2', name: 'A Rare Bond', giver: 'brenna', turnin: 'brenna', lvl: 7, cls: 'ranger', req: 'stable1', type: 'tamerare', count: 1, area: { x: 60, y: 30, r: 16 }, reward: 'trinket', rare: 1,
+    text: 'Now for the real test. Rare beasts wander the wilds: Ironhide, Duskmane, Mirefang, and stranger ones on the ridge and among the graves. Bring one home as your friend and I will give you the biggest stable in Brightwater.', obj: 'Tame a rare beast', done: 'A rare one, and it trusts you! The big barn is yours. Room for eight.' },
 ];
 const QMAP = Object.fromEntries(QUESTS.map(q => [q.id, q]));
 
@@ -4175,6 +4186,8 @@ function genWorld() {
   const rb = mulberry32(31337), spB = (mob, lv, x0, y0, x1, y1, n) => sp(mob, lv, x0, y0, x1, y1, n, { rng: rb, sp: 3.4 });
   spB('tallstrider', [1, 2], 4, 79, 34, 94, 6); spB('bear', [4, 5], 38, 28, 86, 45, 4);
   spB('gryphon', [5, 6], 4, 4, 33, 21, 4); spB('raptor', [6, 7], 92, 44, 124, 92, 6);
+  // two more rare beasts, on a stream of their own: a fire-red wolf on the ridge and a pale spider among the graves
+  { const rp = mulberry32(5150), spR = (mob, lv, x0, y0, x1, y1) => sp(mob, lv, x0, y0, x1, y1, 1, { rng: rp, sp: 4 }); spR('cinderjaw', [6, 6], 8, 40, 32, 62); spR('hollowsilk', [9, 9], 96, 8, 120, 32); }
   // ---- story locations (Act I, see STORY.md). Their own random stream keeps the rest of the world exactly as it was.
   const rs = mulberry32(2024), isStructT = (i) => m.solid[i] && !m.deco[i] && m.ground[i] !== T_.WATER && m.ground[i] !== T_.SWAMPW;
   const clearTo = (cx, cy, rad, g) => {
@@ -4722,10 +4735,11 @@ function populateMap(m) {
   m.spawns.forEach((sp, i) => { sp.i = i; if (!(sp.gone && sp.gone(G.player))) m.ents.push(makeMob(sp)); });
   for (const n of NPCS) if (n.map === m.id) m.ents.push(makeNPC(n));
   for (const v of VILLAGERS) if ((v.map || 'world') === m.id) m.ents.push(makeVillager(v));
+  for (const s of m.critSpots || []) m.ents.push(makeCritter(s));
 }
 function initWorld() {
   G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto(); G.maps.lampvault = genLampVault();
-  phase1World(G.maps.world);
+  phase1World(G.maps.world); phase2World(G.maps.world);
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -4887,6 +4901,7 @@ function questProgress(p, kind, key) {
     if (kind === 'kill' && q.type === 'collect' && q.mob.includes(key) && Math.random() < q.chance) hit = true;
     if (kind === 'gather' && q.type === 'gather') hit = true;
     if (kind === 'tame' && q.type === 'tame') hit = true;
+    if ((kind === 'tame2' || kind === 'tamerare') && q.type === kind) hit = true;
     if (!hit) continue;
     st.n++;
     if (q.type === 'collect' || q.type === 'gather') UI.toast(q.item + ': ' + st.n + '/' + q.count, '#f0e0a0'); else UI.toast(q.obj + ': ' + st.n + '/' + q.count, '#f0e0a0');
@@ -4934,6 +4949,7 @@ function dmgMult(src) { let m = 1; if (src.kind === 'player') { if (hasTal(src, 
 function damage(src, tgt, amt, o = {}) {
   if (!tgt || tgt.dead || tgt.state === 'evade' || tgt.kind === 'npc') return 0;
   if (src && src.kind === 'pet' && G.player && (G.player.flags.fedT || 0) > G.player.stats.play) amt *= 1.15;
+  if (src) amt *= p2DmgMul(src, tgt);
   let crit = false;
   if (src && src.kind === 'player') { crit = Math.random() < src.crit + (o.critBonus || 0) + (getAura(src, 'combust') ? .3 : 0); if (crit) amt *= 2; }
   if (src) amt *= dmgMult(src);
@@ -4947,12 +4963,13 @@ function damage(src, tgt, amt, o = {}) {
     if (tgt.cls === 'warden' && src && src.kind === 'mob' && !o.dot && Math.random() < (hasTal(tgt, 'shieldmaster') ? .25 : .15)) { blocked = true; amt *= .4; tgt.res = Math.min(100, tgt.res + (hasTal(tgt, 'shieldmaster') ? 14 : 8)); tgt.blockFx = .25; }
   }
   if (tgt.kind === 'player') { amt *= 1 - armorRed(tgt, src ? src.lvl : tgt.lvl); if (hasTal(tgt, 'bulwark')) amt *= .9; }
-  if (tgt.kind === 'pet') amt *= 1 - FAMILY[tgt.fam].armor;
+  if (tgt.kind === 'pet') amt *= (1 - FAMILY[tgt.fam].armor) * (petHas(tgt.rec, 'guard') ? .9 : 1);
   amt = Math.max(1, Math.round(amt * rnd(.92, 1.08)));
   const sh = getAura(tgt, 'shield');
   if (sh) { const a = Math.min(sh.amt, amt); sh.amt -= a; amt -= a; if (sh.amt <= 0) tgt.auras.splice(tgt.auras.indexOf(sh), 1); if (!amt) { floatText(tgt.x, tgt.y - 1, 'Absorb', '#c8a0ff', 13); return 0; } }
   if (tgt.kind === 'player' && tgt.hp - amt <= 0 && hasTal(tgt, 'grace') && G.t - (tgt.graceT || -999) >= 60) { tgt.graceT = G.t; amt = Math.max(0, tgt.hp - Math.round(tgt.maxhp * .2)); tgt.hp = Math.max(tgt.hp, Math.round(tgt.maxhp * .2)); floatText(tgt.x, tgt.y - 1.8, 'Saving Grace', '#fff0a0', 14); burst(tgt.x, tgt.y - .6, '#fff0a0', 16, 2.5); }
   tgt.hp -= amt; tgt.flash = .12;
+  if (tgt.kind === 'pet') petHurt(tgt);
   if (tgt.kind === 'mob' && src && (src.kind === 'player' || src.kind === 'pet')) { tgt.myHit = true; tgt.myHitT = G.t; (tgt.tag || (tgt.tag = new Set())).add('me'); Social.hit(tgt, amt, src.kind === 'pet'); }
   const isP = tgt.kind === 'player';
   addThreat(src, tgt, amt);
@@ -4989,7 +5006,7 @@ function kill(t, src, credit) {
   if (credit) {
     p.stats.kills++;
     const xp = mobXP(p, t); if (xp) gainXP(p, xp);
-    questProgress(p, 'kill', t.key); Board.progress(p, 'hunt', t.key);
+    questProgress(p, 'kill', t.key); Board.progress(p, 'hunt', t.key); phase2Kill(p, t);
     const loot = rollLoot(t, p);
     if (loot.gold) { p.gold += loot.gold; floatText(t.x, t.y - .6, '+' + loot.gold + 'g', '#ffd36a', 14); }
     for (const it of loot.items) addItem(p, it);
@@ -5242,6 +5259,7 @@ function updatePlayer(dt) {
   for (const o of m.objects) if (o.type === 'glowcap' && o.t <= 0 && Math.hypot(o.x - p.x, o.y - p.y) < 1.8) { G.ctx = { label: 'Gather', sub: 'Glowcap', fn: () => gather(o) }; }
   for (const o of m.objects) if (o.type === 'herb' && o.t <= 0 && Math.hypot(o.x - p.x, o.y - p.y) < 1.8) { G.ctx = { label: 'Gather', sub: HERBS[o.kind].name, fn: () => gatherHerb(o) }; }
   for (const o of m.objects) if (o.type === 'board' && Math.hypot(o.x - p.x, o.y - p.y) < 2.4) { G.ctx = { label: 'Read', sub: 'Hearth Board', fn: () => UIx.show('board') }; }
+  for (const e of m.ents) if (e.kind === 'critter' && e.wild && dist(e, p) < 1.8) G.ctx = { label: 'Befriend', sub: e.name, fn: () => befriend(e) };
   for (const o of m.objects) if ((o.type === 'beacon' || o.type === 'spot') && Math.hypot(o.x - p.x, o.y - p.y) < 2.6) { const q = QUESTS.find(q => q.type === 'use' && q.use === o.id && qState(p, q.id) === 'active' && (!q.after || qDone(p, q.after))); if (q) G.ctx = { label: q.verb, sub: o.type === 'spot' ? o.name : BEACONS[o.id].name, fn: () => useBeacon(o, q), use: 1 }; }
   for (const po of m.portals) if (Math.hypot(po.x - p.x, po.y - p.y) < 2.2 && !(G.ctx && G.ctx.use) && !(po.secret && !qDone(p, po.needQ))) { G.ctx = { label: po.verb || (po.to !== 'world' ? 'Enter' : 'Leave'), sub: po.label + (po.minLvl && p.lvl < (po.sugLvl || 9) ? ` (level ${po.sugLvl || 9} suggested)` : ''), fn: () => { if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a'); if (po.needQ && !['done', 'turned'].includes(qState(p, po.needQ))) return UI.toast(po.needMsg, '#9ad8ff'); enterMap(po.to, po.tx, po.ty); SFX.portal(); markSave(); } }; }
   if (!G.ctx) { const f = flightHere(p); if (f) G.ctx = { label: 'Fly', sub: 'Gryphon flights', fn: () => UIx.show('flights') }; }
@@ -5364,8 +5382,8 @@ function updateVillager(v, dt) {
 function update(dt) {
   G.t += dt; const p = G.player, m = G.map;
   for (let i = G_TIMERS.length - 1; i >= 0; i--) { G_TIMERS[i].t -= dt; if (G_TIMERS[i].t <= 0) { const f = G_TIMERS[i].fn; G_TIMERS.splice(i, 1); f(); } }
-  updatePlayer(dt); if (G.travel) travelTick(p, dt);
-  for (const e of m.ents) { if (e.kind === 'mob') updateMob(e, dt); else if (e.kind === 'pet') updatePet(e, dt); else if (e.kind === 'villager') updateVillager(e, dt); else if (e.kind === 'npc') { npcPlace(e); e.anim += dt; e.facing = p.x >= e.x ? 1 : -1; } }
+  updatePlayer(dt); if (G.travel) travelTick(p, dt); phase2Tick(dt);
+  for (const e of m.ents) { if (e.kind === 'mob') updateMob(e, dt); else if (e.kind === 'pet') updatePet(e, dt); else if (e.kind === 'critter') critterTick(e, dt); else if (e.kind === 'villager') updateVillager(e, dt); else if (e.kind === 'npc') { npcPlace(e); e.anim += dt; e.facing = p.x >= e.x ? 1 : -1; } }
   // drop dead summoned adds
   m.ents = m.ents.filter(e => !(e.key === 'risen' && e.dead && e.deadT > 3) && !(e.kind === 'pet' && e.dead && e.deadT > 4));
   if (G.pet && G.pet.dead && G.pet.deadT > 4) G.pet = null;
@@ -5416,6 +5434,7 @@ function deserialize(d) {
   p.hid = typeof d.hid === 'string' ? d.hid : heroId(); G.roster = rosterOf(d, p.hid);
   if (d.explored) p.explored = d.explored.split('').map(Number);
   p.hp = undefined; p.res = undefined; p.maxhp = 0; recalc(p); p.hp = clamp(d.hp || p.maxhp, 1, p.maxhp); p.res = p.cls === 'warden' ? 0 : p.resMax;
+  PetX.fix(p);
   return { p, map: d.map || 'world', x: d.x, y: d.y };
 }
 // ---------- hero slots: the other heroes ride inside the save as a roster, so the local save and the cloud save stay one record ----------
@@ -5530,15 +5549,17 @@ function startGame(p, map, x, y) {
 
 // ---------- ranger pets ----------
 const FAMILY = {
-  boar: { name: 'Boar', hpM: 1.15, dmgM: .95, armor: .3, skill: 'Gore', desc: 'Gores its target, stunning it for a moment.', thr: 2.6 },
-  wolf: { name: 'Wolf', hpM: 1, dmgM: 1.12, armor: .25, skill: 'Savage Bite', desc: 'A heavy bite every few seconds.', thr: 2.2 },
-  lynx: { name: 'Lynx', hpM: .9, dmgM: 1.15, armor: .2, skill: 'Rake', desc: 'Claws that leave a bleeding wound.', thr: 2 },
-  spider: { name: 'Spider', hpM: .95, dmgM: 1, armor: .25, skill: 'Web', desc: 'Pins its target in sticky webbing.', thr: 2.2 },
-  lurker: { name: 'Lurker', hpM: 1.3, dmgM: .85, armor: .45, skill: 'Tough Hide', desc: 'Shrugs off blows. Best at keeping enemies busy.', thr: 3.2 },
+  boar: { name: 'Boar', hpM: 1.15, dmgM: .95, armor: .3, skill: 'Gore', desc: 'Gores its target, stunning it for a moment.', thr: 2.6, skill2: 'Charge', desc2: 'Rushes at a far enemy and knocks it off its feet.' },
+  wolf: { name: 'Wolf', hpM: 1, dmgM: 1.12, armor: .25, skill: 'Savage Bite', desc: 'A heavy bite every few seconds.', thr: 2.2, skill2: 'Howl', desc2: 'A rallying howl: you and your wolf hit 15% harder for 8 seconds.' },
+  lynx: { name: 'Lynx', hpM: .9, dmgM: 1.15, armor: .2, skill: 'Rake', desc: 'Claws that leave a bleeding wound.', thr: 2, skill2: 'Pounce', desc2: 'Hides while you travel and opens each fight with a heavy pounce.' },
+  spider: { name: 'Spider', hpM: .95, dmgM: 1, armor: .25, skill: 'Web', desc: 'Pins its target in sticky webbing.', thr: 2.2, skill2: 'Venom', desc2: 'Some bites poison the target for a few seconds.' },
+  lurker: { name: 'Lurker', hpM: 1.3, dmgM: .85, armor: .45, skill: 'Tough Hide', desc: 'Shrugs off blows. Best at keeping enemies busy.', thr: 3.2, skill2: 'Taunt', desc2: 'Roars to pull enemies off you and onto itself.' },
 };
 const PET_NAMES = { boar: ['Bristles', 'Tusker', 'Hambone', 'Rootsnout', 'Grunt'], wolf: ['Ash', 'Fang', 'Shadow', 'Howl', 'Rook'], lynx: ['Whisker', 'Tuft', 'Ember', 'Sable', 'Pounce'], spider: ['Skitter', 'Silk', 'Webby', 'Nib', 'Eightfold'], lurker: ['Bog', 'Murk', 'Gulp', 'Ripple', 'Moss'] };
 const PET_MAX = 4;
-const RARE_KEYS = ['ironhide', 'duskmane', 'mirefang', 'glimmerback', 'greyjaw'];
+// Brenna's stable quests add room for two more beasts each
+function petMax(p) { return PET_MAX + (qState(p, 'stable1') === 'turned' ? 2 : 0) + (qState(p, 'stable2') === 'turned' ? 2 : 0); }
+const RARE_KEYS = ['ironhide', 'duskmane', 'mirefang', 'glimmerback', 'greyjaw', 'cinderjaw', 'hollowsilk'];
 const JOURNAL = [];
 for (const f of ['boar', 'wolf', 'lynx', 'spider', 'lurker']) { MOB_VAR_NAMES[f].forEach((n, v) => JOURNAL.push({ id: f + '_' + v, fam: f, v, name: n + ' ' + FAMILY[f].name, spr: mobSprKey(f, v) })); }
 for (const k of RARE_KEYS) JOURNAL.push({ id: k, fam: MOBS[k].fam, rare: k, name: MOBS[k].name + ' (rare)', spr: k });
@@ -5546,9 +5567,9 @@ for (const k of RARE_KEYS) JOURNAL.push({ id: k, fam: MOBS[k].fam, rare: k, name
 function pickVariant(fam) { const w = MOB_VAR_W[fam]; if (!w) return 0; let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0) return i; } return 0; }
 function petSprKey(rec) { const b = rec.rare || mobSprKey(rec.fam, rec.v), ac = rec.acc | 0; if (ac > 0 && ac < PET_ACCS.length) { const k = b + '~' + ac + '.' + ((rec.accCol | 0) % PET_ACC_COLS.length); if (sprOK(k)) return k; } return b; }
 function petStats(rec, p) {
-  const F = FAMILY[rec.fam], L = p.lvl, rb = rec.rare ? 1.15 : 1;
-  const pb = hasTal(p, 'packbond') ? 1.2 : 1;
-  return { maxhp: Math.round(((60 + 22 * (L - 1)) * F.hpM * rb + p.stam * 2) * pb), dmg: ((3.5 + 2.2 * (L - 1)) * F.dmgM + p.ap * .15) * rb * pb };
+  const F = FAMILY[rec.fam], L = petLv(rec, p), rb = rec.rare ? 1.15 : 1;
+  const pb = (hasTal(p, 'packbond') ? 1.2 : 1) * (1 + .03 * petRank(rec));
+  return { maxhp: Math.round(((60 + 22 * (L - 1)) * F.hpM * rb + p.stam * 2) * pb * (petHas(rec, 'thick') ? 1.15 : 1)), dmg: ((3.5 + 2.2 * (L - 1)) * F.dmgM + p.ap * .15) * rb * pb * (petHas(rec, 'sharp') ? 1.1 : 1) };
 }
 function activePet(p) { return p && p.pets && p.pets[p.petIdx || 0]; }
 function petAlive() { const pt = G.pet; return pt && !pt.dead && G.map && G.map.ents.includes(pt) ? pt : null; }
@@ -5556,7 +5577,7 @@ function isTameable(e) { return e && e.kind === 'mob' && !e.dead && e.def.fam &&
 
 function makePetEnt(p, rec, hpF) {
   const st = petStats(rec, p);
-  return { kind: 'pet', id: UID++, rec, name: rec.name, fam: rec.fam, sprKey: petSprKey(rec), lvl: p.lvl, x: p.x - p.facing * 1, y: p.y + .3, r: .3, sc: rec.rare ? 1.08 : .92,
+  return { kind: 'pet', id: UID++, rec, name: rec.name, fam: rec.fam, sprKey: petSprKey(rec), lvl: petLv(rec, p), x: p.x - p.facing * 1, y: p.y + .3, r: .3, sc: rec.rare ? 1.08 : .92,
     hp: Math.max(1, Math.round(st.maxhp * (hpF ?? 1))), maxhp: st.maxhp, dmg: st.dmg, spd: 4.7, auras: [], dead: false, facing: p.facing, anim: 0, flash: 0, atkT: 1, skillT: 3, moving: false, combatT: -99 };
 }
 function summonPet(hpF, quiet) {
@@ -5579,7 +5600,7 @@ function dismissPet(silent) {
 }
 function petRefresh() { // stats follow the player's level and gear
   const pt = G.pet, p = G.player; if (!pt) return; const st = petStats(pt.rec, p); const f = pt.hp / pt.maxhp;
-  pt.maxhp = st.maxhp; pt.dmg = st.dmg; pt.lvl = p.lvl; pt.name = pt.rec.name; if (!pt.dead) pt.hp = Math.max(1, Math.round(st.maxhp * f));
+  pt.maxhp = st.maxhp; pt.dmg = st.dmg; pt.lvl = petLv(pt.rec, p); pt.name = pt.rec.name; if (!pt.dead) pt.hp = Math.max(1, Math.round(st.maxhp * f));
 }
 function petDied(pt) {
   const p = G.player; pt.dead = true; pt.deadT = 0; pt.auras = []; p.petDead = true; p.petHpF = .5;
@@ -5591,7 +5612,7 @@ function startTame(t) {
   if (!isTameable(t)) return UI.toast('That creature can\'t be tamed', '#ff6a5a');
   if (!p.flags.tame) return UI.toast('Brenna the Beastkeeper in Brightwater can teach you to tame beasts', '#ffd36a');
   if (t.lvl > p.lvl) return UI.toast(t.name + ' is too strong to tame. Come back at level ' + t.lvl, '#ff6a5a');
-  if ((p.pets || []).length >= PET_MAX) return UI.toast('Your stable is full. Release a pet in the Pets menu first', '#ff6a5a');
+  if ((p.pets || []).length >= petMax(p)) return UI.toast('Your stable is full. Release a pet in the Pets menu first' + (petMax(p) < 8 ? ', or ask Brenna about more room' : ''), '#ff6a5a');
   if (dist(p, t) > 10) return UI.toast('Get closer to tame it', '#ff6a5a');
   if (p.cast) return;
   p.attacking = false; p.approach = false; p.path = null; p.target = t;
@@ -5601,7 +5622,7 @@ function startTame(t) {
 }
 function finishTame(t) {
   const p = G.player; if (!t || t.dead) return;
-  const rec = { uid: UID++, fam: t.def.fam, v: t.var || 0, rare: t.def.rare ? t.key : null, name: t.def.rare ? t.def.name : pick(PET_NAMES[t.def.fam]) };
+  const rec = { uid: UID++, fam: t.def.fam, v: t.var || 0, rare: t.def.rare ? t.key : null, name: t.def.rare ? t.def.name : pick(PET_NAMES[t.def.fam]), lv: Math.min(t.lvl, p.lvl), xp: 0, loy: 0, tal: [] };
   p.pets = p.pets || []; p.pets.push(rec); p.journal = p.journal || {}; p.journal[rec.rare || rec.fam + '_' + rec.v] = 1;
   // the beast leaves the wild
   t.dead = true; t.hp = 0; t.auras = []; t.deadT = 99; t.respawnT = t.def.rare ? 300 : rnd(35, 50); t.state = 'idle';
@@ -5614,7 +5635,7 @@ function finishTame(t) {
   burst(x, y - .3, '#ffe9a0', 26, 3); ring(x, y, '#ffe9a0', 1.6); SFX.complete();
   UI.banner('Tamed!', rec.name + ' the ' + (MOB_VAR_NAMES[rec.fam][rec.v] && !rec.rare ? MOB_VAR_NAMES[rec.fam][rec.v] + ' ' : '') + FAMILY[rec.fam].name + ' is now your companion');
   if (!p.flags.tipPet) { p.flags.tipPet = 1; UI.tip('Your pet follows you and fights whatever you attack. The <b>paw</b> button sends it at your target, calls it back after you dismiss it, or revives it if it falls. <b>Mend Pet</b> heals it.<br><br>Rename it, swap pets and see your collection in the <b>Pets</b> menu (the paw at the top right).'); }
-  Social.note('tame', rec.rare || rec.fam); questProgress(p, 'tame');
+  Social.note('tame', rec.rare || rec.fam); questProgress(p, 'tame'); questProgress(p, 'tame2'); if (rec.rare) questProgress(p, 'tamerare');
   UI.petChanged && UI.petChanged(); markSave();
 }
 function petUse() {
@@ -5657,6 +5678,7 @@ function updatePet(pt, dt) {
   const dp = dist(pt, p);
   if (dp > 16) { pt.x = p.x - p.facing; pt.y = p.y + .3; if (!canStand(m, pt.x, pt.y, pt.r)) { pt.x = p.x; pt.y = p.y; } pt.path = null; pt.forced = null; return; }
   if (!t || dp > 14) {
+    petIdle(pt, dt);
     if (!inCombat(p) && !G.map.ents.some(e => e.kind === 'mob' && !e.dead && e.target === pt && e.state === 'combat')) pt.hp = Math.min(pt.maxhp, pt.hp + pt.maxhp * .08 * dt);
     const gx = p.x - p.facing * 1.3, gy = p.y + .35, d = Math.hypot(gx - pt.x, gy - pt.y);
     if (d > .5 && !rooted(pt)) {
@@ -5668,11 +5690,12 @@ function updatePet(pt, dt) {
     return;
   }
   // fight
-  pt.combatT = G.t;
+  pt.combatT = G.t; petFought(pt);
   if (stunned(pt)) return;
   const d = dist(pt, t), rng = .8 + pt.r + t.r * .5;
+  petSkill2(pt, t, d, dt); pt.chargeT = Math.max(0, (pt.chargeT || 0) - dt);
   if (d > rng && !rooted(pt)) {
-    const spd = pt.spd * slowMul(pt) * 1.15;
+    const spd = pt.spd * slowMul(pt) * 1.15 * (pt.chargeT > 0 ? 3 : 1);
     if (lineClear(m, pt.x, pt.y, t.x, t.y, pt.r)) { const s = Math.min(d - rng * .8, spd * dt); moveEnt(pt, (t.x - pt.x) / d * s, (t.y - pt.y) / d * s); pt.path = null; }
     else { pt.repathT = (pt.repathT || 0) - dt; if (!pt.path || pt.repathT <= 0) { pt.path = findPath(m, pt.x, pt.y, t.x, t.y, 2500); pt.repathT = .6; } if (pt.path) followPath(pt, spd, dt); }
     pt.moving = true;
@@ -5682,8 +5705,9 @@ function updatePet(pt, dt) {
   if (d <= rng + .2 && pt.atkT <= 0) {
     pt.atkT = 2; pt.lunge = .15;
     const F = FAMILY[pt.fam];
-    if (pt.skillT <= 0 && pt.fam !== 'lurker') {
-      pt.skillT = rnd(7, 9); floatText(pt.x, pt.y - 1.2, F.skill, '#ffe9a0', 12);
+    if (petBite(pt, t)) { }
+    else if (pt.skillT <= 0 && pt.fam !== 'lurker') {
+      pt.skillT = rnd(7, 9) * (petHas(pt.rec, 'frenzy') ? .67 : 1); floatText(pt.x, pt.y - 1.2, F.skill, '#ffe9a0', 12);
       if (pt.fam === 'boar') { damage(pt, t, pt.dmg * 1.5, { col: '#ffd0a0' }); if (!t.dead) addAura(t, t.def.boss ? { type: 'slow', amt: .3, dur: 3 } : { type: 'stun', dur: 1.2 }); }
       else if (pt.fam === 'wolf') damage(pt, t, pt.dmg * 2.1, { col: '#ffd0a0' });
       else if (pt.fam === 'lynx') { damage(pt, t, pt.dmg * 1.1, { col: '#ffd0a0' }); if (!t.dead) addAura(t, { type: 'burn', dps: pt.dmg * .4, dur: 6, src: pt, bleed: 1 }); }
@@ -5704,7 +5728,7 @@ function mobTarget(e) {
 function addThreat(src, tgt, amt) {
   if (!tgt || tgt.kind !== 'mob' || !src) return;
   const t = tgt.thr || (tgt.thr = { p: 0, pet: 0 });
-  if (src.kind === 'player') t.p += amt; else if (src.kind === 'pet') t.pet += amt * FAMILY[src.fam].thr;
+  if (src.kind === 'player') t.p += amt; else if (src.kind === 'pet') t.pet += amt * FAMILY[src.fam].thr * (petHas(src.rec, 'guard') ? 1.5 : 1);
 }
 
 // ---------- friends: realms, live presence, campfires, groups, gifts ----------
@@ -5834,7 +5858,7 @@ const Social = {
     const p = G.player; if (!this.rm || !p) return;
     const w = p.equip.weapon, pt = G.pet && !G.pet.dead ? G.pet : null, now = Date.now();
     this.evq = this.evq.filter(e => now - e.at < 12000);
-    const st = { v: 1, id: this.myId, n: socTxt(p.name, 16), c: p.cls, lk: p.look, l: p.lvl, m: p.mapId || 'world', x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, f: p.facing > 0 ? 1 : -1, mv: p.moving ? 1 : 0, d: p.dead ? 1 : 0, hp: Math.round(clamp(p.hp / p.maxhp, 0, 1) * 100), w: w ? [w.wtype || '', w.rarity || 1] : null, pt: pt ? { s: pt.sprKey, n: socTxt(pt.name, 14), x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100, f: pt.facing > 0 ? 1 : -1, mv: pt.moving ? 1 : 0 } : null, g: this.group, e: this.evq.map(({ at, ...r }) => r) };
+    const S2 = p.flags.sty || {}, st = { v: 1, id: this.myId, n: socTxt(p.name, 16), c: p.cls, lk: p.look, sy: [S2.a || '', S2.c || '', titleOf(p) ? S2.t : '', (activePet(p) && activePet(p).dye) || '', wardLook(p) ? S2.w : ''], l: p.lvl, m: p.mapId || 'world', x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, f: p.facing > 0 ? 1 : -1, mv: p.moving ? 1 : 0, d: p.dead ? 1 : 0, hp: Math.round(clamp(p.hp / p.maxhp, 0, 1) * 100), w: w ? [w.wtype || '', w.rarity || 1] : null, pt: pt ? { s: pt.sprKey, n: socTxt(pt.name, 14), x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100, f: pt.facing > 0 ? 1 : -1, mv: pt.moving ? 1 : 0 } : null, g: this.group, e: this.evq.map(({ at, ...r }) => r) };
     if (Net.cache) st.mb = Net.cache;
     let s = JSON.stringify(st);
     while (s.length > 3600 && st.mb && st.mb.l.length > 6) { st.mb = { ...st.mb, l: st.mb.l.slice(0, -2) }; s = JSON.stringify(st); }
@@ -5862,11 +5886,12 @@ const Social = {
     Object.assign(g, { uid, name: socTxt(s.n, 16) || 'Friend', cls: s.c, look, lvl: Math.round(socNum(s.l, 1, MAX_LVL, 1)), mapId: map, tx: x, ty: y, tf: s.f === -1 ? -1 : 1, moving: s.mv === 1, dead: s.d === 1, hpF: socNum(s.hp, 0, 100, 100) / 100, gid: typeof s.g === 'string' ? s.g.slice(0, 64) : null, guest: !!pe.guest });
     if (g.mapId !== map || Math.hypot(g.x - x, g.y - y) > 8) { g.x = x; g.y = y; }
     g.sprKey = heroSprite(s.c, look);
+    { const sy = Array.isArray(s.sy) ? s.sy : [], dz = (v) => typeof v === 'string' && DYE[v] ? v : null; g.sty = { a: dz(sy[0]), c: dz(sy[1]), w: typeof sy[4] === 'string' && lookOK(s.c, sy[4]) ? sy[4] : null }; g.title = typeof sy[2] === 'string' && TITLE[sy[2]] ? TITLE[sy[2]].n : ''; g.pdye = dz(sy[3]); }
     const wt = Array.isArray(s.w) ? s.w : null; g.equip.weapon = wt ? { wtype: ['sword', 'axe', 'wand', 'staff', 'bow', 'dagger', 'mace', 'club'].includes(wt[0]) ? wt[0] : '', rarity: Math.round(socNum(wt[1], 1, 4, 1)) } : null;
     if (s.pt && typeof s.pt === 'object' && sprOK(s.pt.s)) {
       const px = socNum(s.pt.x, .5, M.w - .5, x), py = socNum(s.pt.y, .5, M.h - .5, y);
       if (!g.pet) g.pet = { kind: 'fpet', id: UID++, x: px, y: py, r: .3, anim: 0, auras: [], facing: 1, flash: 0 };
-      Object.assign(g.pet, { owner: g, sprKey: s.pt.s, name: socTxt(s.pt.n, 14) || 'Pet', tx: px, ty: py, tf: s.pt.f === -1 ? -1 : 1, moving: s.pt.mv === 1, mapId: map });
+      Object.assign(g.pet, { owner: g, dye: g.pdye, sprKey: s.pt.s, name: socTxt(s.pt.n, 14) || 'Pet', tx: px, ty: py, tf: s.pt.f === -1 ? -1 : 1, moving: s.pt.mv === 1, mapId: map });
       if (Math.hypot(g.pet.x - px, g.pet.y - py) > 8) { g.pet.x = px; g.pet.y = py; }
     } else g.pet = null;
     Net.readCast(g, s.mb);
@@ -6331,7 +6356,7 @@ const UIx = {
     const junk = p.bags.filter(i => i.junk);
     html += `<p style="color:var(--dim);font-size:13px;margin-top:10px">Tap an item to inspect it. Gray items are junk: sell them to Dalla the merchant in Brightwater${junk.length ? ' (' + junk.length + ' in your bags)' : ''}.</p>`;
     b.innerHTML = html;
-    { const wep = heroWepOpt(p.cls, p.equip.weapon), F = () => heroPortFig(p.cls, p.look, p.equip.weapon), cv = portraitCanvas(F(), 150, 200, { wep }); cv.title = 'Change appearance'; cv.onclick = () => { SFX.click(); this.renderAppearance(); }; $('#hPort').appendChild(cv); LivePorts.add(cv, F, { wep }); }
+    { const wep = styleWep(p, p.equip.weapon), F = () => styleFig(heroPortFig(p.cls, p.look, p.equip.weapon), p), cv = portraitCanvas(F(), 150, 200, { wep }); cv.title = 'Change appearance'; cv.onclick = () => { SFX.click(); this.renderAppearance(); }; $('#hPort').appendChild(cv); LivePorts.add(cv, F, { wep }); }
     b.querySelectorAll('.slot[data-w]').forEach(s => s.onclick = () => { this.sel = { where: s.dataset.w, key: s.dataset.w === 'bag' ? +s.dataset.k : s.dataset.k }; SFX.click(); this.renderHero(); });
     $('#hLook').onclick = () => { SFX.click(); this.renderAppearance(); };
     this.renderItemCard();
@@ -6618,13 +6643,13 @@ const UIx = {
       h += `<div class="clsinfo">${p.flags.tame ? 'You know <b>Tame Beast</b>. Select a wild boar, wolf, lynx, spider or lurker at or below your level, then press the gold <b>Tame</b> button and hold still for 5 seconds. The beast will fight you while you work, so start at full health.' : 'Visit <b>Brenna Thistle</b>, the Beastkeeper in Brightwater (just east of the square), to learn how to tame wild beasts.'}</div>`;
     } else {
       const pt = G.pet, dead = p.petDead || (pt && pt.dead), st = petStats(rec, p);
-      h += `<div class="petcard"><div id="petPort"></div><div style="flex:1;min-width:0"><b style="font-size:18px;color:var(--gold)">${esc(rec.name)}</b><small style="display:block;color:var(--dim)">Level ${p.lvl} ${fam(rec)} · ${dead ? 'Fallen' : pt ? 'At your side' : 'Resting'}</small>
-        <small style="display:block">Health ${st.maxhp} · Bite ${Math.round(st.dmg)}</small><small style="display:block;color:#c8f0a0">${FAMILY[rec.fam].skill}: ${FAMILY[rec.fam].desc}</small>
+      h += `<div class="petcard"><div id="petPort"></div><div style="flex:1;min-width:0"><b style="font-size:18px;color:var(--gold)">${esc(rec.name)}</b><small style="display:block;color:var(--dim)">Level ${petLv(rec, p)} ${fam(rec)} · ${dead ? 'Fallen' : pt ? 'At your side' : 'Resting'}</small>
+        <small style="display:block">Health ${st.maxhp} · Bite ${Math.round(st.dmg)}</small><small style="display:block;color:#c8f0a0">${FAMILY[rec.fam].skill}: ${FAMILY[rec.fam].desc}</small><small style="display:block;color:#c8f0a0">${FAMILY[rec.fam].skill2}: ${FAMILY[rec.fam].desc2}</small>
         <div class="petbtns">${dead ? '<button class="btn pri" data-a="revive">Revive</button>' : pt ? '<button class="btn" data-a="dismiss">Dismiss</button>' : '<button class="btn pri" data-a="call">Call</button>'}<button class="btn" data-a="rename">Rename</button></div>
         <div class="petStyle"><small>Accessory</small><div>${PET_ACCS.map((n, i) => `<button class="chip${(rec.acc | 0) === i ? ' on' : ''}" data-pa="${i}">${esc(n)}</button>`).join('')}</div>${rec.acc ? `<small>Color</small><div>${PET_ACC_COLS.map((c, i) => `<button class="sw${(rec.accCol | 0) === i ? ' on' : ''}" data-pc="${i}" style="background:${c}" aria-label="color ${i + 1}"></button>`).join('')}</div>` : ''}</div>
         <div id="petRen" hidden style="margin-top:6px"><input type="text" id="petNm" maxlength="14" value="${esc(rec.name)}" aria-label="Pet name"><div class="petbtns"><button class="btn pri" data-a="save">Save name</button></div></div></div></div>`;
       const others = pets.map((r, i) => [r, i]).filter(([, i]) => i !== (p.petIdx || 0));
-      h += `<h4>Stable (${pets.length}/${PET_MAX})</h4>`;
+      h += `<h4>Stable (${pets.length}/${petMax(p)})</h4>`;
       h += others.length ? others.map(([r, i]) => `<div class="stab"><canvas data-spr="${petSprKey(r)}" width="28" height="24"></canvas><div><b>${esc(r.name)}</b><small style="display:block;color:var(--dim)">${fam(r)}</small></div><button class="btn" data-sw="${i}">Swap in</button><button class="btn" data-rel="${i}">Release</button></div>`).join('') : '<p style="color:var(--dim);font-size:13px;margin:4px 0">Tame more beasts to fill your stable. You can keep up to four.</p>';
     }
     const got = p.journal || {}, n = JOURNAL.filter(j => got[j.id]).length;
@@ -7166,7 +7191,7 @@ const Board = {
     p.gold += rw.gold; p.flags.treats = (p.flags.treats || 0) + 1; if (rw.xp) gainXP(p, rw.xp);
     SFX.complete(); UI.toast('Board job done: ' + (rw.xp ? rw.xp + ' XP, ' : '') + rw.gold + ' gold and a pet treat', '#ffd36a');
     if (!b.bonus && b.t.every(x => x.n >= x.c)) {
-      b.bonus = 1; const g2 = 10 + p.lvl * 4; p.gold += g2; p.flags.treats++;
+      b.bonus = 1; const g2 = 10 + p.lvl * 4; p.gold += g2; p.flags.treats++; p.stats.boards = (p.stats.boards | 0) + 1;
       setTimeoutG(1.4, () => { UI.banner && UI.banner('Hearth Board cleared', 'Bonus: ' + g2 + ' gold and another treat'); SFX.level(); });
     }
     if (UIx.open === 'board') UIx.renderBoard();
@@ -7446,7 +7471,7 @@ Object.assign(UIx, {
     const w = document.createElement('div'); w.className = 'goal';
     w.innerHTML = `<span>${fed ? 'Well fed: stronger bites for ' + Math.ceil((p.flags.fedT - p.stats.play) / 60) + ' more min.' : 'Treats: ' + n + '. One gives ten minutes of stronger bites.'}</span>${n ? '<button class="btn pri" id="ptTreat">Give a treat</button>' : ''}`;
     $('#pBody').prepend(w);
-    if (n) $('#ptTreat').onclick = () => { p.flags.treats--; p.flags.fedT = Math.max(p.flags.fedT || 0, p.stats.play) + 600; pt.hp = pt.maxhp; burst(pt.x, pt.y - .3, '#ffd36a', 12, 1.5); SFX.loot(); markSave(); this.renderPets(); };
+    if (n) $('#ptTreat').onclick = () => { p.flags.treats--; p.flags.fedT = Math.max(p.flags.fedT || 0, p.stats.play) + 600; if (activePet(p)) PetX.treat(activePet(p)); pt.hp = pt.maxhp; burst(pt.x, pt.y - .3, '#ffd36a', 12, 1.5); SFX.loot(); markSave(); this.renderPets(); };
   };
   const tt = UIx.title;
   UIx.title = function (forceNew) {
@@ -7481,6 +7506,417 @@ function drawHerb(c, x, y, H, on, t, ph, want) {
   for (const [a, l] of [[-2.4, 8], [-.7, 9], [-1.6, 7], [-.2, 6]]) { c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2 + Math.sin(t * 1.5 + ph) * .05); c.beginPath(); c.ellipse(0, -l / 2, 2.2, l / 2, 0, 0, TAU); c.fill(); c.stroke(); c.restore(); }
   if (on) for (const [dx, dy] of [[-4, -9], [3, -11], [0, -6]]) { c.fillStyle = H.col; for (let k = 0; k < 5; k++) { const a = k * TAU / 5 + ph; c.beginPath(); c.arc(x + dx + Math.cos(a) * 1.8, y + dy + Math.sin(a) * 1.8, 1.5, 0, TAU); c.fill(); } c.fillStyle = H.mid; c.beginPath(); c.arc(x + dx, y + dy, 1.1, 0, TAU); c.fill(); }
   c.restore();
+}
+
+// ---------- Phase 2: pets that grow, dyes, earned looks, titles, companions and photo mode ----------
+// Pet ranks grow with every fight you share; each rank adds a little health and bite.
+const PET_RANKS = [[0, 'Wary'], [30, 'Friendly'], [90, 'Loyal'], [200, 'Devoted'], [400, 'Best friend']];
+// three picks, at pet levels 4, 7 and 10: one of two upgrades each
+const PET_TAL = [
+  { lv: 4, opts: [{ id: 'thick', n: 'Thick Coat', d: '+15% health' }, { id: 'sharp', n: 'Sharp Teeth', d: '+10% bite' }] },
+  { lv: 7, opts: [{ id: 'wind', n: 'Second Wind', d: 'Once a fight, heals 30% when it drops below a quarter' }, { id: 'frenzy', n: 'Frenzy', d: 'Uses its family skills a third more often' }] },
+  { lv: 10, opts: [{ id: 'guard', n: 'Bodyguard', d: 'Holds enemies better and takes 10% less damage' }, { id: 'mark', n: 'Hunter\'s Mark', d: 'You deal 8% more damage to what your pet fights' }] },
+];
+const petHas = (rec, id) => !!(rec && rec.tal && rec.tal.includes(id));
+function petRank(rec) { const l = (rec && rec.loy) | 0; let i = 0; while (i + 1 < PET_RANKS.length && l >= PET_RANKS[i + 1][0]) i++; return i; }
+function petLv(rec, p) { return clamp((rec && rec.lv) || p.lvl, 1, p.lvl); }
+const petNeed = (lv) => Math.round((XP_NEED[lv] || XP_NEED[XP_NEED.length - 1]) * .6);
+const PetX = {
+  // every beast you already had keeps up with you when this arrives
+  fix(p) { for (const r of p.pets || []) { if (!r.lv) r.lv = p.lvl; if (r.xp === undefined) r.xp = 0; if (r.loy === undefined) r.loy = 0; if (!Array.isArray(r.tal)) r.tal = []; } },
+  kill(p, t) {
+    const pt = petAlive(); if (!pt || p.cls !== 'ranger' || !t || t.kind !== 'mob') return;
+    const rec = pt.rec; this.fix(p);
+    const r0 = petRank(rec); rec.loy++;
+    const r1 = petRank(rec); if (r1 > r0) { UI.banner(rec.name + ' grows closer', PET_RANKS[r1][1] + ': +' + r1 * 3 + '% health and bite'); SFX.quest(); }
+    if (rec.lv < p.lvl) {
+      const diff = t.lvl - rec.lv, f = diff >= 0 ? 1 + .1 * Math.min(diff, 4) : diff <= -4 ? .2 : 1 + .18 * diff;
+      rec.xp += Math.round((20 + 8 * t.lvl) * f * (t.def.elite ? 2.5 : 1));
+      while (rec.lv < p.lvl && rec.xp >= petNeed(rec.lv)) { rec.xp -= petNeed(rec.lv); rec.lv++; floatText(pt.x, pt.y - 1.5, 'Level ' + rec.lv + '!', '#ffe9a0', 15); burst(pt.x, pt.y - .3, '#ffe9a0', 14, 2); SFX.levelup ? SFX.levelup() : SFX.quest(); if (PET_TAL.some(T => T.lv === rec.lv)) UI.toast(rec.name + ' can learn something new: open Pets', '#ffd36a'); }
+      if (rec.lv >= p.lvl) rec.xp = 0;
+      petRefresh();
+    }
+    markSave();
+  },
+  treat(rec) { rec.loy = (rec.loy | 0) + 8; },
+};
+
+// ---- recolors of painted sheets: rare beasts, pet coats and dyed armor ----
+// A dye keeps the painting's light and shade and changes only its color.
+const DYES = [
+  { id: 'ember', n: 'Ember Red', c: '#b8402a', cost: 30 }, { id: 'frost', n: 'Frost Blue', c: '#4a86cc', cost: 30 }, { id: 'moss', n: 'Moss Green', c: '#4e8a3a', cost: 30 },
+  { id: 'ash', n: 'Ash White', c: '#d6d2ca', cost: 40 }, { id: 'rose', n: 'Rose', c: '#c8607e', cost: 40 },
+  { id: 'gold', n: 'Royal Gold', c: '#c89a2a', drop: 1 }, { id: 'night', n: 'Midnight', c: '#2c3060', drop: 1 }, { id: 'violet', n: 'Violet', c: '#7a46b4', drop: 1 },
+];
+const DYE = Object.fromEntries(DYES.map(d => [d.id, d]));
+const dyeRGB = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const Recolor = {
+  q: [], busy: null, done: {},
+  // dst gets src's sheet in new colors once src has loaded; kind 'coat' recolors a whole beast, 'armor' a hero below the neck
+  want(dst, src, kind, col) { if (this.done[dst] || SHEETS[dst] || this.q.some(j => j.dst === dst) || (this.busy && this.busy.dst === dst)) return; this.q.push({ dst, src, kind, col }); },
+  tick() {
+    if (IS_NODE) return;
+    if (!this.busy) { const now = performance.now(), i = this.q.findIndex(j => { const S = SHEETS[j.src]; if (!S) return false; if (j.kind !== 'armor' || S.face) return true; j.w0 = j.w0 || now; return now - j.w0 > 4000; }); if (i < 0) return; const j = this.q.splice(i, 1)[0]; if (!this.start(j)) { this.done[j.dst] = 1; return; } }
+    const j = this.busy, t0 = performance.now();
+    while (j.y < j.h && performance.now() - t0 < 6) { this.rows(j, j.y, Math.min(j.h, j.y + 40)); j.y += 40; }
+    if (j.y >= j.h) {
+      j.x.putImageData(j.id, 0, 0); const S = SHEETS[j.src];
+      SHEETS[j.dst] = Object.assign({}, S, { img: j.cv });
+      this.done[j.dst] = 1; this.busy = null;
+      for (const k in SPRITES) { const sp = SPRITES[k]; if (sp && sp.fig && (sp.fig.sk === j.dst || sp.fig.hart === j.dst)) sp._c = null; }
+    }
+  },
+  start(j) {
+    const S = SHEETS[j.src]; if (!S || !S.img) return false;
+    try {
+      const W = S.img.width, H = S.img.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d', { willReadFrequently: true });
+      x.drawImage(S.img, 0, 0); const id = x.getImageData(0, 0, W, H);
+      Object.assign(j, { cv, x, id, w: W, h: H, y: 0, fh: S.fh, c: dyeRGB(j.col) });
+      if (j.kind === 'armor') {
+        // where each frame's figure starts and ends, so the head and face keep their colors
+        const d = id.data, rows = Math.round(H / S.fh); j.tops = [];
+        for (let r = 0; r < rows; r++) for (let cI = 0; cI < 8; cI++) {
+          let top = -1, bot = -1;
+          for (let yy = r * S.fh; yy < (r + 1) * S.fh; yy += 2) { let any = false; for (let xx = cI * S.fw; xx < (cI + 1) * S.fw; xx += 3) if (d[(yy * W + xx) * 4 + 3] > 40) { any = true; break; } if (any) { if (top < 0) top = yy; bot = yy; } }
+          j.tops.push([r, cI, top, bot]);
+        }
+        j.fw = S.fw; j.skin = this.skinOf(S);
+      }
+      this.busy = j; return true;
+    } catch (e) { return false; }
+  },
+  // the hero's own skin and hair colors, from the face picture where there is one, so a dye leaves arms, hands and beards alone
+  skinOf(S) {
+    const im = S.face; if (!im) return [];
+    const out = [];
+    for (const [fy, fh] of [[.44, .1], [.06, .1]]) {
+      try {
+        const cv = document.createElement('canvas'); cv.width = 24; cv.height = 12; const x = cv.getContext('2d');
+        x.drawImage(im, im.width * .4, im.height * fy, im.width * .2, im.height * fh, 0, 0, 24, 12);
+        const d = x.getImageData(0, 0, 24, 12).data; let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+        if (n) out.push([r / n, g / n, b / n]);
+      } catch (e) { }
+    }
+    return out;
+  },
+  rows(j, y0, y1) {
+    const d = j.id.data, W = j.w, [cr, cg, cb] = j.c, cl = (cr * .299 + cg * .587 + cb * .114) / 255;
+    for (let y = y0; y < y1; y++) {
+      let wRow = 1, top = 0, bot = 0, row = 0;
+      if (j.kind === 'armor') row = Math.floor(y / j.fh);
+      for (let xx = 0; xx < W; xx++) {
+        const i = (y * W + xx) * 4; if (d[i + 3] < 8) continue;
+        const r = d[i], g = d[i + 1], b = d[i + 2], L = (r * .299 + g * .587 + b * .114) / 255;
+        let w;
+        if (j.kind === 'armor') {
+          const T = j.tops[row * 8 + Math.floor(xx / j.fw)]; if (!T || T[2] < 0) continue; top = T[2]; bot = T[3];
+          const neck = top + (bot - top) * .36; w = clamp((y - neck) / ((bot - top) * .06), 0, 1) * .62 * clamp(1 - Math.abs(L - .5) * 1.4, .15, 1);
+          for (const [sr, sg, sb] of j.skin) { const dd = Math.abs(r - sr) + Math.abs(g - sg) + Math.abs(b - sb); if (dd < 95) w *= clamp((dd - 45) / 50, 0, 1); }
+          if (!w) continue;
+          const k = L / Math.max(cl, .05);
+          d[i] = r * (1 - w) + Math.min(255, cr * k) * w; d[i + 1] = g * (1 - w) + Math.min(255, cg * k) * w; d[i + 2] = b * (1 - w) + Math.min(255, cb * k) * w;
+        } else {
+          // a coat: dark ink stays dark, the fur takes the dye from its shade up to a soft highlight
+          w = .82 * clamp((L - .06) / .12, 0, 1);
+          const sh = L < .5 ? L / .5 : 1, hi = L > .5 ? (L - .5) / .5 : 0;
+          const tr = cr * sh * (1 - hi) + (cr + (255 - cr) * .75) * hi, tg = cg * sh * (1 - hi) + (cg + (255 - cg) * .75) * hi, tb = cb * sh * (1 - hi) + (cb + (255 - cb) * .75) * hi;
+          d[i] = r * (1 - w) + tr * w; d[i + 1] = g * (1 - w) + tg * w; d[i + 2] = b * (1 - w) + tb * w;
+        }
+      }
+    }
+  },
+};
+// the rare beasts of the ridge and the graves are painted from the wild wolf and spider in their own colors
+const RARE_RECOLOR = { cinderjaw: ['wolf_1', '#c8481e'], hollowsilk: ['spider', '#c8d4dc'] };
+function rareRecolors() { for (const k in RARE_RECOLOR) Recolor.want(k, RARE_RECOLOR[k][0], 'coat', RARE_RECOLOR[k][1]); }
+let dyeFig = (F) => F;
+function ownsDye(p, id) { return !!(p.flags.dyes && p.flags.dyes[id]); }
+function giveDye(p, id, quiet) { p.flags.dyes = p.flags.dyes || {}; const had = p.flags.dyes[id]; p.flags.dyes[id] = 1; if (!had && !quiet) { UI.toast('New dye: ' + DYE[id].n + '. Use it from Hero > Style', DYE[id].c); SFX.loot(); } markSave(); return !had; }
+
+// ---- earned looks: every weapon look you have held stays yours ----
+function noteLook(p) { const w = p.equip && p.equip.weapon; if (!w) return; p.flags.wr = p.flags.wr || {}; const k = (p.cls === 'ranger' ? 'bow' : w.wtype || 'sword') + '_' + clamp(w.rarity || 1, 1, 4); if (!p.flags.wr[k]) { p.flags.wr[k] = 1; markSave(); } }
+const RAR_N = ['', 'Common', 'Uncommon', 'Rare', 'Epic'];
+
+// ---- titles ----
+const TITLES = [
+  { id: 'light', n: 'Lightbringer', how: 'Finish Act I', ok: p => qState(p, 'sootrail') === 'turned' },
+  { id: 'stone', n: 'of Soot and Stone', how: 'Finish Act II', ok: p => qState(p, 'keeperword') === 'turned' },
+  { id: 'mire', n: 'Mirelight Warden', how: 'Finish Act III', ok: p => qState(p, 'apprentice') === 'turned' },
+  { id: 'keeper', n: 'the Last Keeper', how: 'Finish Act IV', ok: p => qState(p, 'fifthlight') === 'turned' },
+  { id: 'beast', n: 'Beastfriend', how: 'Have a pet reach Loyal', ok: p => (p.pets || []).some(r => petRank(r) >= 2) },
+  { id: 'bond', n: 'Heartbound', how: 'Have a pet reach Best friend', ok: p => (p.pets || []).some(r => petRank(r) >= 4) },
+  { id: 'rare', n: 'Tamer of Rares', how: 'Tame a rare beast', ok: p => (p.pets || []).some(r => r.rare) || RARE_KEYS.some(k => p.journal && p.journal[k]) },
+  { id: 'hearth', n: 'Hearthhelper', how: 'Clear the Hearth Board 5 times', ok: p => (p.stats.boards | 0) >= 5 },
+  { id: 'sky', n: 'Skyfarer', how: 'Open every gryphon landing', ok: p => FLIGHTS.every(f => flightOpen(p, f)) },
+  { id: 'dye', n: 'the Colorful', how: 'Collect every dye', ok: p => DYES.every(d => ownsDye(p, d.id)) },
+];
+const TITLE = Object.fromEntries(TITLES.map(t => [t.id, t]));
+function titleOf(p) { const t = p && p.flags && p.flags.sty && TITLE[p.flags.sty.t]; return t && t.ok(p) ? t.n : ''; }
+function titleCheck(p) {
+  p.flags.titles = p.flags.titles || {};
+  for (const t of TITLES) if (!p.flags.titles[t.id] && t.ok(p)) { p.flags.titles[t.id] = 1; UI.toast('New title: ' + t.n + '. Wear it from Hero > Style', '#ffd36a'); markSave(); }
+}
+
+// ---- companions: small critters any hero can befriend; they follow along and never fight ----
+const COMPANIONS = [
+  { id: 'firefly', n: 'Firefly', where: 'in the Whisperwood', reg: 'forest', spr: 'wisp', sc: .34, hover: 1, glow: '#ffe890' },
+  { id: 'foxkit', n: 'Fox Kit', where: 'in the Goldenreach Meadows', reg: 'meadow', spr: 'lynx', sc: .5, dye: '#d8742a' },
+  { id: 'frog', n: 'Marsh Frog', where: 'in the Mirefen', reg: 'swamp', spr: 'lurker_1', sc: .36, dye: '#5aa040' },
+];
+const COMP = Object.fromEntries(COMPANIONS.map(c => [c.id, c]));
+function compSprite(c) {
+  const key = 'comp_' + c.id; if (SPRITES[key]) return key;
+  const sp = SPRITES[c.spr]; if (!sp) return c.spr;
+  const F = Object.assign({}, sp.fig, { sk: c.dye ? sp.fig.sk + '#comp' + c.id : sp.fig.sk });
+  if (c.dye) Recolor.want(F.sk, sp.fig.sk, 'coat', c.dye);
+  SPRITES[key] = makeFigSprite(F, sp.hz); return key;
+}
+function phase2World(m) {
+  const r = mulberry32(90210); m.critSpots = [];
+  const near = (x, y) => m.critSpots.some(o => Math.hypot(o.x - x, o.y - y) < 8) || m.portals.some(o => Math.hypot(o.x - x, o.y - y) < 5) || m.spawns.some(o => Math.hypot(o.x - x, o.y - y) < 3);
+  for (const c of COMPANIONS) {
+    let n = 0, tries = 0;
+    while (n < 3 && tries++ < 6000) {
+      const x = 4 + Math.floor(r() * (m.w - 8)), y = 4 + Math.floor(r() * (m.h - 8));
+      if (m.regionAt(x, y) !== c.reg || !canStand(m, x + .5, y + .5, .3) || near(x + .5, y + .5)) continue;
+      m.critSpots.push({ comp: c.id, x: x + .5, y: y + .5 }); n++;
+    }
+  }
+}
+function befriend(o) {
+  const p = G.player, c = COMP[o.comp]; p.flags.comps = p.flags.comps || {}; if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a');
+  if (p.flags.comps[c.id]) { p.flags.comp = c.id; UI.toast(c.n + ' tags along again', '#c8f0a0'); compSync(); markSave(); return; }
+  p.flags.comps[c.id] = 1; p.flags.comp = c.id; burst(o.x, o.y - .2, '#fff0b0', 14, 1.6); SFX.complete();
+  UI.banner('A new friend', 'The ' + c.n + ' follows you now. Change companions in Hero > Style'); compSync(); markSave();
+}
+function compSync() {
+  const p = G.player, m = G.map; if (!p || !m) return;
+  for (const k in G.maps) G.maps[k].ents = G.maps[k].ents.filter(e => e.kind !== 'critter' || e.wild);
+  const c = COMP[p.flags.comp]; if (!c || !(p.flags.comps || {})[c.id]) { G.comp = null; return; }
+  const e = { kind: 'critter', id: UID++, name: c.n, comp: c.id, sprKey: compSprite(c), sc: c.sc, x: p.x + .8, y: p.y + .6, r: .1, auras: [], facing: 1, anim: 0, moving: false, hp: 1, maxhp: 1 };
+  G.comp = e; m.ents.push(e);
+}
+function compTick(dt) {
+  const p = G.player, e = G.comp; if (!p || !e) return;
+  if (!G.map.ents.includes(e) || p.flying) { if (!p.flying && !G.map.ents.includes(e)) compSync(); return; }
+  const side = (G.pet && !G.pet.dead) ? 1 : -1, gx = p.x + side * p.facing * .9, gy = p.y + .7, d = Math.hypot(gx - e.x, gy - e.y);
+  if (d > 9) { e.x = gx; e.y = gy; }
+  else if (d > .35) { const s = Math.min(d, Math.max(p.spd || 4, 3) * 1.15 * dt * (d > 2 ? 1.4 : 1)); e.x += (gx - e.x) / d * s; e.y += (gy - e.y) / d * s; e.moving = true; e.anim += dt * 10; e.facing = gx >= e.x ? 1 : -1; }
+  else { e.moving = false; e.anim += dt * 2; }
+}
+
+// ---- photo mode ----
+const Photo = {
+  on: false,
+  open() {
+    if (!G.player || G.mode !== 'play') return; UIx.close(); this.on = true; document.body.classList.add('photo');
+    let o = document.getElementById('photoBar');
+    if (!o) {
+      o = document.createElement('div'); o.id = 'photoBar';
+      o.innerHTML = '<button class="btn" data-ph="turn">Turn</button><button class="btn" data-ph="strike">Strike</button><button class="btn" data-ph="zoom">Zoom</button><button class="btn" data-ph="spin">Rotate</button><button class="btn pri" data-ph="snap">Save picture</button><button class="btn" data-ph="done">Done</button>';
+      document.body.appendChild(o);
+      o.querySelectorAll('[data-ph]').forEach(b => b.onclick = (ev) => { ev.stopPropagation(); SFX.click(); this.act(b.dataset.ph); });
+    }
+    o.hidden = false; UI.toast('Photo mode: turn, strike a pose, zoom and rotate, then save', '#ffe9a0');
+  },
+  act(a) {
+    const p = G.player;
+    if (a === 'turn') { p.facing = -(p.facing || 1); const pt = petAlive(); if (pt) pt.facing = p.facing; }
+    if (a === 'strike') { p.lunge = .15; const pt = petAlive(); if (pt) pt.lunge = .15; }
+    if (a === 'zoom') zoomView();
+    if (a === 'spin') turnView(1);
+    if (a === 'snap') this.snap();
+    if (a === 'done') this.close();
+  },
+  close() { this.on = false; document.body.classList.remove('photo'); const o = document.getElementById('photoBar'); if (o) o.hidden = true; },
+  snap() {
+    const cv = R.c; if (!cv) return;
+    const name = 'emberreach-' + (G.player.name || 'hero').replace(/[^\w-]+/g, '') + '.png';
+    try {
+      cv.toBlob(async (b) => {
+        if (!b) return UI.toast('Could not save the picture', '#ff6a5a');
+        const file = typeof File === 'function' ? new File([b], name, { type: 'image/png' }) : null;
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Emberreach' }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+        UI.toast('Picture saved', '#c8f0a0');
+      }, 'image/png');
+    } catch (e) { UI.toast('Could not save the picture', '#ff6a5a'); }
+  },
+};
+
+// ---- how a hero, friend or pet is drawn with their chosen style ----
+const DYC = new WeakMap();
+function figCache(F) { let c = DYC.get(F); if (!c) DYC.set(F, c = {}); return c; }
+// a painted body in a dye: the dyed copy once it is ready, the plain body until then
+dyeFig = function (F, dye) {
+  const D = DYE[dye]; if (!D || !F) return F;
+  const c = figCache(F), k = 'a' + dye; if (c[k]) return c[k];
+  if (F.hart && !ART_OPT.bare && SHEETS[F.hart]) { const dst = F.hart + '#' + dye; if (!SHEETS[dst]) { Recolor.want(dst, F.hart, 'armor', D.c); return F; } return (c[k] = { ...F, hart: dst }); }
+  // a body drawn in code (or one whose painting has not loaded) takes the dye as its outfit color
+  return c['o' + dye] || (c['o' + dye] = { ...F, col: D.c });
+};
+function coatFig(F, dye) {
+  const D = DYE[dye]; if (!D || !F || !F.sk) return F;
+  const c = figCache(F), k = 'c' + dye; if (c[k]) return c[k];
+  const dst = F.sk + '#' + dye; if (!SHEETS[dst]) { Recolor.want(dst, F.sk, 'coat', D.c); return F; }
+  return (c[k] = { ...F, sk: dst });
+}
+function styleOf(e) { return (e.kind === 'player' ? e.flags && e.flags.sty : e.sty) || {}; }
+function lookOK(cls, key) { const m = /^(\w+)_([1-4])$/.exec(key || ''); if (!m || !CLASSES[cls]) return null; const kind = m[1], rar = +m[2]; if (cls === 'ranger' ? kind !== 'bow' : !CLASSES[cls].wtypes.includes(kind)) return null; return { kind, rar }; }
+function wardLook(e) { const S = styleOf(e); if (!S.w) return null; if (e.kind === 'player' && !(e.flags.wr && e.flags.wr[S.w])) return null; return lookOK(e.cls, S.w); }
+// the Hero panel's own picture follows the chosen style too
+function styleFig(F, e) { const S = styleOf(e); let out = F; if (S.c && DYE[S.c]) out = figVar(out, DYE[S.c].c, 0); const lk = wardLook(e); if (lk && e.cls === 'ranger' && lk.rar > 1) out = figVar(out, S.c && DYE[S.c] ? DYE[S.c].c : null, lk.rar); if (S.a) out = dyeFig(out, S.a); return out; }
+function styleWep(e, w) { const lk = wardLook(e); return lk && e.cls !== 'ranger' ? { kind: lk.kind, rar: lk.rar } : heroWepOpt(e.cls, w); }
+const _petFig0 = petFig;
+petFig = function (rec) { const sp = _petFig0(rec); if (rec && typeof rec === 'object' && rec.dye && sp && sp.fig) { const F = coatFig(sp.fig, rec.dye); return F === sp.fig ? sp : { ...sp, fig: F }; } return sp; };
+
+// ---- pets: family skills, talents, loyalty and level in a fight ----
+function petSkillCD(pt, base) { return base * (petHas(pt.rec, 'frenzy') ? .67 : 1); }
+// the second family skill, tried each frame of a fight; returns true when it acted
+function petSkill2(pt, t, d, dt) {
+  const p = G.player; pt.sk2T = (pt.sk2T ?? 4) - dt; if (pt.sk2T > 0 || stunned(pt)) return false;
+  const F = FAMILY[pt.fam];
+  if (pt.fam === 'wolf') { pt.sk2T = petSkillCD(pt, 20); for (const e of [p, pt]) addAura(e, { type: 'howl', dur: 8 }); floatText(pt.x, pt.y - 1.3, F.skill2, '#ffe9a0', 12); ring(pt.x, pt.y, '#ffe9a0', 3); SFX.cast(); return true; }
+  if (pt.fam === 'boar' && d > 3 && d < 9 && !rooted(pt) && lineClear(G.map, pt.x, pt.y, t.x, t.y, pt.r)) { pt.sk2T = petSkillCD(pt, 12); pt.chargeT = .9; pt.charging = t; pt.atkT = 0; floatText(pt.x, pt.y - 1.3, F.skill2, '#ffe9a0', 12); return true; }
+  if (pt.fam === 'lurker') {
+    const near = G.map.ents.filter(e => e.kind === 'mob' && !e.dead && e.state === 'combat' && e.target === p && dist(e, pt) < 7);
+    if (!near.length) { pt.sk2T = 1; return false; }
+    pt.sk2T = petSkillCD(pt, 12);
+    for (const e of near) { const th = e.thr || (e.thr = { p: 0, pet: 0 }); th.pet = Math.max(th.pet, th.p * 1.5 + 20); e.target = pt; }
+    floatText(pt.x, pt.y - 1.3, F.skill2, '#ffe9a0', 12); ring(pt.x, pt.y, '#ffb070', 2.5); SFX.cast(); return true;
+  }
+  pt.sk2T = pt.fam === 'boar' ? .2 : 2; return false;
+}
+// a bite: the pet's own first hit from stealth, venom, and its family's main skill
+function petBite(pt, t) {
+  const F = FAMILY[pt.fam]; pt.lastT = t;
+  if (pt.stealth) { pt.stealth = false; floatText(pt.x, pt.y - 1.3, F.skill2, '#ffe9a0', 13); damage(pt, t, pt.dmg * 2.5, { col: '#ffe0a0' }); burst(t.x, t.y - .3, '#ffe0a0', 12, 2.4); return true; }
+  if (pt.charging === t) { pt.charging = null; pt.chargeT = 0; damage(pt, t, pt.dmg * 1.4, { col: '#ffd0a0' }); if (!t.dead) addAura(t, t.def.boss ? { type: 'slow', amt: .3, dur: 2 } : { type: 'stun', dur: 1 }); G.shake = Math.max(G.shake, .08); return true; }
+  if (pt.fam === 'spider' && Math.random() < .3) { damage(pt, t, pt.dmg * rnd(.9, 1.1), {}); if (!t.dead) addAura(t, { type: 'burn', dps: pt.dmg * .25, dur: 5, src: pt, poison: 1, tag: 'venom' }); return true; }
+  return false;
+}
+function petIdle(pt, dt) {
+  pt.windUsed = false; pt.charging = null; pt.chargeT = 0; if (pt.fam === 'boar') pt.sk2T = Math.min(pt.sk2T ?? 0, 0);
+  if (pt.fam === 'lynx') { pt.calmT = (pt.calmT || 0) + dt; if (pt.calmT > 3 && !pt.stealth) pt.stealth = true; }
+}
+function petFought(pt) { pt.calmT = 0; }
+function petHurt(pt) {
+  if (pt.dead || pt.windUsed || !petHas(pt.rec, 'wind') || pt.hp <= 0 || pt.hp > pt.maxhp * .25) return;
+  pt.windUsed = true; const h = Math.round(pt.maxhp * .3); pt.hp = Math.min(pt.maxhp, pt.hp + h);
+  floatText(pt.x, pt.y - 1.4, 'Second Wind', '#9affa0', 13); burst(pt.x, pt.y - .4, '#9affa0', 12, 1.6);
+}
+function p2DmgMul(src, tgt) {
+  if (!src) return 1; let m = 1;
+  if ((src.kind === 'player' || src.kind === 'pet') && getAura(src, 'howl')) m *= 1.15;
+  if (src.kind === 'player') { const pt = petAlive(); if (pt && pt.lastT === tgt && petHas(pt.rec, 'mark')) m *= 1.08; }
+  return m;
+}
+
+// ---- drops and world hooks ----
+function phase2Kill(p, t) {
+  PetX.kill(p, t);
+  const ch = t.def.boss ? .35 : t.def.rare ? .15 : t.def.elite ? .06 : 0;
+  if (ch && Math.random() < ch) { const left = DYES.filter(d => d.drop && !ownsDye(p, d.id)); const d = left.length ? pick(left) : null; if (d) { setTimeoutG(.6, () => giveDye(p, d.id)); floatText(t.x, t.y - 1, d.n + ' dye', d.c, 14); } }
+}
+function makeCritter(s) { const c = COMP[s.comp]; return { kind: 'critter', wild: 1, id: UID++, name: c.n, comp: c.id, sprKey: compSprite(c), sc: c.sc, x: s.x, y: s.y, hx: s.x, hy: s.y, r: .1, auras: [], facing: 1, anim: 0, moving: false, hp: 1, maxhp: 1, wanderT: rnd(1, 4) }; }
+function critterTick(e, dt) {
+  const c = COMP[e.comp];
+  if (c && c.glow && Math.random() < dt * 3) G.fx.push({ x: e.x + rnd(-.2, .2), y: e.y - rnd(.4, .9), gy: e.y, vx: 0, vy: -.3, t: 0, dur: .6, col: c.glow, sz: .06, float: 3, ph: Math.random() * 6 });
+  if (!e.wild) return;
+  e.anim += dt * (e.moving ? 9 : 2);
+  if (e.goal) { const dx = e.goal[0] - e.x, dy = e.goal[1] - e.y, d = Math.hypot(dx, dy); if (d < .1) { e.goal = null; e.moving = false; } else { const s = Math.min(d, 1.4 * dt); e.x += dx / d * s; e.y += dy / d * s; e.facing = dx >= 0 ? 1 : -1; e.moving = true; } return; }
+  e.wanderT -= dt; if (e.wanderT > 0) return; e.wanderT = rnd(2, 6);
+  const a = Math.random() * TAU, r = rnd(.5, 2.2), gx = e.hx + Math.cos(a) * r, gy = e.hy + Math.sin(a) * r;
+  if (canStand(G.map, gx, gy, .2) && lineClear(G.map, e.x, e.y, gx, gy, .1)) e.goal = [gx, gy];
+}
+let P2T = 0;
+function phase2Tick(dt) {
+  Recolor.tick(); compTick(dt);
+  P2T -= dt; if (P2T > 0) return; P2T = 2;
+  const p = G.player; if (!p) return;
+  if (!G.comp && p.flags.comp) compSync();
+  noteLook(p); titleCheck(p); rareRecolors();
+}
+
+// ---- the Style panel and its friends ----
+const STYLE_SPOT = { firefly: 'A firefly drifts through the Whisperwood.', foxkit: 'A fox kit plays in the Goldenreach Meadows.', frog: 'A marsh frog sits in the Mirefen.' };
+QTIPS.style = 'Dyes, weapon looks, titles and companions you earn are kept here. Friends see your colors, your title and your pet\'s coat.';
+Object.assign(UIx, {
+  renderStyle() {
+    const p = G.player, b = $('#pBody'), S = p.flags.sty || (p.flags.sty = {}); titleCheck(p); noteLook(p);
+    const sw = (id, sel, key) => `<button class="sw${sel === id ? ' on' : ''}" data-${key}="${id}" style="background:${DYE[id].c}" aria-label="${esc(DYE[id].n)}" title="${esc(DYE[id].n)}"></button>`;
+    const owned = DYES.filter(d => ownsDye(p, d.id)), none = (key, sel) => `<button class="chip${!sel ? ' on' : ''}" data-${key}="">Natural</button>`;
+    let h = `<div class="heroStage" style="grid-template-columns:auto 1fr"><div id="sPort"></div><div>`;
+    const tt = titleOf(p);
+    h += `<b style="font-size:18px">${esc(p.name)}</b>${tt ? `<small style="display:block;color:var(--gold)">${esc(tt)}</small>` : ''}<p style="color:var(--dim);font-size:13px;margin:6px 0">Your colors and title show to friends in your world.</p><button class="btn pri" id="sPhoto">Photo mode</button></div></div>`;
+    h += `<h4>Title</h4><div class="petStyle"><div><button class="chip${!S.t ? ' on' : ''}" data-ti="">None</button>${TITLES.filter(t => (p.flags.titles || {})[t.id]).map(t => `<button class="chip${S.t === t.id ? ' on' : ''}" data-ti="${t.id}">${esc(t.n)}</button>`).join('')}</div>`;
+    const locked = TITLES.filter(t => !(p.flags.titles || {})[t.id]);
+    if (locked.length) h += `<small style="color:var(--dim)">Still to earn: ${locked.map(t => `<b>${esc(t.n)}</b> (${esc(t.how[0].toLowerCase() + t.how.slice(1))})`).join(', ')}.</small>`;
+    h += `</div><h4>Colors</h4>`;
+    if (!owned.length) h += `<p style="color:var(--dim);font-size:13px">You have no dyes yet. Dalla in Brightwater sells a few, and rare ones drop from elites and bosses.</p>`;
+    else h += `<div class="petStyle"><small>Armor</small><div>${none('ad', S.a)}${owned.map(d => sw(d.id, S.a, 'ad')).join('')}</div><small>Cape${(F => F.hart && SHEETS[F.hart])(heroFullFig(p.cls, p.look)) ? ' (shows when your back is turned)' : ''}</small><div>${none('cd', S.c)}${owned.map(d => sw(d.id, S.c, 'cd')).join('')}</div><small style="color:var(--dim)">${owned.length}/${DYES.length} dyes. ${DYES.filter(d => !ownsDye(p, d.id) && d.drop).length ? 'Royal Gold, Midnight and Violet only drop from elites and bosses.' : ''}</small></div>`;
+    const looks = Object.keys(p.flags.wr || {}).filter(k => lookOK(p.cls, k)).sort((a, c) => a.localeCompare(c));
+    h += `<h4>Weapon look</h4><div class="petStyle"><div><button class="chip${!S.w ? ' on' : ''}" data-wl="">What I wield</button>${looks.map(k => { const L = lookOK(p.cls, k); return `<button class="chip${S.w === k ? ' on' : ''}" data-wl="${k}" style="border-color:${RARITY[L.rar].c}">${RAR_N[L.rar]} ${esc(L.kind)}</button>`; }).join('')}</div><small style="color:var(--dim)">Every weapon look you wield is kept, so you can wear it again later.</small></div>`;
+    const comps = COMPANIONS.filter(c => (p.flags.comps || {})[c.id]);
+    h += `<h4>Companion</h4><div class="petStyle"><div><button class="chip${!p.flags.comp ? ' on' : ''}" data-cp="">None</button>${comps.map(c => `<button class="chip${p.flags.comp === c.id ? ' on' : ''}" data-cp="${c.id}">${esc(c.n)}</button>`).join('')}</div><small style="color:var(--dim)">${COMPANIONS.filter(c => !(p.flags.comps || {})[c.id]).map(c => STYLE_SPOT[c.id]).join(' ') || 'You have found every companion.'}${comps.length < COMPANIONS.length ? ' Walk up to one and press Befriend.' : ''}</small></div>`;
+    h += `<div class="row" style="margin-top:12px"><button class="btn" id="sBack">Back to Hero</button></div>`;
+    b.innerHTML = h;
+    { const wep = () => styleWep(p, p.equip.weapon), F = () => styleFig(heroPortFig(p.cls, p.look, p.equip.weapon), p), o = { wep: wep() }, cv = portraitCanvas(F(), 130, 170, o); $('#sPort').appendChild(cv); LivePorts.add(cv, F, o); }
+    const set = (k, v) => { SFX.click(); if (v) S[k] = v; else delete S[k]; markSave(); Social.styleDue && Social.styleDue(); this.renderStyle(); };
+    b.querySelectorAll('[data-ti]').forEach(e => e.onclick = () => set('t', e.dataset.ti));
+    b.querySelectorAll('[data-ad]').forEach(e => e.onclick = () => set('a', e.dataset.ad));
+    b.querySelectorAll('[data-cd]').forEach(e => e.onclick = () => set('c', e.dataset.cd));
+    b.querySelectorAll('[data-wl]').forEach(e => e.onclick = () => set('w', e.dataset.wl));
+    b.querySelectorAll('[data-cp]').forEach(e => e.onclick = () => { SFX.click(); if (e.dataset.cp) p.flags.comp = e.dataset.cp; else delete p.flags.comp; compSync(); markSave(); this.renderStyle(); });
+    $('#sPhoto').onclick = () => { SFX.click(); Photo.open(); };
+    $('#sBack').onclick = () => { SFX.click(); this.show('hero'); };
+  },
+});
+{
+  const prevShow = UIx.show;
+  UIx.show = function (name, arg) {
+    if (name === 'style') { this.open = name; this.sel = null; $('#panel').hidden = false; $('#tip').hidden = true; $('#pTitle').textContent = 'Style'; this.renderStyle(); $('#pBody').scrollTop = 0; this.quickTip(name); return; }
+    prevShow.call(this, name, arg);
+  };
+  const rh = UIx.renderHero;
+  UIx.renderHero = function () {
+    rh.call(this);
+    const h = $('#hLook'); if (!h || $('#hStyle')) return;
+    const s = document.createElement('button'); s.className = 'btn'; s.id = 'hStyle'; s.style.cssText = 'min-height:40px;padding:4px 12px;margin-left:6px'; s.textContent = 'Style';
+    s.onclick = () => { SFX.click(); this.show('style'); }; h.after(s);
+  };
+  const rp = UIx.renderPets;
+  UIx.renderPets = function () {
+    rp.call(this);
+    const p = G.player, rec = activePet(p), card = $('#pBody .petcard'); if (!rec || !card) return;
+    PetX.fix(p);
+    const lv = petLv(rec, p), rk = petRank(rec), nx = PET_RANKS[rk + 1];
+    let h = '';
+    h += `<div class="petgrow"><small>${lv < p.lvl ? `Pet XP ${rec.xp} / ${petNeed(lv)}. It learns as you fight together, up to your level.` : 'Level with you. It keeps pace as you level.'}</small>`;
+    h += `<small><b style="color:#ffc8e0">${PET_RANKS[rk][1]}</b>${rk ? ' (+' + rk * 3 + '% health and bite)' : ''}${nx ? ` · ${nx[0] - (rec.loy | 0)} more shared fights or treats to ${nx[1]}` : ''}</small></div>`;
+    h += `<h4>Talents</h4>` + PET_TAL.map((T, i) => { const got = T.opts.find(o => petHas(rec, o.id)); return `<div class="pettal"><small>Level ${T.lv}</small>${T.opts.map(o => `<button class="chip${got === o ? ' on' : ''}" data-ptl="${i}:${o.id}" ${lv < T.lv || (got && got !== o) ? 'disabled style="opacity:.5"' : ''}><b>${esc(o.n)}</b><small style="display:block;font-weight:600">${esc(o.d)}</small></button>`).join('')}</div>`; }).join('');
+    const owned = DYES.filter(d => ownsDye(p, d.id));
+    if (owned.length) h += `<div class="petStyle"><small>Coat color</small><div><button class="chip${!rec.dye ? ' on' : ''}" data-pd="">Natural</button>${owned.map(d => `<button class="sw${rec.dye === d.id ? ' on' : ''}" data-pd="${d.id}" style="background:${d.c}" aria-label="${esc(d.n)}" title="${esc(d.n)}"></button>`).join('')}</div></div>`;
+    const box = document.createElement('div'); box.innerHTML = h; card.after(box);
+    box.querySelectorAll('[data-ptl]').forEach(e => e.onclick = () => {
+      const [i, id] = e.dataset.ptl.split(':'), T = PET_TAL[+i]; if (lv < T.lv || T.opts.some(o => petHas(rec, o.id))) return;
+      SFX.click(); rec.tal.push(id); petRefresh(); markSave(); UI.toast(rec.name + ' learned ' + T.opts.find(o => o.id === id).n, '#c8f0a0'); this.renderPets();
+    });
+    box.querySelectorAll('[data-pd]').forEach(e => e.onclick = () => { SFX.click(); if (e.dataset.pd) rec.dye = e.dataset.pd; else delete rec.dye; markSave(); Social.styleDue && Social.styleDue(); this.renderPets(); });
+    // a talent you can choose now is easy to miss: say so at the top
+    if (PET_TAL.some(T => lv >= T.lv && !T.opts.some(o => petHas(rec, o.id)))) { const n = document.createElement('div'); n.className = 'goal'; n.innerHTML = `<span><b>${esc(rec.name)}</b> can learn a talent. Pick one below.</span>`; $('#pBody').prepend(n); }
+  };
+  const rv = UIx.renderVendor;
+  UIx.renderVendor = function () {
+    rv.call(this);
+    const p = G.player, td = this.talkDef; if (!td || td.vendor === 'inn' || td.id !== 'dalla') return;
+    const first = $('#pBody h4'); if (!first) return;
+    const box = document.createElement('div');
+    box.innerHTML = `<h4>Dyes</h4>` + DYES.filter(d => d.cost).map(d => `<div class="vend"><div style="display:flex;gap:8px;align-items:center"><span class="sw" style="background:${d.c};flex:none"></span><span><b>${esc(d.n)} dye</b><br><small style="color:var(--dim)">${ownsDye(p, d.id) ? 'Yours. Use it from Hero > Style or Pets.' : 'For armor, capes and pet coats.'}</small></span></div>${ownsDye(p, d.id) ? '' : `<button class="btn" data-dy="${d.id}" ${p.gold < d.cost ? 'disabled' : ''}>Buy ${d.cost}g</button>`}</div>`).join('');
+    first.before(box);
+    box.querySelectorAll('[data-dy]').forEach(e => e.onclick = () => { const d = DYE[e.dataset.dy]; if (p.gold < d.cost || ownsDye(p, d.id)) return; p.gold -= d.cost; SFX.coin(); giveDye(p, d.id); this.renderVendor(); });
+  };
 }
 
 // ---------- sound ----------
@@ -7543,7 +7979,7 @@ function spriteFor(e) {
   if (e.kind === 'mob') return SPRITES[e.sprKey || e.def.spr] || SPRITES[e.def.spr];
   return SPRITES[e.sprKey || e.spr];
 }
-function entScale(e) { return .9 * (e.kind === 'mob' ? (e.def.sc || 1) : (e.kind === 'pet' || e.kind === 'fpet') ? (e.sc || 1) : 1); }
+function entScale(e) { return .9 * (e.kind === 'mob' ? (e.def.sc || 1) : (e.kind === 'pet' || e.kind === 'fpet' || e.kind === 'critter') ? (e.sc || 1) : 1); }
 // how tall a character stands, in world px
 function entH(e, sp) { sp = sp || spriteFor(e); if (!sp) return 40; return (sp.hz || 1.4) * 30 * entScale(e) * ((sp.fig && sp.fig.sc) || 1); }
 // which way a character faces on screen: by how it moves, else toward what it looks at
@@ -7565,11 +8001,12 @@ function figOpts(e, sp, sc, alpha) {
   const o = { sc, flip: e._sf < 0, back: !beast && !!e._bk, wa: e.anim || 0, as: e._as === undefined ? -1 : G.t - e._as, ph: e.moving ? Math.sin(e.anim || 0) : 0, bob: e.moving ? Math.abs(Math.sin(e.anim || 0)) * 1.2 : 0, atk: clamp((e.lunge || 0) / .15, 0, 1), t: G.t + (e.id || 0) * .37, mv: !!e.moving, cast: !!e.cast, alpha };
   let F = F0;
   if (e.kind === 'player' || e.kind === 'friend' || e.kind === 'camp') {
-    const w = e.equip && e.equip.weapon, r = w ? clamp(w.rarity || 1, 1, 4) : 0, cape = e.look && LOOK.capes[e.look.cp];
-    if (w && e.cls !== 'ranger') o.wep = { kind: w.wtype || (CLASSES[e.cls] && e.cls !== 'warden' ? CLASSES[e.cls].wtypes[0] : 'sword'), rar: r };
+    const S = styleOf(e), lk = wardLook(e), w = e.equip && e.equip.weapon, r = lk ? lk.rar : w ? clamp(w.rarity || 1, 1, 4) : 0, cape = S.c && DYE[S.c] ? DYE[S.c].c : e.look && LOOK.capes[e.look.cp];
+    if (w && e.cls !== 'ranger') o.wep = lk ? { kind: lk.kind, rar: lk.rar } : { kind: w.wtype || (CLASSES[e.cls] && e.cls !== 'warden' ? CLASSES[e.cls].wtypes[0] : 'sword'), rar: r };
     if (o.wep && e.cls === 'rogue' && o.wep.kind === 'dagger') o.off = o.wep;
     F = figVar(F0, cape || null, e.cls === 'ranger' && r > 1 ? r : 0);
-  }
+    if (S.a) F = dyeFig(F, S.a);
+  } else if (e.kind === 'pet' || e.kind === 'fpet') { const dy = e.rec ? e.rec.dye : e.dye; if (dy) F = coatFig(F, dy); }
   return [F, o];
 }
 function drawEntIso(c, e, sp, sx, sy, ghost) {
@@ -7586,7 +8023,7 @@ function drawEntIso(c, e, sp, sx, sy, ghost) {
   if (e.kind === 'friend' && Social.inGroupWith(e)) ISO.ground(c, sx, sy, 15, 7, null, 'rgba(120,210,255,.75)', 1.5);
   for (const a of e.auras) if (a.type === 'root') { ISO.ground(c, sx, sy, 16 * fsc, 7 * fsc, a.frost ? 'rgba(170,230,255,.3)' : null, a.frost ? 'rgba(190,240,255,.9)' : 'rgba(200,170,110,.9)', 2); }
   ISO.charShadow(c, sx, sy, hpx / 34, (beast ? 11 : 8.5) * fsc);
-  const [F, o] = figOpts(e, sp, sc, e.kind === 'camp' ? .92 : e.kind === 'npc' && e.def.ghost ? .62 : 1);
+  const [F, o] = figOpts(e, sp, sc, e.kind === 'camp' ? .92 : e.kind === 'npc' && e.def.ghost ? .62 : e.kind === 'pet' && e.stealth ? .55 : 1);
   c.save(); c.translate(sx + lunge, sy); { const T = c.getTransform ? c.getTransform() : null, pxu = T && isFinite(T.a) ? T.a * sc * (F.sc || 1) : 0, near = e.kind === 'player' || e.kind === 'pet' || e.kind === 'fpet' || e.isPet || e.kind === 'friend' || e.kind === 'camp' || e.kind === 'npc'; if (pxu >= (near ? 1.25 : 2.1)) o.detail = 1, o.lw = .8; } drawFigLit(c, F, o); c.restore();
   if (e.flash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; o.alpha = Math.min(.6, e.flash * 5); c.translate(sx + lunge, sy); drawFig(c, F, o); c.restore(); }
   if (getAura(e, 'wall')) { const pu = .75 + Math.sin(t * 6) * .15; c.save(); c.fillStyle = `rgba(150,190,255,${.14 * pu})`; c.strokeStyle = `rgba(220,235,255,${.8 * pu})`; c.lineWidth = 1.6; c.beginPath(); c.ellipse(sx, sy - hpx * .45, 17 * fsc, hpx * .66, 0, Math.PI, TAU); c.lineTo(sx + 17 * fsc, sy - hpx * .45); c.ellipse(sx, sy - hpx * .45, 17 * fsc, 7 * fsc, 0, 0, Math.PI); c.fill(); c.stroke(); c.setLineDash([3, 4]); c.beginPath(); c.ellipse(sx, sy - hpx * .45, 11 * fsc, hpx * .5, 0, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); c.restore(); }
@@ -7846,9 +8283,10 @@ function drawDark(m, a, v, wins) {
 function drawOverlays(x, m, v) {
   const p = G.player, d = R.dpr, SC = ISO.VIEW.SC;
   const topOf = (e, sp) => { const s = toScreen(e.x, e.y); return [s[0], s[1] - (entH(e, sp) + 8) * SC]; };
+  if (Photo.on) return;
   // health bars, names, quest marks
   for (const e of m.ents) {
-    if (!inView(e, v) || e.kind === 'player') continue;
+    if (!inView(e, v) || e.kind === 'player' || e.kind === 'critter') continue;
     const sp = spriteFor(e); if (!sp) continue; const sc = entScale(e) * ((sp.fig && sp.fig.sc) || 1);
     const [sx, top] = topOf(e, sp);
     if (e.kind === 'pet') {
@@ -7881,10 +8319,12 @@ function drawOverlays(x, m, v) {
     const grp = e.kind === 'friend' && Social.inGroupWith(e);
     if (grp) { const bw = 30 * d, bh = 4 * d, bx = sx - bw / 2, by = top - 1 * d; x.fillStyle = 'rgba(0,0,0,.75)'; x.fillRect(bx - d, by - d, bw + 2 * d, bh + 2 * d); x.fillStyle = '#4ad05a'; x.fillRect(bx, by, bw * clamp(e.hpF, 0, 1), bh); }
     pxText(x, e.name + '  ' + e.lvl, sx, top - (grp ? 7 : 2) * d, e.kind === 'camp' ? '#ffc890' : grp ? '#7ad0ff' : '#b8e4ff', 11 * d, 3 * d);
+    if (e.kind === 'friend' && e.title) pxText(x, e.title, sx, top - (grp ? 19 : 14) * d, '#ffd36a', 9 * d, 3 * d);
     if (e.kind === 'camp') pxText(x, 'resting · ' + agoText(e.h.t), sx, top + 9 * d, '#c8b090', 9 * d, 3 * d);
     if (e.say) sayBubble(x, e.say, sx, top - 28 * d, d);
   }
   if (p && p.say && !p.dead) { const sp = spriteFor(p); if (sp) { const [sx, top] = topOf(p, sp); sayBubble(x, p.say, sx, top - 22 * d, d); } }
+  if (p && !p.dead && !p.say) { const tt = titleOf(p), sp = tt && spriteFor(p); if (sp) { const [sx, top] = topOf(p, sp); pxText(x, tt, sx, top - 2 * d, '#ffd36a', 9 * d, 3 * d); } }
   // floating combat text: its y is an old-style lift over the ground just below it
   for (const t of G.texts) {
     if (t.gy === undefined) t.gy = t.y + 1.2;
@@ -7961,7 +8401,7 @@ function worldTap(cx, cy) {
   const d = R.dpr, px = cx * d, py = cy * d, SC = ISO.VIEW.SC;
   let best = null, bd = 1e9;
   for (const e of G.map.ents.concat(Social.drawList(G.map.id))) {
-    if (e === p || (e.dead && e.kind !== 'friend') || e.kind === 'pet' || e.kind === 'fpet') continue;
+    if (e === p || (e.dead && e.kind !== 'friend') || e.kind === 'pet' || e.kind === 'fpet' || (e.kind === 'critter' && !e.wild)) continue;
     const hh = entH(e), s = toScreen(e.x, e.y), mx = s[0], my = s[1] - hh * .45 * SC;
     const r = Math.max(26 * d, hh * .5 * SC), dd = Math.hypot(px - mx, (py - my) * .8);
     if (dd < r && dd / r < bd) { bd = dd / r; best = e; }
@@ -7971,6 +8411,7 @@ function worldTap(cx, cy) {
     if (best.kind === 'npc') { interact(best); return; }
     if (best.kind === 'friend' || best.kind === 'camp') { UIx.friendCard(best); SFX.click(); return; }
     if (best.kind === 'villager') { best.say = pick(best.def.chat); best.sayT = 3.5; p.target = null; return; }
+    if (best.kind === 'critter') { p.target = null; if (dist(p, best) < 1.8) befriend(best); else { p.path = findPath(G.map, p.x, p.y, best.x, best.y + .4); p.approach = false; } return; }
   }
   // objects
   for (const o of G.map.objects) if ((o.type === 'herb' && o.t <= 0) || o.type === 'board') { const s = toScreen(o.x, o.y), big = o.type === 'board'; if (Math.hypot(px - s[0], py - (s[1] - (big ? 28 : 8) * SC)) < Math.max((big ? 40 : 26) * d, (big ? 34 : 20) * SC)) { const fn = () => big ? UIx.show('board') : gatherHerb(o); if (Math.hypot(o.x - p.x, o.y - p.y) < (big ? 2.4 : 1.8)) fn(); else { p.path = findPath(G.map, p.x, p.y, o.x, o.y + (big ? 1.2 : .6)); p.approach = false; } return; } }
