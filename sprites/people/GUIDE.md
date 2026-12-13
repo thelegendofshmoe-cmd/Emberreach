@@ -1,14 +1,13 @@
 # Editing the townsfolk and enemy sprites
 
-Every person in Emberreach, friend or foe, is drawn by code. You can replace any of them with your own picture: edit a sheet from `originals/`, put it in this folder, and list it in `sheets.json`. Anyone without a sheet keeps the code-drawn art, so nothing changes until you add one.
+Every person in Emberreach, friend or foe, is drawn by code. You can replace any of them with your own picture: draw a sheet on `originals/_template.png`, put it in this folder, and list it in `sheets.json`. Anyone without a sheet keeps the code-drawn art, so nothing changes until you add one.
 
 The heroes you play (and their class looks) aren't in here; they're built from the character creator.
 
 ## What's here
 
-- `originals/<name>.png`: today's art for each person, one sheet each, ready to edit.
+- The old code-drawn sheets were removed on Dec 13, 2026, once the townsfolk and enemies had painted art. The Ghost of Grell, the Pale Wight and the Rimeheart are still drawn by code. To get one back for editing, run the export below or take it from the repository's history.
 - `originals/_template.png`: an empty grid with the labels, the ground line and the feet point in every frame.
-- `originals/_all-people.png`: everyone with their file name, to find the one you want.
 - `sheets.json`: the list of sheets the game should use. It starts empty.
 
 ## The files

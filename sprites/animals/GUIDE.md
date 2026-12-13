@@ -1,12 +1,11 @@
 # Editing the animal sprites
 
-Every animal in Emberreach is drawn by code. You can replace any of them with your own picture: edit a sheet from `originals/`, put it in this folder, and list it in `sheets.json`. Animals without a sheet keep the code-drawn art, so nothing changes until you add one.
+Every animal in Emberreach is drawn by code. You can replace any of them with your own picture: draw a sheet on `originals/_template.png`, put it in this folder, and list it in `sheets.json`. Animals without a sheet keep the code-drawn art, so nothing changes until you add one.
 
 ## What's here
 
-- `originals/<name>.png`: today's art for each animal, one sheet each, ready to edit.
+- The old code-drawn sheets were removed on Dec 13, 2026, once every animal had painted art. To get one back for editing, run the export below or take it from the repository's history.
 - `originals/_template.png`: an empty grid with the labels, the ground line and the feet point in every frame.
-- `originals/_all-animals.png`: every animal with its file name, to find the one you want.
 - `originals/_pet-gear.png`: where pet collars, bandanas, bells, flowers and capes sit on each body shape.
 - `sheets.json`: the list of sheets the game uses, with the size (`ppu`) and feet point set for each so the animals keep their in-game size. The sheets in this folder are half the size they were drawn at, which keeps the game light on phones.
 
