@@ -32,6 +32,8 @@
     "grottospider": {"file": "grottospider.png", "ppu": 5.394, "feet": [109.3, 191]},
     "brood": {"file": "brood.png", "ppu": 5.346, "feet": [109.2, 192]},
     "fenwisp": {"file": "fenwisp.png", "ppu": 6.5, "feet": [95.5, 236.5]},
-    "glimmerwisp": {"file": "glimmerwisp.png", "ppu": 6.462, "feet": [94, 234.2]}
+    "glimmerwisp": {"file": "glimmerwisp.png", "ppu": 6.462, "feet": [94, 234.2]},
+    "ember_elemental": {"file": "ember_elemental.png", "ppu": 3.864, "feet": [100.0, 196.0]},
+    "frost_troll": {"file": "frost_troll.png", "ppu": 3.696, "feet": [102.5, 196.0]}
   }
 }

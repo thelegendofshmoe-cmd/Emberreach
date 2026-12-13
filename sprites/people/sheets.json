@@ -247,6 +247,46 @@
     99.5,
     196.0
    ]
+  },
+  "brenna": {
+   "file": "brenna.png",
+   "ppu": 2.948,
+   "feet": [
+    99.8,
+    196.0
+   ]
+  },
+  "rosa": {
+   "file": "rosa.png",
+   "ppu": 2.672,
+   "feet": [
+    99.8,
+    193.0
+   ]
+  },
+  "villager2": {
+   "file": "villager2.png",
+   "ppu": 2.966,
+   "feet": [
+    98.8,
+    196.0
+   ]
+  },
+  "bog_witch": {
+   "file": "bog_witch.png",
+   "ppu": 2.532,
+   "feet": [
+    99.5,
+    193.5
+   ]
+  },
+  "flightmaster": {
+   "file": "flightmaster.png",
+   "ppu": 2.742,
+   "feet": [
+    101.8,
+    194.0
+   ]
   }
  }
 }

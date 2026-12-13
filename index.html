@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612142300">
+<meta name="emberreach-build" content="202612150000">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -606,6 +606,8 @@ function initSprites() {
   SPRITES.tallstrider = makeFigSprite({ type: 'beast', fam: 'wolf', pal: { G: '#d0506a', g: '#9a3050', T: '#3a5ac8', E: '#ffe040', n: '#2a1a20', k: '#2a1a20' }, seed: 49, sk: 'tallstrider' }, .9);
   SPRITES.glimmerwisp = makeFigSprite({ type: 'beast', fam: 'wisp', pal: { w: '#d8b8ff', k: '#3a1a6a', R: '#ffffff', E: '#a070ff' }, seed: 17, sk: 'glimmerwisp' }, 1);
   SPRITES.brood = makeFigSprite({ type: 'beast', fam: 'spider', pal: { k: '#1a0f16', B: '#3e1a36', b: '#7a2e5e', R: '#ffb040' }, seed: 31, sk: 'brood' }, .9);
+  SPRITES.ember_elemental = makeFigSprite({ type: 'beast', fam: 'wisp', pal: { w: '#ff9a3a', k: '#5a1a08', R: '#fff0a0', E: '#ff5a10' }, seed: 51, sk: 'ember_elemental' }, 1);
+  SPRITES.frost_troll = makeFigSprite({ type: 'beast', fam: 'boar', pal: { D: '#1e3a52', B: '#8ab8d8', b: '#5a88a8', n: '#2a4a62', E: '#e8fbff', W: '#ffffff', L: '#1e3a52' }, seed: 53, sk: 'frost_troll' }, .9);
 }
 
 // ---------- tiles ----------
@@ -2065,6 +2067,9 @@ const NPC_FIGS = {
   palewight: { body: 'rags', hair: 'wild', hairCol: '#e8f0f6', skin: '#c8d8e4', col: '#4a5a6a', trim: '#2a3440', eye: '#bfe8ff', eyeGlow: 1, pants: '#323c48', build: 1 },
   rimeheart: { body: 'robe', head: 'hood', hood: '#dfeaf4', skin: '#e8f4ff', col: '#3a4c62', trim: '#bfe8ff', eye: '#ffffff', eyeGlow: 1, wep: { kind: 'staff', rar: 4 }, orb: '#e8f6ff', build: 2, cape: '#2a3a50' },
   vargoth: { body: 'plate', head: 'crown', bone: '#e6dfc8', eye: '#7fff5a', eyeGlow: 1, col: '#3c3a48', trim: '#5aff8a', metal: '#4a4858', gold: '#e8c040', cape: '#4a2a5a', wep: { kind: 'sword', rar: 4 }, build: 2, skin: '#e6dfc8' },
+  // ---- new people from the art packs (drawn from their sheets; these are the stand-ins while a sheet loads)
+  bog_witch: { body: 'robe', head: 'hood', hood: '#3a4a2a', skin: '#8aa86a', col: '#3e4a2c', trim: '#9aff5a', eye: '#c8ff6a', eyeGlow: 1, wep: { kind: 'staff', rar: 2 }, orb: '#9aff5a', build: 1 },
+  flightmaster: { body: 'tunic', hair: 'short', hairCol: '#5a3a24', col: '#7a5a3a', trim: '#d0a050', skin: '#e0b088', belt: '#4a3020', pants: '#4a3a2a' },
 };
 const BEAST_FAM = { boar: 'boar', wolf: 'wolf', lynx: 'lynx', spider: 'spider', lurker: 'lurker' };
 function makeFigSprite(F, hz) {
@@ -3764,6 +3769,10 @@ const MOBS = {
   // ---- story: Act IV, under the crypt
   palewight: { name: 'Pale Wight', spr: 'palewight', sc: 1, spd: 2.7, alpha: .9, junk: ['Frostbitten Bone', 'Cold Ash'], zone: 'Vault' },
   rimeheart: { name: 'The Rimeheart', spr: 'rimeheart', sc: 1.9, spd: 2.3, elite: 1, hpM: 3.2, dmgM: 1.15, junk: [], zone: 'Vault', slam: 1 },
+  // ---- new creatures from the art packs
+  ember_elemental: { name: 'Ember Elemental', spr: 'ember_elemental', sc: 1.05, spd: 2.5, hpM: 1.3, dmgM: 1.1, junk: ['Cooling Cinder', 'Pinch of Ash'], zone: 'Sootcap' },
+  bog_witch: { name: 'Mirefen Bog Witch', spr: 'bog_witch', sc: 1, spd: 2.4, ranged: 5.5, bolt: '#9aff5a', junk: ['Bog Slime', 'Glowcap Spore'], zone: 'Mirefen' },
+  frost_troll: { name: 'Frost Troll', spr: 'frost_troll', sc: 1.1, spd: 2.6, hpM: 1.5, dmgM: 1.15, junk: ['Rime Shard', 'Frostbitten Bone'], zone: 'Gravewatch' },
   vargoth: { name: 'Vargoth the Bone Warden', spr: 'vargoth', sc: 1.9, spd: 2.5, boss: 1, elite: 1, hpM: 6, dmgM: .95, junk: [], zone: 'Crypt' },
 };
 
@@ -3775,6 +3784,7 @@ const NPCS = [
   { id: 'tamsin', name: 'Brother Tamsin', title: 'Chapel Keeper', map: 'chapel', x: 7.5, y: 3.4, spr: 'tamsin', hi: 'The light keeps the chapel warm. Something cold stirs in the north, though.' },
   { id: 'pell', name: 'Scout Pell', title: 'Ranger of the Watch', map: 'world', x: 62.5, y: 41.5, spr: 'pell', hi: 'Quiet. The wood has ears, and most of them belong to wolves.' },
   { id: 'brenna', name: 'Brenna Thistle', title: 'Beastkeeper', map: 'world', x: 68.5, y: 70.5, spr: 'brenna', hi: 'Every beast out there has a heart you can win, if you have the patience. Rangers do, mostly.' },
+  { id: 'flightmaster', name: 'Aldo Featherstone', title: 'Gryphon Keeper', map: 'world', x: 75.5, y: 64.6, spr: 'flightmaster', hi: 'Easy there, Skyla bites strangers. She and I carry the Watch\'s letters over the Whisperwood. When the beacons burn bright again, we will carry riders too.' },
   // ---- people inside the buildings
   { id: 'rosa', name: 'Rosa Kettleby', title: 'Innkeeper', map: 'inn', x: 12.5, y: 3.4, talkDy: 2.1, spr: 'rosa', vendor: 'inn', hi: 'Welcome to the Hearthstone! Our fire was lit from the town Hearth itself, so warm your hands before you complain about the stew. A bed upstairs is yours if you have the coin.' },
   { id: 'pim', name: 'Old Pim', title: 'Retired Lamplighter', map: 'pim', x: 3.5, y: 5.4, spr: 'pim', hi: 'I trimmed the wicks on Old Emberwatch for thirty years. Once, as a boy, I carried coal out to the Mirelight, when its tower still stood above the fen. Four lights around this valley, there were, and the Hearth in the middle. Folk forget. I do not.' },
@@ -4210,6 +4220,23 @@ function genWorld() {
   m.portals.push({ x: 77.5, y: 87.6, r: .9, to: 'grotto', tx: 15.5, ty: 24.6, label: 'Glimmerdeep Grotto', minLvl: 2, sugLvl: 2, door: 1, cave: 1 });
   m.lights.push({ x: 77.5, y: 87.2, z: .6, r: 2.2, c: '170,130,255' });
   connectMap(m, 64, 74, [...m.spawns, ...m.objects, ...m.shrines, ...m.portals, ...NPCS.filter(n => n.map === 'world').map(n => ({ x: n.x, y: n.y + .8 }))]);
+  // ---- new creatures from the art packs. Their own random stream, and only on ground the town can already reach, so the map stays as it was
+  {
+    const rn = mulberry32(90210), reach = new Uint8Array(W * H), q = [idx(m, 64, 74)]; reach[q[0]] = 1;
+    while (q.length) { const i = q.pop(), x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (!inB(m, nx, ny)) continue; const j = idx(m, nx, ny); if (!reach[j] && !m.solid[j]) { reach[j] = 1; q.push(j); } } }
+    const away = (x, y) => NPCS.every(o => o.map !== 'world' || Math.hypot(o.x - x, o.y - y) > 6) && m.portals.every(o => Math.hypot(o.x - x, o.y - y) > 4) && m.shrines.every(o => Math.hypot(o.x - x, o.y - y) > 4) && Math.hypot(x - 20.5, y - 49) > 7;
+    const spN = (mob, lv, reg, x0, y0, x1, y1, cnt) => {
+      let placed = 0, tries = 0;
+      while (placed < cnt && tries++ < 4000) {
+        const x = Math.floor(x0 + rn() * (x1 - x0)), y = Math.floor(y0 + rn() * (y1 - y0)); if (!inB(m, x, y)) continue; const i = idx(m, x, y);
+        if (!reach[i] || m.road[i] || worldRegion(x, y) !== reg) continue;
+        let bad = false; for (const t of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (isSolid(m, x + t[0], y + t[1])) bad = true;
+        if (bad || !away(x + .5, y + .5) || m.spawns.some(o => Math.hypot(o.x - x, o.y - y) < 3.4)) continue;
+        m.spawns.push({ mob, lv, x: x + .5, y: y + .5 }); placed++;
+      }
+    };
+    spN('ember_elemental', [6, 7], 'ridge', 4, 36, 33, 70, 3); spN('bog_witch', [7, 8], 'swamp', 92, 42, 126, 94, 3); spN('frost_troll', [8, 9], 'grave', 92, 4, 126, 37, 3);
+  }
   m.th = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m.th[y * W + x] = heightAt(m, x + .5, y + .5);
   return m;
 }
