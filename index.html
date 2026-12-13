@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612150000">
+<meta name="emberreach-build" content="202612150100">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -5361,7 +5361,7 @@ const SAVE_KEY = 'emberreach-save-1';
 function markSave() { G.dirty = true; }
 function serialize() {
   const p = G.player;
-  return { v: 1, t: Date.now(), cls: p.cls, name: p.name, lvl: p.lvl, xp: p.xp, gold: p.gold, hp: Math.round(p.hp), res: Math.round(p.res), map: INTERIOR_EXIT[p.mapId] ? 'world' : p.mapId, x: INTERIOR_EXIT[p.mapId] ? INTERIOR_EXIT[p.mapId][0] : +p.x.toFixed(2), y: INTERIOR_EXIT[p.mapId] ? INTERIOR_EXIT[p.mapId][1] : +p.y.toFixed(2), q: p.q, qrew: p.qrew, equip: p.equip, bags: p.bags, potions: p.potions, talents: p.talents, stats: p.stats, explored: p.explored.join(''), flags: p.flags, look: p.look, pets: p.pets, petIdx: p.petIdx, petOut: p.petOut, petDead: p.petDead, petHpF: G.pet && !G.pet.dead ? +(G.pet.hp / G.pet.maxhp).toFixed(2) : p.petHpF, journal: p.journal, realm: p.realm || null, ev: p.ev || [], uid: UID };
+  return { v: 1, t: Date.now(), cls: p.cls, name: p.name, lvl: p.lvl, xp: p.xp, gold: p.gold, hp: Math.round(p.hp), res: Math.round(p.res), map: INTERIOR_EXIT[p.mapId] ? 'world' : p.mapId, x: INTERIOR_EXIT[p.mapId] ? INTERIOR_EXIT[p.mapId][0] : +p.x.toFixed(2), y: INTERIOR_EXIT[p.mapId] ? INTERIOR_EXIT[p.mapId][1] : +p.y.toFixed(2), q: p.q, qrew: p.qrew, equip: p.equip, bags: p.bags, potions: p.potions, talents: p.talents, stats: p.stats, explored: p.explored.join(''), flags: p.flags, look: p.look, pets: p.pets, petIdx: p.petIdx, petOut: p.petOut, petDead: p.petDead, petHpF: G.pet && !G.pet.dead ? +(G.pet.hp / G.pet.maxhp).toFixed(2) : p.petHpF, journal: p.journal, realm: p.realm || null, ev: p.ev || [], uid: UID, hid: p.hid, roster: (G.roster || []).map(bareSave) };
 }
 function deserialize(d) {
   UID = Math.max(UID, d.uid || 1000);
@@ -5369,10 +5369,19 @@ function deserialize(d) {
   Object.assign(p, { lvl: d.lvl, xp: d.xp, gold: d.gold, q: d.q || {}, qrew: d.qrew || {}, equip: d.equip || p.equip, bags: d.bags || [], potions: d.potions ?? 2, talents: d.talents || [null, null, null, null], stats: d.stats || p.stats, flags: d.flags || {}, pets: (d.pets || []).filter(r => r && FAMILY[r.fam]), petIdx: d.petIdx || 0, petOut: d.petOut !== false, petDead: !!d.petDead, petHpF: d.petHpF ?? 1, journal: d.journal || {} });
   if (p.petIdx >= p.pets.length) p.petIdx = 0;
   p.realm = typeof d.realm === 'string' ? realmClean(d.realm) || null : null; p.ev = Array.isArray(d.ev) ? d.ev.slice(-12) : [];
+  p.hid = typeof d.hid === 'string' ? d.hid : heroId(); G.roster = rosterOf(d, p.hid);
   if (d.explored) p.explored = d.explored.split('').map(Number);
   p.hp = undefined; p.res = undefined; p.maxhp = 0; recalc(p); p.hp = clamp(d.hp || p.maxhp, 1, p.maxhp); p.res = p.cls === 'warden' ? 0 : p.resMax;
   return { p, map: d.map || 'world', x: d.x, y: d.y };
 }
+// ---------- hero slots: the other heroes ride inside the save as a roster, so the local save and the cloud save stay one record ----------
+const HERO_MAX = 8;
+function heroId() { return 'h' + Date.now().toString(36) + Math.floor(Math.random() * 1e8).toString(36); }
+function bareSave(s) { if (!s) return null; const c = { ...s }; delete c.roster; return c; }
+function rosterOf(s, hid) { const own = hid || (s && s.hid); if (!s || !Array.isArray(s.roster)) return []; return s.roster.filter(r => r && typeof r === 'object' && CLASSES[r.cls] && typeof r.lvl === 'number' && !(own && r.hid === own)); }
+function heroLabel(s) { return `${esc(s.name)} · Level ${s.lvl} ${raceOf(fixLook(s.cls, s.look)).name} ${CLASSES[s.cls].name}`; }
+// play hero idx from cur's roster: cur goes into the roster in its place
+function heroSwap(cur, idx) { const list = rosterOf(cur), next = list[idx]; if (!next) return null; const rest = list.filter((_, i) => i !== idx); rest.push(bareSave(cur)); return deserialize({ ...next, roster: rest }); }
 function saveGame() {
   if (!G.player) return; G.dirty = false;
   const s = serialize(); const json = JSON.stringify(s);
@@ -6477,15 +6486,18 @@ const UIx = {
     <p><b>Move:</b> drag on the left side of the screen, or tap the ground to walk there.<br><b>Fight:</b> tap a creature to target it, then press Attack. Skills 1 to 5 unlock as you level: the <b>Skills</b> button explains what each one does. A red ring means you're out of range: the hero walks closer by itself.<br><b>Talk, gather and enter:</b> walk up close and press the gold button that appears.<br><b>Gear:</b> loot goes to your bag. Green arrows mark upgrades.<br><b>Waystone</b> (blue house button) takes you home to Brightwater.<br>Your progress saves by itself every few seconds.</p>
     <p style="color:var(--dim);font-size:13px">Keyboard: WASD to move, 1-5 skills, Space attack, Tab next target, E interact, Q potion, H waystone, M map, B bag, L quests, K skills, N talents.</p>
     <h4>Move your hero</h4><p style="color:var(--dim)">Playing in another place, like the installed app? Copy your hero code here and load it there.</p><div class="row"><button class="btn" id="mExp">Copy hero code</button><button class="btn" id="mImp">Load hero code</button></div><div id="mCode" hidden><textarea id="mCodeT" rows="4" style="width:100%;font:12px monospace;background:#1a130e;color:#f3e6cc;border:1.5px solid var(--gold2);border-radius:8px;padding:6px" spellcheck="false"></textarea><div class="row"><button class="btn pri" id="mCodeGo" hidden>Load this hero</button><span id="mCodeMsg" style="color:var(--dim);font-size:13px"></span></div></div>
-    <h4>Start over</h4><p style="color:var(--dim)">Creates a new hero and replaces this one.</p><button class="btn dng" id="mNew">New hero</button>`;
+    <h4>Your heroes</h4><p style="color:var(--dim)">Each hero keeps its own level, gear, quests and pets. ${1 + (G.roster || []).length} of ${HERO_MAX} heroes.</p>${(G.roster || []).map((s, i) => `<div class="row"><button class="btn" data-hp="${i}" style="flex:1">Play<small style="display:block;font-size:12px;font-weight:700;opacity:.8">${heroLabel(s)}</small></button><button class="btn dng" data-hd="${i}">Delete</button></div>`).join('')}
+    <button class="btn" id="mNew"${1 + (G.roster || []).length >= HERO_MAX ? ' disabled' : ''}>New hero</button>${1 + (G.roster || []).length >= HERO_MAX ? '<p style="color:var(--dim)">Delete a hero to make room for a new one.</p>' : ''}`;
     $('#mRes').onclick = () => this.close();
     const box = $('#mCode'), ta = $('#mCodeT'), msg = $('#mCodeMsg'), go = $('#mCodeGo');
-    $('#mExp').onclick = async () => { saveGame(); const code = 'EMBER1:' + btoa(unescape(encodeURIComponent(JSON.stringify(serialize())))); box.hidden = false; go.hidden = true; ta.value = code; ta.readOnly = true; ta.focus(); ta.select(); let ok = false; try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { } msg.textContent = ok ? 'Copied. Paste it into Load hero code in the other place.' : 'Select the code above and copy it.'; };
-    $('#mImp').onclick = () => { box.hidden = false; go.hidden = false; ta.readOnly = false; ta.value = ''; ta.placeholder = 'Paste a hero code'; ta.focus(); msg.textContent = 'This replaces the hero you have here.'; };
-    go.onclick = () => { try { const raw = ta.value.trim().replace(/^EMBER1:/, ''); const d = JSON.parse(decodeURIComponent(escape(atob(raw)))); if (!d || !CLASSES[d.cls] || typeof d.lvl !== 'number') throw 0; const r = deserialize(d); this.close(); startGame(r.p, r.map, r.x, r.y); saveGame(); this.toast('Welcome back, ' + r.p.name, '#5aff7a'); } catch (e) { msg.textContent = 'That code did not work. Copy it again and paste the whole thing.'; } };
+    $('#mExp').onclick = async () => { saveGame(); const code = 'EMBER1:' + btoa(unescape(encodeURIComponent(JSON.stringify(bareSave(serialize()))))); box.hidden = false; go.hidden = true; ta.value = code; ta.readOnly = true; ta.focus(); ta.select(); let ok = false; try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { } msg.textContent = ok ? 'Copied. Paste it into Load hero code in the other place.' : 'Select the code above and copy it.'; };
+    $('#mImp').onclick = () => { box.hidden = false; go.hidden = false; ta.readOnly = false; ta.value = ''; ta.placeholder = 'Paste a hero code'; ta.focus(); msg.textContent = 'This adds the hero to your heroes. The one you are playing stays saved.'; };
+    go.onclick = () => { try { const raw = ta.value.trim().replace(/^EMBER1:/, ''); const d = JSON.parse(decodeURIComponent(escape(atob(raw)))); if (!d || !CLASSES[d.cls] || typeof d.lvl !== 'number') throw 0; const cur = serialize(), keep = rosterOf(cur).concat(bareSave(cur)).filter(x => !(d.hid && x.hid === d.hid)); if (keep.length >= HERO_MAX) { msg.textContent = 'You have ' + HERO_MAX + ' heroes. Delete one under Your heroes first.'; return; } const r = deserialize(bareSave(d)); G.roster = keep; this.close(); startGame(r.p, r.map, r.x, r.y); saveGame(); this.toast('Welcome back, ' + r.p.name, '#5aff7a'); } catch (e) { msg.textContent = 'That code did not work. Copy it again and paste the whole thing.'; } };
     $('#mSnd').onclick = () => { G.sound = !G.sound; try { localStorage.setItem('emberreach-sound', G.sound ? '1' : '0'); } catch (e) { } this.renderMenu(); };
     $('#mSave').onclick = e => { saveGame(); Cloud.flush(); e.target.textContent = 'Saved'; };
-    $('#mNew').onclick = e => { if (e.target.dataset.c) { this.close(); $('#hud').hidden = true; G.mode = 'title'; G.player = null; this.title(true); } else { e.target.dataset.c = 1; e.target.textContent = 'Tap again: your current hero will be replaced'; } };
+    $('#mNew').onclick = () => { if (1 + (G.roster || []).length >= HERO_MAX) return; SFX.click(); saveGame(); Cloud.flush(); Social.flush && Social.flush(); this.close(); $('#hud').hidden = true; G.mode = 'title'; G.player = null; this.title(true); };
+    b.querySelectorAll('[data-hp]').forEach(x => x.onclick = () => { SFX.click(); const r = heroSwap(serialize(), +x.dataset.hp); if (!r) return; this.close(); startGame(r.p, r.map, r.x, r.y); Cloud.flush(); this.toast('Welcome back, ' + r.p.name, '#5aff7a'); });
+    b.querySelectorAll('[data-hd]').forEach(x => x.onclick = () => { const i = +x.dataset.hd, s = (G.roster || [])[i]; if (!s) return; if (x.dataset.c) { G.roster.splice(i, 1); saveGame(); Cloud.flush(); this.renderMenu(); } else { x.dataset.c = 1; x.textContent = 'Tap again to delete ' + s.name; } });
   },
   // ---- talk ----
   talk(def) { SFX.click(); this.show('talk', def); },
@@ -6545,9 +6557,10 @@ const UIx = {
     const t = $('#title'); t.hidden = false; $('#hud').hidden = true;
     const save = this.bestSave();
     if (save && !forceNew) {
-      t.innerHTML = `<div class="tbox"><h1 class="logo">Emberreach</h1><p class="tag">A pocket-sized fantasy adventure</p><div class="tbtns"><button class="btn pri" id="tCont">Continue<small>${esc(save.name)} · Level ${save.lvl} ${raceOf(fixLook(save.cls, save.look)).name} ${CLASSES[save.cls].name}</small></button><button class="btn" id="tNew">New hero</button></div></div>`;
+      t.innerHTML = `<div class="tbox"><h1 class="logo">Emberreach</h1><p class="tag">A pocket-sized fantasy adventure</p><div class="tbtns"><button class="btn pri" id="tCont">Continue<small>${esc(save.name)} · Level ${save.lvl} ${raceOf(fixLook(save.cls, save.look)).name} ${CLASSES[save.cls].name}</small></button>${rosterOf(save).map((s, i) => `<button class="btn" data-hp="${i}">Play<small>${heroLabel(s)}</small></button>`).join('')}${1 + rosterOf(save).length < HERO_MAX ? '<button class="btn" id="tNew">New hero</button>' : ''}</div></div>`;
       $('#tCont').onclick = () => { SFX.unlock(); SFX.click(); const d = deserialize(this.bestSave()); startGame(d.p, d.map, d.x, d.y); this.startHUD(); };
-      $('#tNew').onclick = () => { SFX.unlock(); this.classSelect(true); };
+      t.querySelectorAll('[data-hp]').forEach(x => x.onclick = () => { SFX.unlock(); SFX.click(); const d = heroSwap(this.bestSave(), +x.dataset.hp); if (!d) return; startGame(d.p, d.map, d.x, d.y); this.startHUD(); Cloud.flush(); });
+      const tn = $('#tNew'); if (tn) tn.onclick = () => { SFX.unlock(); this.classSelect(true); };
     } else this.classSelect(!!save);
   },
   bestSave() { const l = loadLocal(), r = Cloud.remote; if (l && r) return (r.t || 0) > (l.t || 0) ? r : l; return l || r; },
@@ -6757,13 +6770,13 @@ const UIx = {
       if (step === 2) {
         t.innerHTML = `<div class="tbox"><h1 class="logo" id="lkTitle" style="font-size:clamp(30px,8vw,48px)">Your ${esc(raceOf(looks[sel]).id === 'human' && !looks[sel] ? '' : raceOf(looks[sel]).name + ' ')}${C.name}</h1><div id="lkBox" style="width:100%"></div>
         <input type="text" id="nm" maxlength="16" placeholder="Name your hero" value="${esc(this.pendingName || '')}" aria-label="Hero name">
-        ${replacing ? '<p style="color:#ffb0a0;margin:0;font-size:14px">This replaces your saved hero.</p>' : ''}
+        ${replacing ? '<p style="color:var(--dim);margin:0;font-size:14px">Your other heroes stay saved. Switch between them from the Menu.</p>' : ''}
         <div class="tbtns"><button class="btn pri" id="tGo">Begin the adventure</button><button class="btn" id="tBack">Back</button></div></div>`;
         const look = looks[sel] || (looks[sel] = { ...LOOK_DEFAULT[sel] });
         this.lookEditor($('#lkBox'), sel, look, (l) => { looks[sel] = l; const h = $('#lkTitle'); if (h) h.textContent = 'Your ' + raceOf(l).name + ' ' + C.name; });
         $('#tGo').onclick = () => {
           SFX.unlock(); const nm = ($('#nm').value || '').trim().replace(/[<>]/g, '').slice(0, 16) || pick(['Aldric', 'Seren', 'Bryn', 'Kael', 'Mira', 'Tobin', 'Ysolde', 'Rowan']);
-          this.pendingName = ''; const p = newPlayer(sel, nm, looks[sel]); startGame(p, 'world', 64.5, 75.5); this.startHUD(); SFX.level();
+          this.pendingName = ''; const cur = this.bestSave(); const p = newPlayer(sel, nm, looks[sel]); p.hid = heroId(); G.roster = cur ? rosterOf(cur).concat(bareSave(cur)) : []; startGame(p, 'world', 64.5, 75.5); this.startHUD(); SFX.level();
         };
         $('#tBack').onclick = () => { this.pendingName = $('#nm').value; step = 1; SFX.click(); render(); };
         return;
