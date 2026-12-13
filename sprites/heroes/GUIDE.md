@@ -19,3 +19,9 @@ One sheet per race and class: `<race>_<class>.png`, races human, elf, dwarf, orc
 ## In the game
 
 The game reads these sheets through `sheets.json`. The copies here are half size (frames 200 x 220, feet at 100, 198) to keep the game light on phones; redraw at the full 400 x 440 and they get shrunk the same way. Weapons, shields and bows are drawn on top.
+
+## Face pictures
+
+Each painted hero can list a `face` picture in sheets.json, like `"face": "faces/elf_ranger.png"`.
+It is the head and shoulders cut from the full size standing frame, 255 by 300, with the eyes a little above the middle.
+The Face view in the Appearance editor and the race cards show it. Without one, the game cuts the face from the sheet itself.

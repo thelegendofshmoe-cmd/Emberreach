@@ -342,7 +342,8 @@
       0.06
      ]
     ]
-   }
+   },
+   "face": "faces/elf_warden.png"
   },
   "elf_ranger": {
    "file": "elf_ranger.png",
@@ -686,7 +687,8 @@
       0
      ]
     ]
-   }
+   },
+   "face": "faces/elf_ranger.png"
   },
   "dwarf_warden": {
    "file": "dwarf_warden.png",
@@ -1030,7 +1032,8 @@
       0.06
      ]
     ]
-   }
+   },
+   "face": "faces/dwarf_warden.png"
   },
   "human_rogue": {
    "file": "human_rogue.png",
@@ -1374,7 +1377,8 @@
       0.35
      ]
     ]
-   }
+   },
+   "face": "faces/human_rogue.png"
   },
   "orc_shaman": {
    "file": "orc_shaman.png",
@@ -1718,7 +1722,8 @@
       0
      ]
     ]
-   }
+   },
+   "face": "faces/orc_shaman.png"
   },
   "emberkin_cleric": {
    "file": "emberkin_cleric.png",
@@ -2062,7 +2067,8 @@
       0.06
      ]
     ]
-   }
+   },
+   "face": "faces/emberkin_cleric.png"
   },
   "elf_druid": {
    "file": "elf_druid.png",
@@ -2406,7 +2412,8 @@
       0
      ]
     ]
-   }
+   },
+   "face": "faces/elf_druid.png"
   },
   "dwarf_cleric": {
    "file": "dwarf_cleric.png",
@@ -2750,7 +2757,8 @@
       0.06
      ]
     ]
-   }
+   },
+   "face": "faces/dwarf_cleric.png"
   },
   "dwarf_druid": {
    "file": "dwarf_druid.png",
@@ -3094,7 +3102,8 @@
       0
      ]
     ]
-   }
+   },
+   "face": "faces/dwarf_druid.png"
   },
   "dwarf_rogue": {
    "file": "dwarf_rogue.png",
@@ -3438,7 +3447,8 @@
       0.35
      ]
     ]
-   }
+   },
+   "face": "faces/dwarf_rogue.png"
   },
   "dwarf_shaman": {
    "file": "dwarf_shaman.png",
@@ -3782,7 +3792,8 @@
       0
      ]
     ]
-   }
+   },
+   "face": "faces/dwarf_shaman.png"
   },
   "elf_cleric": {
    "file": "elf_cleric.png",
@@ -4126,7 +4137,8 @@
       0.06
      ]
     ]
-   }
+   },
+   "face": "faces/elf_cleric.png"
   },
   "elf_rogue": {
    "file": "elf_rogue.png",
@@ -4470,7 +4482,8 @@
       0.35
      ]
     ]
-   }
+   },
+   "face": "faces/elf_rogue.png"
   },
   "elf_shaman": {
    "file": "elf_shaman.png",
@@ -4814,7 +4827,8 @@
       0
      ]
     ]
-   }
+   },
+   "face": "faces/elf_shaman.png"
   },
   "emberkin_druid": {
    "file": "emberkin_druid.png",
@@ -5158,7 +5172,8 @@
       0
      ]
     ]
-   }
+   },
+   "face": "faces/emberkin_druid.png"
   },
   "emberkin_rogue": {
    "file": "emberkin_rogue.png",
@@ -5502,7 +5517,8 @@
       0.35
      ]
     ]
-   }
+   },
+   "face": "faces/emberkin_rogue.png"
   },
   "emberkin_shaman": {
    "file": "emberkin_shaman.png",
@@ -5846,7 +5862,8 @@
       0
      ]
     ]
-   }
+   },
+   "face": "faces/emberkin_shaman.png"
   },
   "human_cleric": {
    "file": "human_cleric.png",
@@ -6190,7 +6207,8 @@
       0.06
      ]
     ]
-   }
+   },
+   "face": "faces/human_cleric.png"
   },
   "human_druid": {
    "file": "human_druid.png",
@@ -6534,7 +6552,8 @@
       0
      ]
     ]
-   }
+   },
+   "face": "faces/human_druid.png"
   },
   "human_shaman": {
    "file": "human_shaman.png",
@@ -6878,7 +6897,8 @@
       0
      ]
     ]
-   }
+   },
+   "face": "faces/human_shaman.png"
   },
   "orc_cleric": {
    "file": "orc_cleric.png",
@@ -7222,7 +7242,8 @@
       0.06
      ]
     ]
-   }
+   },
+   "face": "faces/orc_cleric.png"
   },
   "orc_druid": {
    "file": "orc_druid.png",
@@ -7566,7 +7587,8 @@
       0
      ]
     ]
-   }
+   },
+   "face": "faces/orc_druid.png"
   },
   "orc_rogue": {
    "file": "orc_rogue.png",
@@ -7910,7 +7932,8 @@
       0.35
      ]
     ]
-   }
+   },
+   "face": "faces/orc_rogue.png"
   }
  }
 }
