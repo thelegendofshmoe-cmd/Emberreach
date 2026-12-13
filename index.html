@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612240100">
+<meta name="emberreach-build" content="202612250100">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -4757,7 +4757,7 @@ function populateMap(m) {
 }
 function initWorld() {
   G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto(); G.maps.lampvault = genLampVault(); G.maps.badlands = genBadlands(); G.maps.rifts = genRifts();
-  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world); phase4bWorld(); phase5World(); phase5bWorld(); phase5cWorld();
+  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world); phase4bWorld(); phase5World(); phase5bWorld(); phase5cWorld(); phase6World();
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -7440,7 +7440,7 @@ Object.assign(UIx, {
     $('#pTitle').textContent = 'Warden\'s Journal';
     let h = `<div class="jtabs"><button class="chip" id="jQ">Quests</button><button class="chip on">Warden's Journal</button></div>`;
     let any = false;
-    for (const a of [1, 2, 3, 4]) {
+    for (const a of [1, 2, 3, 4, 5, 6]) {
       const s = actState(p, a), R = ACT_RECAPS[a]; if (!s.started) continue; any = true;
       if (s.all) h += `<div class="ql"><b>${esc(R.name)}</b><p style="margin:6px 0 0;font-size:15px">${esc(R.text)}</p></div>`;
       else h += `<div class="ql"><b>${esc(R.name)}</b> <small>${s.done} of ${s.qs.length} chapters</small><p style="margin:6px 0 0;font-size:15px;color:var(--dim)">${s.qs.filter(q => qState(p, q.id) === 'turned').map(q => esc(q.name)).join(' · ') || 'Just begun.'}</p></div>`;
@@ -9715,6 +9715,523 @@ Object.assign(UIx, {
     back.parentNode.parentNode.insertBefore(d, back.parentNode);
     d.querySelectorAll('[data-co]').forEach(x => x.onclick = () => { SFX.click(); if (x.dataset.co) p.flags.cos = x.dataset.co; else delete p.flags.cos; markSave(); Social.styleDue && Social.styleDue(); this.renderStyle(); });
   };
+}
+
+// ---------- Acts V and VI: the Ashen Road and the Firstflame ----------
+// The Order of Wardens is sworn again, the seventh fire is lit at Sootcap, the Ashtusk warband meets you on the road
+// (you choose to talk or fight), and in the Cinder Rifts the Emberkin keepers show you why the Firstflame burns low:
+// they have banked it for generations to keep the Pale Heart asleep beneath it. You wake the fire and break the Heart.
+Object.assign(NPC_FIGS, {
+  vessa: { body: 'robe', race: 'emberkin', ears: 1, skin: '#a8483a', hair: 'long', hairCol: '#e8e0d8', hairHi: '#ffb060', col: '#5a1a12', trim: '#ffb040', eye: '#ffc860', eyeGlow: 1, wep: { kind: 'staff', rar: 3 }, orb: '#ff9a30', acc: 7, mark: 4, pants: '#2a120c', cape: '#3a120c', height: 1.04 },
+  tolk: { body: 'plate', race: 'emberkin', ears: 1, skin: '#9a4232', hair: 'short', hairCol: '#2a1410', col: '#4a2a1e', trim: '#e8a040', metal: '#6a5048', gold: '#ffb040', eye: '#ffb84a', eyeGlow: 1, wep: { kind: 'axe', rar: 2 }, build: 2, beard: 2, beardCol: '#2a1410' },
+  kael: { body: 'tunic', race: 'emberkin', ears: 1, skin: '#b85a42', hair: 'pony', hairCol: '#1e100c', hairHi: '#e07a30', col: '#8a3a1a', trim: '#e8b040', eye: '#ffb84a', eyeGlow: 1, wep: { kind: 'sword', rar: 2 }, belt: '#3a1a12', pants: '#3a1a12', mark: 4 },
+  emberkin1: { body: 'robe', race: 'emberkin', ears: 1, skin: '#ae503c', hair: 'braids', hairCol: '#2a1410', hairHi: '#e07a30', col: '#6a2a1a', trim: '#c89040', eye: '#ffb84a', eyeGlow: 1, pants: '#2a140e' },
+  emberkin2: { body: 'tunic', race: 'emberkin', ears: 1, skin: '#9e4434', hair: 'short', hairCol: '#e8d8c8', col: '#5a3a24', trim: '#c89040', eye: '#ffb84a', eyeGlow: 1, belt: '#2a1a10', pants: '#3a2418', beard: 1, beardCol: '#e8d8c8' },
+  drogg: { body: 'plate', race: 'orc', ears: 1, skin: '#6e9658', hair: 'wild', hairCol: '#141014', col: '#5a2a1e', trim: '#b08040', metal: '#5a524a', gold: '#c89040', eye: '#ffcf4a', wep: { kind: 'axe', rar: 3 }, cape: '#7a2a1a', belt: '#2a1a10', mark: 2, paint: '#b8312f', build: 2, beard: 1, beardCol: '#141014', height: 1.08 },
+  ashtusk: { body: 'tunic', race: 'orc', ears: 1, skin: '#7a9e60', hair: 'pony', hairCol: '#1a1214', col: '#6a3a24', trim: '#8a6030', eye: '#ffcf4a', wep: { kind: 'axe', rar: 1 }, belt: '#2a1a10', pants: '#3a2418', paint: '#b8312f', build: 2 },
+  dorna: { body: 'plate', race: 'dwarf', ears: 3, skin: '#d4987a', hair: 'braids', hairCol: '#a8402a', col: '#4a3a3a', trim: '#e0a040', metal: '#8a8070', gold: '#e0a040', wep: { kind: 'axe', rar: 2 }, build: 2, acc: 2 },
+  snik: { body: 'rags', head: 'goblin', skin: '#86ae52', col: '#8a6a3c', trim: '#e0b040', eye: '#ffdd33', sc: .82, build: 1, acc: 2 },
+  palethrall: { body: 'rags', hair: 'wild', hairCol: '#e8f4ff', skin: '#b8d0e4', col: '#3a4a60', trim: '#9ad8ff', eye: '#d8f4ff', eyeGlow: 1, pants: '#24304a', build: 1 },
+  paleheart: { body: 'robe', head: 'crown', bone: '#e8f4ff', skin: '#e8f4ff', col: '#1e2c44', trim: '#9ad8ff', metal: '#5a6a84', gold: '#bfe8ff', eye: '#bff4ff', eyeGlow: 1, wep: { kind: 'staff', rar: 4 }, orb: '#e8f6ff', build: 2, cape: '#1a2a40' },
+});
+Object.assign(MOBS, {
+  droggm: { name: 'Drogg Ashtusk', spr: 'drogg', sc: 1.25, spd: 2.6, elite: 1, lv: 12, hpM: 3.2, dmgM: 1.15, slam: 1, junk: ['Ashtusk War Braid'], zone: 'Badlands' },
+  ashraider: { name: 'Ashtusk Raider', spr: 'ashtusk', sc: 1.05, spd: 2.7, hpM: 1.1, junk: ['Ashtusk Bead', 'Charred Strap'], zone: 'Badlands' },
+  palethrall: { name: 'Pale Thrall', spr: 'palethrall', sc: .9, spd: 2.9, hpM: .55, dmgM: .75, alpha: .85, junk: [], zone: 'Heart', noxp: 1 },
+  paleheart: { name: 'The Pale Heart', spr: 'paleheart', sc: 2.1, spd: 2.3, elite: 1, lv: 15, hpM: 8.5, dmgM: 1.25, alpha: .95, junk: ['Shard of the Pale Heart'], zone: 'Heart', dboss: { add1: .66, add2: .33, title: 'The Pale Heart', line: '"Sleep... is over... little flame."' } },
+});
+Object.assign(REGIONS, { heart: { name: 'The Heart of the Rifts', lv: '15', tint: 'rgba(150,200,255,.08)' } });
+Object.assign(MAP_PARENT, { heart: 'rifts' });
+Object.assign(ZONE_PREFIX, { Heart: ['Firstflame', 'Rimebound', 'Keeper\'s'] });
+Object.assign(DUNGEONS, { heart: { name: 'The Heart of the Rifts', lv: 15, where: 'the deep stair at the south end of the Cinder Rifts' } });
+Object.assign(BEACONS, {
+  sootfire: { name: 'The Wayfire', by: 'sootbeacon' },
+  firstflame: { name: 'The Firstflame', by: 'firstflame' },
+});
+COSTUMES.tabard = 'Warden of the Order tabard';
+
+// ---- the people
+const wb = p => p && p.flags.warband;
+NPCS.push(
+  { id: 'snik', name: 'Snikkit Brass', title: 'Sootcap Trader', map: 'world', x: 18.5, y: 51.6, spr: 'snik', vendor: 1, hi: 'Heh! Warden! Snikkit sells to Wardens now. Mukkle is gone, the fire is clean, and the tribe says be polite. Snikkit is VERY polite. Buy something.', show: p => qDone(p, 'sootbeacon') },
+  { id: 'grukkab', name: 'Grukka Ashtusk', title: 'Orc Exile', map: 'badlands', x: 34.5, y: 30.4, spr: 'grukka', hi: 'My brother was always loud. Now he is loud with an army. Mind your step in the camp.', show: p => !!p.q.warroad },
+  { id: 'drogg', name: 'Drogg Ashtusk', title: 'Warchief of the Ashtusk', map: 'badlands', x: 37.5, y: 28.6, spr: 'drogg', hi: 'A Warden. My sister\'s pet Warden. Say your piece before my patience burns out.', show: p => wb(p) !== 'fight' },
+  { id: 'ashguard1', name: 'Ashtusk Warrior', title: 'Ashtusk Warband', map: 'badlands', x: 38.5, y: 31.2, spr: 'ashtusk', hi: 'The warchief says you are a friend. I say you are small. Both can be true.', show: p => wb(p) === 'ally' },
+  { id: 'ashguard2', name: 'Ashtusk Warrior', title: 'Ashtusk Warband', map: 'badlands', x: 33.6, y: 27.6, spr: 'ashtusk', hi: 'We left the south because the cold came up out of the ground. Fire should not be cold. You understand?', show: p => wb(p) === 'ally' },
+  { id: 'dorna', name: 'Dorna Coalbeard', title: 'Smith of the Cold Forge', map: 'badlands', x: 16.5, y: 12.8, spr: 'dorna', get vendor() { return qState(G.player, 'reforge') === 'turned' ? 1 : 0; }, hi: 'My brother digs at the front door of the Delve. I came out the back door, a long time ago, and found this. A forge with no fire in it. That is about to change.' },
+  { id: 'vessa', name: 'Keeper Vessa Ashvale', title: 'First Keeper of the Rifts', map: 'rifts', x: 47.5, y: 20.6, spr: 'vessa', hi: 'Sit by the well, Warden. Everyone who comes this far wants answers. I have kept them a very long time.' },
+  { id: 'tolk', name: 'Tolk Emberhand', title: 'Emberkin Smith', map: 'rifts', x: 52.5, y: 26.6, spr: 'tolk', get vendor() { return qDone(G.player, 'emberkin') ? 1 : 0; }, hi: 'Northern steel. Soft as butter. Let me show you what a forge can do when the fire is old.' },
+  { id: 'kael', name: 'Kael Emberward', title: 'Keeper of the Deep Stair', map: 'rifts', x: 33.5, y: 55.4, spr: 'kael', hi: 'The cold comes up the stair in breaths, Warden. Slow ones. Like something asleep.', show: p => !!p.q.heartroad || !!p.q.heartroadA },
+  { id: 'droggrift', name: 'Drogg Ashtusk', title: 'Warchief of the Ashtusk', map: 'rifts', x: 30.8, y: 55.6, spr: 'drogg', hi: 'My warriors hold the stair. Nothing cold comes up it while I stand here. Go down and finish it.', show: p => wb(p) === 'ally' && !!p.q.heartroadA },
+);
+VILLAGERS.push(
+  { map: 'rifts', spr: 'emberkin1', name: 'Emberkin Keeper', x: 44.5, y: 22.5, chat: ['We do not say the old name of what sleeps. We just keep the fire low.', 'Northerners! The First Keeper said one would come with the lantern.', 'Mind the glass. It is warm, but it is still glass.'] },
+  { map: 'rifts', spr: 'emberkin2', name: 'Emberkin Elder', x: 50.5, y: 23.2, chat: ['My grandmother banked the fire. Her grandmother banked the fire. Nobody asked if it wanted to be banked.', 'The ground was warmer when I was young.'] },
+  { map: 'rifts', spr: 'emberkin1', name: 'Emberkin Child', x: 46.5, y: 27.2, chat: ['Are you the Warden from the cold country?', 'Kael says he is not afraid of the stair. Kael is a liar.'] },
+);
+// the Order of Wardens and the friends you make on the road
+TITLES.push(
+  { id: 'order', n: 'Warden of the Order', how: 'Swear the Wardens\' oath in the Chapel of the Hearth', ok: p => qDone(p, 'oath') },
+  { id: 'ashfriend', n: 'Friend of the Ashtusk', how: 'Make peace with the Ashtusk warband', ok: p => wb(p) === 'ally' && qDone(p, 'warroad') },
+  { id: 'warbreaker', n: 'Warbreaker', how: 'Defeat Drogg Ashtusk in single combat', ok: p => wb(p) === 'fight' && qDone(p, 'warroad') },
+  { id: 'flamebearer', n: 'Flamebearer', how: 'Wake the Firstflame and bring the news home', ok: p => qState(p, 'homeward') === 'turned' },
+);
+for (const t of TITLES) TITLE[t.id] = t;
+
+// ---- the quests
+QUESTS.push(
+  // Act V: The Ashen Road
+  { id: 'newwardens', story: 1, act: 5, name: 'A Warden Again', giver: 'ashvale', turnin: 'tamsin', lvl: 10, req: 'fifthlight', type: 'talk',
+    text: 'Before you go south, there is something I should have done the day you lit Old Emberwatch. The Wardens were an order once, with an oath and a name. Grell kept the last of it alive in a crypt for forty years. That is long enough. Go to Brother Tamsin in the chapel. He keeps the old words.',
+    obj: 'Speak with Brother Tamsin in the Chapel of the Hearth', done: 'She sent you to me for the oath? Then she means it. Nobody has spoken those words in this chapel since before my teacher\'s teacher. I have read them every morning anyway, in case.' },
+  { id: 'oath', story: 1, act: 5, name: 'The Wardens\' Oath', giver: 'tamsin', turnin: 'tamsin', lvl: 10, req: 'newwardens', type: 'use', use: 'oathstone', verb: 'Kneel', doing: 'Swearing the oath', area: { x: 5.5, y: 2.5, r: 2, map: 'chapel' }, reward: 'chest', panel: 'oath',
+    text: 'Kneel at the old stone before the altar, where Aldric knelt. I will read, and you will answer. There is nothing magic in it. It is a promise, said out loud, in front of the fire. That is all an oath ever is, and it is enough.',
+    obj: 'Kneel at the oath stone before the altar', done: 'Rise, Warden of the Order. The first in a very long time. Wear this. The cloth is new, but the flame on it is the old one.' },
+  { id: 'seventhfire', story: 1, act: 5, name: 'The Seventh Coal', giver: 'tamsin', turnin: 'hollis', lvl: 10, req: 'oath', type: 'talk',
+    text: 'There is a line in the Chronicle I never understood. Aldric carried seven coals north in his lantern. The Hearth, the four beacons, the Gravewatch Lamp. That is six. The seventh he set at the head of the Ashen Road, for travellers. A wayfire. Hollis Brand lived beside it for years without knowing. Ask him.',
+    obj: 'Ask Hollis Brand at Sootcap Camp about the seventh coal', done: 'The wayfire. Warden, I have been cooking my beans on it. The goblins\' bonfire, the one Mukkle fed with stolen beacon coal. It was here first. They just made it filthy.' },
+  { id: 'sootbeacon', story: 1, act: 5, name: 'The Wayfire', giver: 'hollis', turnin: 'hollis', lvl: 11, req: 'seventhfire', type: 'use', use: 'sootfire', verb: 'Rekindle', doing: 'Rekindling the wayfire', area: { x: 19.5, y: 48.5, r: 2.5 },
+    text: 'The old stones are still under the soot, right there by the camp. Rake out the goblin muck and put the lantern to it. The goblins who stayed after Mukkle fell have been decent to me, mostly. I think they would like a fire they did not have to steal.',
+    obj: 'Rekindle the wayfire at Sootcap Camp', done: 'Look at that. Clean flame, and the goblins sitting round it like it was their idea. The tribe has sworn to keep it. They sounded very proud. I told them it was a fine idea.' },
+  { id: 'warband', story: 1, act: 5, name: 'Smoke on the Road', giver: 'hollis', turnin: 'grukka', lvl: 11, req: 'sootbeacon', type: 'talk',
+    text: 'Now the wayfire burns, you can see the smoke down the Ashen Road. Campfires. A lot of them. Orcs, by the drums, and they are not hunters. Your friend Grukka will know whose.',
+    obj: 'Ask Grukka Ashtusk about the camp on the Ashen Road', done: 'Ashtusk drums. My clan. My brother Drogg leads them now. He threw me out for refusing to steal fire, and now he marches north with every warrior we have. Something has frightened him. Nothing frightens Drogg.' },
+  { id: 'warroad', story: 1, act: 5, name: 'The Warchief', giver: 'grukka', turnin: 'grukkab', lvl: 11, req: 'warband', type: 'kill', mob: ['droggm'], count: 1, area: { x: 36, y: 29, r: 4, map: 'badlands' },
+    text: 'I will meet you at his camp on the Ashen Road, in the middle of the badlands. Talk to him, Warden. He will not listen to me. He might listen to someone who lights fires instead of stealing them. And if he will not listen, then knock him down. That, he respects.',
+    obj: 'Face Drogg Ashtusk at the warband camp: talk him round, or fight him', get done() { return wb(G.player) === 'ally' ? 'He listened. To you, not me, but he listened. The south is going cold, Warden, from under the ground. That is what drove them out. My brother was not marching to war. He was running.' : 'He is down, and he will live, and he will be angry about it for a year. But he told me why they march. The south is going cold, from under the ground. He was not marching to war. He was running.'; } },
+  { id: 'coldforge', story: 1, act: 5, name: 'The Cold Forge', giver: 'grukkab', turnin: 'dorna', lvl: 11, req: 'warroad', type: 'talk',
+    text: 'There is a dwarf woman at the old forge in the north-west of the badlands. My people trade with her. She says the forge was built over a crack that goes all the way down to the Rifts. If anyone knows why the deep fire is failing, she does.',
+    obj: 'Find the smith at the cold forge in the north-west', done: 'Grukka sent you? Good. She pays in honest coin. I am Dorna, Borrik\'s sister, and yes, he still thinks I am dead. I like it that way. Now. You want to know why this forge is cold.' },
+  { id: 'livingcoal', story: 1, act: 5, name: 'Living Coal', giver: 'dorna', turnin: 'dorna', lvl: 12, req: 'coldforge', type: 'collect', mob: ['ember_elemental'], item: 'Living Coal', chance: .7, count: 6, area: { x: 30, y: 12, r: 12, map: 'badlands' },
+    text: 'This forge was never lit with wood. It drank heat straight up from the deep fire, through a flue in the rock. When the heat stopped, so did my work. The ember elementals out east are just loose heat, spat up out of the ground. Six living coals out of them, and I can wake the forge by hand.',
+    obj: 'Collect Living Coal from Ember Elementals', done: 'Still warm. Still angry. Perfect. Stand back.' },
+  { id: 'reforge', story: 1, act: 5, name: 'Wake the Forge', giver: 'dorna', turnin: 'dorna', lvl: 12, req: 'livingcoal', type: 'use', use: 'coldforge', verb: 'Stoke', doing: 'Stoking the forge', area: { x: 14.5, y: 10.5, r: 2.5, map: 'badlands' }, reward: 'hands',
+    text: 'Feed the coals into the forge mouth, one at a time, and work the bellows. Hold the lantern close. The coals will remember what fire is supposed to do.',
+    obj: 'Stoke the cold forge with the living coal', done: 'Ha! Listen to her roar. First proper heat in thirty years. Here, these were waiting for a fire to finish them. And if you want more, I am open for business.' },
+  { id: 'ventflue', story: 1, act: 5, name: 'The Other End of the Flue', giver: 'dorna', turnin: 'corrin', lvl: 12, req: 'reforge', type: 'use', use: 'flue', verb: 'Listen', doing: 'Listening at the flue', area: { x: 31.5, y: 47.5, r: 2.5, map: 'badlands' }, actEnd: 'Act V complete: The Ashen Road',
+    text: 'The forge runs hot now, but only on borrowed coal. The real flue comes out at the old vent in the south of the badlands, above the Rift Stair. Go and put your ear to it. Then go down and tell the Warden scout what you heard. Somebody should know.',
+    obj: 'Listen at the old flue by the southern vent, then tell Watchman Corrin in the Rifts', done: 'Breathing? Slow, cold breaths, coming up the flue? ... I have felt it at the bottom of the stair, Warden, at night. I told myself it was the wind. There are people who live down here. They might know.',
+    lore: { title: 'The other end of the flue', text: ['The old flue is a round stone mouth in the ash, carved with the same flame as the Wardens\' tabard. Heat should be pouring out of it. Instead it is cold, and quiet, and then, every so often, not quiet.', 'A long, slow breath of cold air comes up out of the dark. Then a pause. Then another. It is not wind. Wind does not wait.', 'Far below, much fainter, there is something else: a warmth, pressed flat, like a hand held over a candle. Something down there is keeping a fire very small, on purpose.'] } },
+  // Act VI: The Firstflame
+  { id: 'emberkin', story: 1, act: 6, name: 'The Keepers of the Rifts', giver: 'corrin', turnin: 'vessa', lvl: 12, req: 'ventflue', type: 'talk',
+    text: 'East of the stair there is a town. Red-skinned folk with ember eyes, like the Keeper in Brightwater. They call themselves Emberkin and they do not much like visitors. But their First Keeper asked after you by name. By your lantern, rather. She knew it was coming.',
+    obj: 'Find the First Keeper in the Emberkin town', done: 'Aldric\'s lantern. I would know it anywhere. My grandmother\'s grandmother filled it with seven coals and sent him north. And you have my niece\'s look about you, the way you hold it. Seren is well? She was always the stubborn one. Good. She will need to be.' },
+  { id: 'ashterraces', story: 1, act: 6, name: 'Trouble on the Terraces', giver: 'vessa', turnin: 'vessa', lvl: 13, req: 'emberkin', type: 'kill', mob: ['cindertroll'], count: 6, area: { x: 48, y: 42, r: 10, map: 'rifts' },
+    text: 'Before I tell you anything, you will do something for the town, so the others see a Warden working. Cinder trolls have come up onto the glass terraces south of us. They feel the ground cooling too, and they come looking for warmth, and they find our children. Six of them, please.',
+    obj: 'Drive Cinder Trolls off the terraces south of the town', done: 'The others watched you. Good. Now they will let me show you the well. Come.' },
+  { id: 'bankedfire', story: 1, act: 6, name: 'What the Keepers Keep', giver: 'vessa', turnin: 'vessa', lvl: 13, req: 'ashterraces', type: 'use', use: 'keeperwell', verb: 'Look down', doing: 'Looking down the well', area: { x: 47.5, y: 25.5, r: 2.5, map: 'rifts' }, panel: 'twist',
+    text: 'The Keepers\' Well, in the middle of the town. It is not for water. Look down it, Warden, all the way down, and then come back and ask me your questions. I will answer every one. I owe the north that much.',
+    obj: 'Look down the Keepers\' Well', done: 'Yes. We did that. For three hundred years we have pressed the Firstflame down under ash and iron, so its heat would never reach what sleeps beneath it. The cold in the north, the dying beacons, the Pale: that is the price of the Heart\'s sleep, and we chose for you to pay it. I am sorry. But the Heart is waking anyway. Banking the fire is not working any more.' },
+  { id: 'heartroad', story: 1, act: 6, name: 'The Deep Stair', giver: 'vessa', turnin: 'kael', lvl: 14, req: 'bankedfire', wb: 'fight', type: 'kill', mob: ['palewight'], count: 6, area: { x: 32, y: 52, r: 9, map: 'rifts' },
+    text: 'If we let the Firstflame burn free, the Heart wakes in the fire, and somebody has to be standing there when it does. The way down is the Deep Stair, at the south end of the Rifts. Pale things crawl up it every night now. Clear six of them off the road. My grandson Kael keeps the stair. He will show you down.',
+    obj: 'Clear Pale Wights off the road to the Deep Stair', done: 'You came the long way. Good. The stair is clear, for now. Grandmother says you will go down. I will hold the top.' },
+  { id: 'heartroadA', story: 1, act: 6, name: 'The Deep Stair', giver: 'vessa', turnin: 'kael', lvl: 14, req: 'bankedfire', wb: 'ally', type: 'talk',
+    text: 'If we let the Firstflame burn free, the Heart wakes in the fire, and somebody has to be standing there when it does. The way down is the Deep Stair, at the south end of the Rifts. And your orc friends arrived this morning. Their warchief says he owes you a fight, and would rather spend it on the Pale. They are clearing the road now. Go and meet my grandson Kael at the stair.',
+    obj: 'Meet Kael at the Deep Stair, where the Ashtusk hold the road', done: 'The orcs came down the road like a landslide. Not one wight left on it. Their warchief says you two will go for a drink after. I do not think he is joking.' },
+  { id: 'paleheart', story: 1, act: 6, name: 'The Pale Heart', giver: 'kael', turnin: 'kael', lvl: 15, reqAny: ['heartroad', 'heartroadA'], type: 'kill', mob: ['paleheart'], count: 1, area: { x: 16, y: 8, r: 5, map: 'heart' }, rare: 1, reward: 'weapon',
+    text: 'Grandmother has opened the bank. Feel it? The Firstflame is rising, and the Heart under it is waking with it. Go down the stair, Warden, while the fire is still climbing. When the Heart falters, the flame will fight with you. That is what the keepers always said. I hope they were right.',
+    obj: 'Defeat the Pale Heart beneath the Firstflame', done: 'You came back up. Up the stair, on your own feet. The cold stopped breathing an hour ago. I felt it stop.' },
+  { id: 'firstflame', story: 1, act: 6, name: 'The Firstflame', giver: 'kael', turnin: 'vessa', lvl: 15, req: 'paleheart', type: 'use', use: 'firstflame', verb: 'Lift the lantern', doing: 'Waking the Firstflame', area: { x: 16, y: 4.2, r: 2.5, map: 'heart' }, panel: 'dawn',
+    text: 'There is one thing left. The Firstflame is free, but it has been banked so long it has forgotten the way north. Take the lantern down to it, Warden, the lantern that carried its seven coals. Show it the way home. Then come and tell grandmother.',
+    obj: 'Wake the Firstflame with the Ember Lantern, then tell Keeper Vessa', done: 'I felt it from here. Every keeper in the town fell off their stool. Three hundred years of banking, Warden, and you undid it in a morning. Thank you. Go home now. Tell Seren her aunt is proud of her, and that I will come north in the spring.' },
+  { id: 'homeward', story: 1, act: 6, name: 'Home to the Hearth', giver: 'vessa', turnin: 'ashvale', lvl: 15, req: 'firstflame', type: 'talk', actEnd: 'Act VI complete: The Firstflame',
+    text: 'Go home to the Hearth, Warden. Walk, if you like. Every beacon on the way will be warmer than you left it.',
+    obj: 'Return to Keeper Ashvale at the Hearth in Brightwater', done: 'I felt it, Warden. In the middle of the night the Hearth roared up like it was young, and every dog in Brightwater started barking. My aunt Vessa. She is alive? And proud of me? ... Sit down. Sit by the fire with me, and tell me everything, from the beginning.' },
+);
+for (const q of QUESTS) QMAP[q.id] = q;
+
+// story choices: the warband's two roads, and quests that open from either one
+{
+  const prevCA = canAccept;
+  canAccept = function (p, q) {
+    if (q && q.wb && wb(p) !== q.wb) return false;
+    if (q && q.reqAny) { if (p.q[q.id] || p.lvl < q.lvl - 1) return false; return q.reqAny.some(r => qState(p, r) === 'turned'); }
+    return prevCA(p, q);
+  };
+  const prevAS = actState;
+  actState = function (p, a) {
+    const s = prevAS(p, a); if (a !== 6) return s;
+    const qs = s.qs.filter(q => !q.wb || q.wb === (wb(p) || 'fight')), done = qs.filter(q => qState(p, q.id) === 'turned').length;
+    return { qs, done, all: qs.length && done === qs.length, started: qs.some(q => p.q[q.id]) };
+  };
+  const prevQR = questReward;
+  questReward = function (p, q) {
+    if (q.id === 'warroad' && !p.qrew.warroad && wb(p) && qState(p, 'warroad') === 'done') {
+      const it = wb(p) === 'ally' ? genItem('trinket', 13, 3, p.cls, 'Badlands') : genItem('weapon', 13, 3, p.cls, 'Badlands');
+      it.name = wb(p) === 'ally' ? 'Ashtusk Warhorn' : it.name.replace(/^\S+/, 'Drogg\'s'); p.qrew.warroad = it;
+    }
+    return prevQR(p, q);
+  };
+}
+ACT_RECAPS[5] = { name: 'Act V: The Ashen Road', get text() {
+  const ally = wb(G.player) === 'ally';
+  return 'Keeper Ashvale named you a Warden of the Order again, and you swore the old oath at the altar stone. Brother Tamsin found the seventh coal in the Chronicle: the wayfire at Sootcap, which you rekindled, and the goblins swore to keep. On the Ashen Road the Ashtusk warband blocked the way. ' + (ally ? 'You talked Grukka\'s brother Drogg round, and learned his people were fleeing a cold that rose from under the ground.' : 'You knocked Grukka\'s brother Drogg down in front of his warriors, and learned his people were fleeing a cold that rose from under the ground.') + ' Dorna Coalbeard\'s forge woke on living coal, and at the far end of its flue you heard something breathing in the deep.';
+} };
+ACT_RECAPS[6] = { name: 'Act VI: The Firstflame', text: 'In the Cinder Rifts you found the Emberkin and their First Keeper, Vessa, Seren Ashvale\'s aunt. The Keepers\' Well showed you the truth: for three hundred years they had banked the Firstflame to keep the Pale Heart asleep beneath it, and the cold in the north was the price. The Heart was waking anyway. Vessa let the fire rise, you went down the Deep Stair and broke the Pale Heart as the Firstflame fought beside you, and then you showed the old fire the way north with Aldric\'s lantern. Every beacon in Emberreach burns warm at the root again.' };
+
+// ---- the warband: talk Drogg round, or fight him
+{
+  const prevTalk = UIx.renderTalk;
+  UIx.renderTalk = function (def, qid) {
+    prevTalk.call(this, def, qid);
+    const p = G.player; if (qid || def.id !== 'drogg' || qState(p, 'warroad') !== 'active' || wb(p)) return;
+    const b = $('#pBody'), add = (mk, txt, fn) => { const x = document.createElement('button'); x.className = 'qopt'; x.innerHTML = `<span class="mk">${mk}</span>${esc(txt)}`; x.onclick = fn; b.appendChild(x); };
+    add('✦', 'Talk: tell him about the beacons, and the cold under the Rifts', () => { SFX.click(); warbandChoose(p, 'ally'); });
+    add('⚔', 'Fight: he will only listen to strength', () => { SFX.click(); warbandChoose(p, 'fight'); });
+  };
+}
+function warbandChoose(p, how) {
+  if (wb(p)) return;
+  p.flags.warband = how;
+  if (how === 'ally') {
+    p.q.warroad.s = 'done'; p.q.warroad.n = 1; SFX.quest(); UI.toast('The Warchief (Complete)', '#ffd36a');
+    UI.show('lore', { title: 'Around the warchief\'s fire', text: ['You tell Drogg about the dark beacons, and the Pale in the north, and the cold you felt under the Gravewatch Lamp. He listens with his arms folded. His warriors stop sharpening their axes to listen too.', 'When you finish, he is quiet for a long time. Then he spits into the fire. "In the south the ground went cold," he says. "Not winter cold. Grave cold. The hot springs froze. My people have never been afraid of anything, Warden. They are afraid now."', '"My sister always said the northern fire-keepers were not fools. I hate it when she is right." He holds out his hand. "The Ashtusk will not burn your road. Go and talk to her. She is pretending not to watch us."'] });
+  } else {
+    UIx.close(); warbandFight(); UI.banner('The Warchief', 'Drogg draws his axe'); SFX.boss();
+  }
+  placeNpcs(); UI.questsChanged(); titleCheck(p); markSave();
+}
+const WB_SPAWNS = [['droggm', 37.5, 28.6], ['ashraider', 38.8, 30.2], ['ashraider', 35.8, 27.6]];
+function warbandFight(calm) {
+  const m = G.maps.badlands, p = G.player; if (!m || G.map !== m) return;
+  for (const [k, x, y] of WB_SPAWNS) {
+    if (m.ents.some(e => e.kind === 'mob' && e.key === k && !e.dead && e.sp && e.sp.wbx === x)) continue;
+    const e = makeMob({ mob: k, lv: [11, 11], x, y, noRespawn: 1, wbx: x }); m.ents.push(e);
+    if (k === 'droggm' && !calm) enterCombat(e);
+  }
+}
+{
+  // Drogg rallies at his camp if you walk away from the fight before it is settled
+  const prevUP = updatePlayer;
+  updatePlayer = function (dt) {
+    prevUP(dt);
+    const p = G.player, m = G.map; if (!p || !m || m.id !== 'badlands' || wb(p) !== 'fight' || qState(p, 'warroad') !== 'active') return;
+    if (Math.hypot(p.x - 37, p.y - 29) > 12 && !m.ents.some(e => e.kind === 'mob' && e.key === 'droggm' && !e.dead)) { m.ents = m.ents.filter(e => !(e.kind === 'mob' && e.sp && e.sp.wbx)); warbandFight(true); }
+  };
+}
+function placeNpcs() { const m = G.map; if (m) for (const e of m.ents) if (e.kind === 'npc') npcPlace(e); }
+{
+  const prevQC = UIx.questsChanged;
+  UIx.questsChanged = function () { prevQC.call(this); if (G.player) placeNpcs(); };
+}
+
+// ---- costumes: the Order's tabard, worn over armor
+{
+  const prevDC = drawCostume;
+  drawCostume = function (c, e, k, sx, sy, hh) {
+    if (k !== 'tabard') return prevDC(c, e, k, sx, sy, hh);
+    const s = hh / 30, top = sy - hh * .93;
+    c.save(); c.translate(sx, top); c.scale(s, s); c.lineWidth = 1.1 / s; c.strokeStyle = 'rgba(14,10,8,.85)';
+    c.fillStyle = '#2b5aa8'; c.beginPath(); c.moveTo(-4.2, 10); c.lineTo(4.2, 10); c.lineTo(3.6, 21.5); c.lineTo(0, 23); c.lineTo(-3.6, 21.5); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = '#e8c040'; c.lineWidth = .9; c.beginPath(); c.moveTo(-3.4, 11); c.lineTo(-2.9, 21); c.moveTo(3.4, 11); c.lineTo(2.9, 21); c.stroke();
+    if (!e._bk) { c.fillStyle = '#ffb040'; c.beginPath(); c.moveTo(0, 12.2); c.quadraticCurveTo(2.4, 15.4, 0, 18.4); c.quadraticCurveTo(-2.4, 15.4, 0, 12.2); c.fill(); c.fillStyle = '#fff0a0'; c.beginPath(); c.ellipse(0, 16.4, .8, 1.4, 0, 0, TAU); c.fill(); }
+    c.restore();
+  };
+  const prevTI = turnInQuest;
+  turnInQuest = function (p, id) {
+    prevTI(p, id);
+    if (qState(p, id) !== 'turned') return;
+    if (id === 'oath' && !(p.flags.cosOwn || {}).tabard) { (p.flags.cosOwn = p.flags.cosOwn || {}).tabard = 1; p.flags.cos = 'tabard'; setTimeoutG(1, () => UI.banner('Warden of the Order', 'A new title and the Order\'s tabard. Change them in Hero > Style')); Social.styleDue && Social.styleDue(); }
+    titleCheck(p); markSave();
+  };
+}
+
+// ---- vendors: Dorna's Coalbeard gear and Tolk's Emberkin steel
+const SHOPS = {
+  dorna: { key: 'dstock', name: 'Coalbeard', slots: ['head', 'chest', 'hands', 'legs'], ilvl: 14, zone: 'Badlands', price: 85, note: 'Forged on the cold forge, finished on living coal.' },
+  tolk: { key: 'tstock', name: 'Emberkin', slots: ['weapon', 'trinket', 'chest', 'legs'], ilvl: 15, zone: 'Rifts', price: 110, note: 'Hammered on the Firstflame\'s banked heat.' },
+};
+function shopStock(p, S) {
+  let st = p.flags[S.key];
+  if (!st || st.cls !== p.cls) { st = p.flags[S.key] = { cls: p.cls, it: S.slots.map(sl => { const it = genItem(sl, S.ilvl, 3, p.cls, S.zone); it.name = it.name.replace(/^\S+/, S.name); return it; }), sold: [] }; markSave(); }
+  return st;
+}
+{
+  const prevRV = UIx.renderVendor;
+  UIx.renderVendor = function () {
+    prevRV.call(this);
+    const p = G.player, td = this.talkDef, S = td && SHOPS[td.id]; if (!S) return;
+    const first = $('#pBody h4'); if (!first) return;
+    const st = shopStock(p, S), box = document.createElement('div');
+    box.innerHTML = `<h4>${esc(S.name)} gear</h4><p style="color:var(--dim);font-size:14px;margin:0 0 6px">${esc(S.note)}</p>` + st.it.map((it, i) => {
+      const sold = st.sold.includes(i);
+      return `<div class="vend"><div style="display:flex;gap:8px;align-items:center"><button class="slot" data-vi="${i}" style="width:38px;border-color:${RARITY[it.rarity].c}"><img alt="" src="${itemIcon(it)}"></button><span><b style="color:${RARITY[it.rarity].c}">${esc(it.name)}</b><br><small style="color:var(--dim)">${statLine(it).join(' · ')}</small></span></div>${sold ? '<small style="color:var(--dim)">Sold</small>' : `<button class="btn pri" data-vb="${i}" ${p.gold < S.price ? 'disabled' : ''}>Buy ${S.price}g</button>`}</div>`;
+    }).join('');
+    first.before(box);
+    box.querySelectorAll('[data-vb]').forEach(x => x.onclick = () => {
+      const i = +x.dataset.vb; if (p.gold < S.price || st.sold.includes(i)) return;
+      const it = JSON.parse(JSON.stringify(st.it[i])); it.uid = UID++;
+      if (!addItem(p, it, true)) return UI.toast('Make room in your bags first', '#ff6a5a');
+      p.gold -= S.price; st.sold.push(i); SFX.coin(); UI.toast('Bought: ' + it.name, RARITY[it.rarity].c); markSave(); UI.bagsChanged(); this.renderVendor();
+    });
+  };
+}
+
+// ---- the places
+function phase6World() {
+  const W = G.maps.world, B = G.maps.badlands, R = G.maps.rifts, C = G.maps.chapel;
+  const free = (m, x, y) => { for (let d = 0; d < 5; d++) for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) { const a = Math.floor(x) + dx, b = Math.floor(y) + dy; if (inB(m, a, b) && !m.solid[idx(m, a, b)]) return [a + .5, b + .5]; } return [x, y]; };
+  const clear = (m, x, y, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const i = idx(m, Math.floor(x) + dx, Math.floor(y) + dy); if (m.deco[i]) { m.deco[i] = 0; m.solid[i] = 0; } } };
+  // the wayfire at Sootcap Camp
+  { const [x, y] = free(W, 19.5, 48.5); clear(W, x, y, 1); W.objects.push({ type: 'beacon', id: 'sootfire', kind: 'stone', x, y }); W.solid[idx(W, Math.floor(x), Math.floor(y))] = 1; W.lights.push({ x, y, beacon: 'sootfire', z: 1.2, r: 4.2, c: '255,160,70' }); }
+  // the oath stone in the chapel
+  C.objects.push({ type: 'spot', id: 'oathstone', kind: 'circle', name: 'The oath stone', x: 5.5, y: 2.6, six: 'oath' });
+  // the cold forge, the warband's camp and the flue in the badlands
+  if (B) {
+    clear(B, 14.5, 10.5, 1); B.objects.push({ type: 'spot', id: 'coldforge', kind: 'circle', name: 'The cold forge', x: 14.5, y: 10.5, six: 'forge' }); B.solid[idx(B, 14, 10)] = 1;
+    B.lights.push({ x: 14.5, y: 10.5, z: 1, r: 3.2, c: '255,150,60', six: 'forge' });
+    B.structs.push({ type: 'tent', x: 35, y: 25, w: 3, h: 2, roof: '#7a3a24' }); for (let j = 25; j < 27; j++) for (let i = 35; i < 38; i++) { const k = idx(B, i, j); B.solid[k] = 1; B.deco[k] = 0; }
+    B.structs.push({ type: 'tent', x: 39, y: 27, w: 2, h: 3, roof: '#6a3020' }); for (let j = 27; j < 30; j++) for (let i = 39; i < 41; i++) { const k = idx(B, i, j); B.solid[k] = 1; B.deco[k] = 0; }
+    B.objects.push({ type: 'fire', x: 36.5, y: 30.2 }); B.solid[idx(B, 36, 30)] = 1; B.lights.push({ x: 36.5, y: 30.2, r: 3.4, c: '255,150,60' });
+    clear(B, 31.5, 47.5, 1); B.objects.push({ type: 'spot', id: 'flue', kind: 'circle', name: 'The old flue', x: 31.5, y: 47.5, six: 'flue' }); B.solid[idx(B, 31, 47)] = 1;
+  }
+  // the Emberkin town in the Rifts: the keepers' hall, two homes, a forge and the Keepers' Well
+  if (R) {
+    const S = (type, x, y, w, h, o) => { R.structs.push({ type, x, y, w, h, ...o }); for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const k = idx(R, i, j); R.solid[k] = 1; R.deco[k] = 0; } };
+    S('delve', 45, 16, 5, 3); S('house', 51, 19, 3, 3, { roof: '#6a2418' }); S('house', 41, 26, 3, 3, { roof: '#5a2014' });
+    R.objects.push({ type: 'fire', x: 53.5, y: 25.2 }); R.solid[idx(R, 53, 25)] = 1; R.lights.push({ x: 53.5, y: 25.2, r: 3.2, c: '255,150,60' });
+    for (const [x, y] of [[44.5, 19.5], [50.5, 19.5]]) R.lights.push({ x, y, r: 2.4, c: '255,170,90', z: 1.6 });
+    clear(R, 47.5, 25.5, 1); R.objects.push({ type: 'spot', id: 'keeperwell', kind: 'circle', name: 'The Keepers\' Well', x: 47.5, y: 25.5, six: 'well' }); R.solid[idx(R, 47, 25)] = 1;
+    R.lights.push({ x: 47.5, y: 25.5, r: 2.6, c: '255,140,50', z: .3 });
+    // the Deep Stair down to the Heart
+    R.spawns = R.spawns.filter(s => Math.hypot(s.x - 32.5, s.y - 58.5) > 4.5);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = idx(R, 32 + dx, 58 + dy); R.solid[i] = 0; R.deco[i] = 0; }
+    R.portals.push({ x: 32.5, y: 58.5, r: .9, to: 'heart', tx: 16.5, ty: 32.6, label: 'The Deep Stair', verb: 'Go down', trap: 1, minLvl: 14, sugLvl: 15 });
+    R.lights.push({ x: 32.5, y: 58.5, r: 2.4, c: '190,225,255' });
+  }
+  G.maps.heart = genHeart();
+  Object.assign(AMB, { heart: [{ col: '#d8f0ff', n: 3, vy: -.25, dur: 3.5, sz: .05, blink: 1 }, { col: '#ffb040', n: 1.2, vy: -.6, dur: 2, sz: .05, blink: 1 }] });
+}
+function genHeart() {
+  const m = genCave('heart', 32, 36, 6606, [[16, 31, 3.2, 2.6], [16, 21, 4.4, 3.2], [16, 8.5, 7.2, 5.2]], [[0, 1], [1, 2]],
+    { mote: '#d8f0ff', rocks: .3, minN: 5, litter: .06, nook: r => r() < .5 ? D_.CRYSTAL : D_.ROCK, floorDeco: () => D_.BONES, name: 'The Heart of the Rifts', out: [32.5, 57.4], outLabel: 'Back up the Deep Stair' });
+  m.dun = 1;
+  const ex = m.portals[0]; ex.to = 'rifts'; delete ex.door; delete ex.cave; ex.trap = 1; ex.up = 1; ex.verb = 'Climb up'; ex.y -= .3;
+  m.pvar = new Uint8Array(m.w * m.h); const r = mulberry32(66);
+  for (let i = 0; i < m.w * m.h; i++) if (m.deco[i] === D_.CRYSTAL) m.pvar[i] = 1 + Math.floor(r() * 3);
+  for (const [x, y] of [[16, 30], [16, 20.5], [11, 9], [21, 9], [16, 12]]) m.lights.push({ x, y, r: 2.8, c: '170,215,255', z: 2.2 });
+  // the Firstflame at the top of the hall, banked under iron until you wake it
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const i = idx(m, 16 + dx, 4 + dy); m.ground[i] = T_.ROCKY; m.solid[i] = 0; m.deco[i] = 0; }
+  m.objects.push({ type: 'beacon', id: 'firstflame', kind: 'hearth', x: 16.5, y: 4.4 }); m.solid[idx(m, 16, 4)] = 1;
+  m.lights.push({ x: 16.5, y: 4.4, beacon: 'firstflame', z: 1.6, r: 7, c: '255,170,80' });
+  m.lights.push({ x: 16.5, y: 4.4, r: 2.2, c: '255,120,40', z: .4 });
+  const sp = (mob, lv, x, y, o) => { const [a, b] = m.near(x, y); m.spawns.push({ mob, lv, x: a, y: b, noRespawn: 1, ...o }); };
+  sp('palewight', [14, 14], 14, 20); sp('palewight', [14, 15], 18, 22); sp('riftflame', [14, 15], 16, 23.5);
+  sp('palewight', [15, 15], 12, 13.5); sp('palewight', [15, 15], 20, 13.5);
+  sp('paleheart', [15, 15], 16, 8.5);
+  for (const [x, y, w] of [[11, 7, 1], [21, 7, 1], [12, 10.5, 2], [20, 10.5, 2]]) sp('palethrall', [14, 14], x, y, { dorm: w, own: 'paleheart' });
+  m.links();
+  return m;
+}
+// how the story's places look: the oath stone, the forge, the flue and the well
+{
+  const prevItems = phase5Items;
+  phase5Items = function (items, m, p, t, v) {
+    prevItems(items, m, p, t, v);
+    for (const o of m.objects) {
+      if (!o.six || !inView(o, v, 2)) continue;
+      const z = heightAt(m, o.x, o.y);
+      if (o.six === 'oath') { const on = qState(p, 'oath') === 'active'; items.push({ x: o.x, y: o.y, z: 0, w: 40, h: 20, draw: (c, sx, sy) => drawOathStone(c, sx, sy, t, on) }); }
+      else if (o.six === 'forge') { const lit = qDone(p, 'reforge'); items.push({ x: o.x, y: o.y, z, w: 50, h: 60, draw: (c, sx, sy) => drawForge(c, sx, sy, t, lit) }); if (lit && Math.random() < .25) G.fx.push({ x: o.x + rnd(-.2, .2), y: o.y - .9, gy: o.y, vx: rnd(-.2, .2), vy: -1.4, t: 0, dur: .8, col: '#ffb040', sz: .06 }); }
+      else if (o.six === 'flue') { items.push({ x: o.x, y: o.y, z, w: 44, h: 30, draw: (c, sx, sy) => drawFlue(c, sx, sy, t, false) }); if (Math.random() < .08) G.fx.push({ x: o.x + rnd(-.3, .3), y: o.y - .2, gy: o.y, vx: 0, vy: -.5, t: 0, dur: 1.6, col: '#cfe8ff', sz: .06 }); }
+      else if (o.six === 'well') { const open = qDone(p, 'paleheart'); items.push({ x: o.x, y: o.y, z, w: 50, h: 34, draw: (c, sx, sy) => drawFlue(c, sx, sy, t, true, open) }); if (Math.random() < (open ? .3 : .08)) G.fx.push({ x: o.x + rnd(-.3, .3), y: o.y - .2, gy: o.y, vx: 0, vy: -1, t: 0, dur: 1, col: '#ffb040', sz: .06 }); }
+    }
+  };
+}
+function drawOathStone(c, sx, sy, t, on) {
+  c.save(); c.translate(sx, sy);
+  c.fillStyle = '#8a8478'; c.strokeStyle = 'rgba(20,16,12,.8)'; c.lineWidth = 1.2;
+  c.beginPath(); c.ellipse(0, 0, 13, 6, 0, 0, TAU); c.fill(); c.stroke();
+  c.fillStyle = '#a49e90'; c.beginPath(); c.ellipse(0, -2, 11, 4.6, 0, 0, TAU); c.fill();
+  c.strokeStyle = on ? `rgba(255,190,90,${.6 + .3 * Math.sin(t * 3)})` : 'rgba(200,140,60,.5)'; c.lineWidth = 1.4;
+  c.beginPath(); c.moveTo(0, -5); c.quadraticCurveTo(3.4, -2, 0, 1); c.quadraticCurveTo(-3.4, -2, 0, -5); c.stroke();
+  c.restore();
+}
+function drawForge(c, sx, sy, t, lit) {
+  c.save(); c.translate(sx, sy); c.strokeStyle = 'rgba(14,10,8,.9)'; c.lineWidth = 1.3;
+  c.fillStyle = '#4a4440'; c.beginPath(); c.moveTo(-16, 0); c.lineTo(-14, -26); c.lineTo(14, -26); c.lineTo(16, 0); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#5e5650'; c.fillRect(-11, -40, 22, 14); c.strokeRect(-11, -40, 22, 14);
+  c.fillStyle = '#3a3430'; c.fillRect(-4, -50, 8, 10); c.strokeRect(-4, -50, 8, 10);
+  const g = c.createRadialGradient(0, -12, 1, 0, -12, 12); g.addColorStop(0, lit ? '#fff0a0' : '#3a4048'); g.addColorStop(.5, lit ? '#ff9a30' : '#22262c'); g.addColorStop(1, lit ? 'rgba(160,40,10,.9)' : '#16181c');
+  c.fillStyle = g; c.beginPath(); c.moveTo(-8, -4); c.lineTo(-8, -14); c.quadraticCurveTo(0, -22, 8, -14); c.lineTo(8, -4); c.closePath(); c.fill(); c.stroke();
+  if (lit) { c.globalAlpha = .5 + .3 * Math.sin(t * 7); c.fillStyle = '#ffe070'; c.beginPath(); c.ellipse(0, -8, 4, 3, 0, 0, TAU); c.fill(); c.globalAlpha = 1; }
+  // the anvil beside it
+  c.fillStyle = '#2e2c30'; c.fillRect(17, -10, 14, 4); c.strokeRect(17, -10, 14, 4); c.fillRect(21, -6, 6, 6); c.strokeRect(21, -6, 6, 6);
+  c.restore();
+}
+function drawFlue(c, sx, sy, t, well, open) {
+  c.save(); c.translate(sx, sy); c.strokeStyle = 'rgba(14,10,8,.9)'; c.lineWidth = 1.3;
+  const rx = well ? 17 : 14, ry = well ? 8 : 6.5;
+  c.fillStyle = well ? '#6a5a50' : '#5a5450'; c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, Math.PI); c.lineTo(-rx, -6); c.ellipse(0, -6, rx, ry, 0, Math.PI, 0, true); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = well ? '#7a6a5e' : '#6a645e'; c.beginPath(); c.ellipse(0, -6, rx, ry, 0, 0, TAU); c.fill(); c.stroke();
+  const g = c.createRadialGradient(0, -6, 1, 0, -6, rx * .8);
+  if (well) { const k = open ? 1 : .45 + .1 * Math.sin(t * 1.5); g.addColorStop(0, `rgba(255,${open ? 230 : 160},${open ? 140 : 60},${k})`); g.addColorStop(.7, `rgba(160,50,10,${k * .8})`); g.addColorStop(1, 'rgba(20,10,6,1)'); }
+  else { const k = .4 + .25 * Math.max(0, Math.sin(t * .9)); g.addColorStop(0, `rgba(200,230,255,${k})`); g.addColorStop(.7, 'rgba(30,40,60,1)'); g.addColorStop(1, 'rgba(10,12,18,1)'); }
+  c.fillStyle = g; c.beginPath(); c.ellipse(0, -6, rx * .78, ry * .7, 0, 0, TAU); c.fill();
+  if (well && !open) { c.strokeStyle = 'rgba(30,24,20,.95)'; c.lineWidth = 1.6; c.beginPath(); for (let k = -2; k <= 2; k++) { c.moveTo(k * 5, -6 - ry * .65); c.lineTo(k * 5, -6 + ry * .65); } c.moveTo(-rx * .7, -6); c.lineTo(rx * .7, -6); c.stroke(); }
+  c.restore();
+}
+
+// ---- the Pale Heart: three phases. Frost lances under everyone and a grip on its target; at two thirds its thralls
+// wake and a Pale Tide fills the hall; at one third the Firstflame answers, striking the Heart and laying it open.
+DCOL.push('190,230,255'); const PALE_C = DCOL.length - 1;
+const PALE_SAY = ['Be still...', 'Wake, my cold ones!', 'The tide comes in...', 'THE FIRE! IT BURNS!', 'I WILL SLEEP IN YOUR ASHES!', 'Hold still, little flame...'];
+const PALE_S0 = DSAY.length; DSAY.push(...PALE_SAY);
+function paleSay(e, s, big) {
+  const txt = PALE_SAY[s], col = s === 3 ? '#ffb060' : '#cfeaff';
+  floatText(e.x, e.y - 3, txt, col, big ? 18 : 15);
+  if (big) { UI.toast(e.def.dboss.title + ': ' + txt, col); SFX.boss(); }
+  if (Net.role === 'host' && Net.shared(e)) Social.push({ k: 'dsay', m: G.map.id, i: e.sp.i, w: PALE_S0 + s, b: big ? 1 : 0 });
+}
+{
+  const prevDB = dunBoss;
+  dunBoss = function (e, T, dt) {
+    if (e.key !== 'paleheart') return prevDB(e, T, dt);
+    const D = e.def.dboss, st = e.ds || (e.ds = { a: 5, b: 9, c: 7, f: 3, w: 0, lit: 0 }), f = e.hp / e.maxhp;
+    if (st.w < 1 && f < D.add1) { st.w = 1; st.b = 5; dunWake(e, 1, T); paleSay(e, 1, 1); }
+    if (st.w < 2 && f < D.add2) { st.w = 2; st.lit = 1; st.f = 2; dunWake(e, 2, T); paleSay(e, 3, 1); UI.banner('The Firstflame answers', 'The old fire strikes at the Heart. It is laid open'); G.shake = Math.max(G.shake, .5); }
+    if (!e.enraged && f < .12) { e.enraged = true; paleSay(e, 4, 1); }
+    st.a -= dt; st.b -= dt; st.c -= dt; st.f -= dt;
+    const H = dunHeroes(e, 14);
+    // the Firstflame strikes from the top of the hall
+    if (st.lit && st.f <= 0) {
+      st.f = 4; const d = Math.round(e.maxhp * .025); e.hp = Math.max(1, e.hp - d);
+      floatText(e.x, e.y - 2, '-' + d, '#ffb040', 17); burst(e.x, e.y - 1, '#ffb040', 22, 3); G.shake = Math.max(G.shake, .15); e.flash = .2;
+      for (let k = 0; k < 8; k++) G.fx.push({ x: e.x + rnd(-.4, .4), y: e.y - 3 + k * .3, gy: e.y, vx: rnd(-.2, .2), vy: 1.5, t: 0, dur: .5, col: '#ffd070', sz: .09 });
+    }
+    // a grip of ice on whoever holds it: step out of the ring
+    if (st.c <= 0 && T && dist(e, T) < 3.5) { st.c = e.enraged ? 8 : 11; e.winding = 1.2; dunTele(e, [{ x: T.x, y: T.y }], 2, 1.3, e.dmg * 2, PALE_C); paleSay(e, 5); return true; }
+    // frost lances under every hero
+    if (st.a <= 0 && H.length) { st.a = e.enraged ? 7 : 9.5; dunTele(e, H.map(h => ({ x: h.x, y: h.y })), 1.4, 1.6, e.dmg * 1.5, PALE_C); paleSay(e, 0); }
+    // the Pale Tide, from the second phase: too wide to dodge
+    if (st.w >= 1 && st.b <= 0) { st.b = 17; e.winding = 1.3; dunTele(e, [{ x: e.x, y: e.y }], 8, 2.6, e.dmg * .75, PALE_C); paleSay(e, 2, 1); return true; }
+    return false;
+  };
+  // the brazier at the top of the hall wakes when the Firstflame answers
+  const prevBL = beaconLit;
+  beaconLit = function (p, id) {
+    if (id === 'firstflame' && p && p.mapId === 'heart' && G.map && G.map.ents && G.map.ents.some(e => e.key === 'paleheart' && e.ds && e.ds.lit && e.hp > 0)) return true;
+    return prevBL(p, id);
+  };
+  BEACONS_LIT = p => Object.keys(BEACONS).filter(k => prevBL(p, k)).length;
+  // the Heart takes more from every blow once the fire has laid it open
+  const prevDmg = damage;
+  damage = function (src, tgt, amt, o) { if (tgt && tgt.key === 'paleheart' && tgt.ds && tgt.ds.lit && src && (src.kind === 'player' || src.kind === 'pet' || src.kind === 'friend' || src.kind === 'fpet')) amt *= 1.25; return prevDmg(src, tgt, amt, o); };
+  const prevDown = dunBossDown;
+  dunBossDown = function (t, credit) {
+    prevDown(t, credit);
+    if (t.key === 'paleheart') setTimeoutG(2.2, () => { UI.banner('The Pale Heart is broken', 'The Firstflame is waiting for its lantern'); SFX.quest(); });
+  };
+  const prevZone = MUSIC.zone;
+  MUSIC.zone = function () {
+    const p = G.player, m = G.map;
+    if (G.mode === 'play' && p && m && m.id === 'heart' && inCombat(p) && m.ents.some(e => e.key === 'paleheart' && !e.dead && e.state === 'combat')) return 'boss';
+    return prevZone.call(this);
+  };
+}
+
+// ---- painted story moments: a full-screen painting with a few lines under it, kept in the journal to see again
+const PANELS = {
+  oath: { title: 'The Wardens\' Oath', lines: ['Brother Tamsin reads the old words by candlelight, and his voice does not shake once. "Will you keep the fire, when it is easy and when it is not?"', 'You answer. The candles lean toward you, every one, as if they were listening.', '"Then rise," he says, "Warden of the Order." The first in three hundred years.'] },
+  twist: { title: 'What the Keepers Keep', lines: ['The Keepers\' Well goes down a long way. At the bottom, under a grate of black iron and a blanket of ash, the Firstflame is burning. Not dying. Held down, like a hand over a candle.', 'And under the fire, far below, something pale is curled up asleep. It is bigger than the town. It breathes, slowly, and with each breath the cold rises up the stone toward you.', '"For three hundred years," Vessa says behind you, "we have kept the fire low, so it would never wake. The cold in the north was the price. We chose for you to pay it."'] },
+  dawn: { title: 'The Firstflame', lines: ['You lift Aldric\'s lantern, and the Firstflame remembers it. The fire climbs out of the deep in one long breath and goes up, and up, through the rock and out of the Rifts.', 'Seven lines of light run north across the sky: to the wayfire at Sootcap, to the Ridgefire and the Greenflame, the Mirelight and the Gravewatch Lamp, to Old Emberwatch, and to the Hearth in Brightwater.', 'Somewhere far away, every dog in Brightwater starts barking.'] },
+};
+function storyCss() {
+  if ($('#storyCss')) return;
+  const s = document.createElement('style'); s.id = 'storyCss';
+  s.textContent = '#story{position:fixed;inset:0;z-index:60;background:#0a0806f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));animation:stIn .8s ease}'
+    + '@keyframes stIn{from{opacity:0}to{opacity:1}}#story canvas{width:min(94vw,640px,calc((100vh - 230px) * 1.6));aspect-ratio:16/10;border-radius:10px;border:2px solid #6a4a2a;box-shadow:0 0 40px #ff8a2a33}'
+    + '#story h3{margin:0;color:var(--gold);font-size:20px;letter-spacing:.5px}#story p{margin:0;max-width:min(94vw,640px);min-height:4.4em;color:#f0e6d6;font-size:16px;line-height:1.45;text-align:center}#story .row{display:flex;gap:10px}';
+  document.head.appendChild(s);
+}
+const Story = {
+  show(key, back) {
+    const P = PANELS[key], p = G.player; if (!P || !p || IS_NODE) return;
+    (p.flags.panels = p.flags.panels || {})[key] = 1; markSave(); storyCss();
+    let d = $('#story'); if (d) d.remove();
+    d = document.createElement('div'); d.id = 'story'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', P.title);
+    d.innerHTML = `<h3>${esc(P.title)}</h3><canvas width="960" height="600"></canvas><p></p><div class="row"><button class="btn pri" id="stNext">Continue</button></div>`;
+    document.body.appendChild(d);
+    const cv = d.querySelector('canvas'); paintScene(cv, key, p);
+    let i = 0; const txt = d.querySelector('p'), nx = d.querySelector('#stNext');
+    const step = () => { txt.textContent = P.lines[i]; nx.textContent = i < P.lines.length - 1 ? 'Continue' : back ? 'Back to the journal' : 'Close'; };
+    step(); SFX.quest();
+    nx.onclick = () => { SFX.click(); if (++i < P.lines.length) step(); else { d.remove(); if (back) UIx.show('journal'); } };
+  },
+};
+{
+  const prevFU = finishUse;
+  finishUse = function (p, c) {
+    const q = QMAP[c.qid]; prevFU(p, c);
+    if (q && q.panel && qDone(p, q.id)) setTimeoutG(1.1, () => Story.show(q.panel));
+  };
+  const prevRJ = UIx.renderJournal;
+  UIx.renderJournal = function () {
+    prevRJ.call(this);
+    const p = G.player, seen = Object.keys(p.flags.panels || {}).filter(k => PANELS[k]); if (!seen.length) return;
+    const b = $('#pBody'), h = document.createElement('div');
+    h.innerHTML = `<h4>Story paintings (${seen.length})</h4>` + seen.map(k => `<button class="qopt" data-sp="${k}"><span class="mk">❖</span>${esc(PANELS[k].title)}</button>`).join('');
+    b.appendChild(h);
+    h.querySelectorAll('[data-sp]').forEach(x => x.onclick = () => { SFX.click(); UIx.close(); Story.show(x.dataset.sp, 1); });
+  };
+}
+// the painting itself, made in code: layered washes, brush strokes, light, then the people standing in it
+function paintScene(cv, key, p) {
+  const W = cv.width, H = cv.height, x = cv.getContext('2d'), r = mulberry32(key.length * 977 + 13);
+  const wash = (stops, x0, y0, x1, y1) => { const g = x.createLinearGradient(x0, y0, x1, y1); stops.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, W, H); };
+  const glow = (cx, cy, rad, col, a = 1) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2); };
+  const strokes = (n, cols, area, len, wid, a) => { for (let k = 0; k < n; k++) { const [ax, ay, aw, ah] = area, px = ax + r() * aw, py = ay + r() * ah, an = (r() - .5) * .9, L = len * (.5 + r()); x.strokeStyle = cols[Math.floor(r() * cols.length)]; x.globalAlpha = a * (.4 + r() * .6); x.lineWidth = wid * (.5 + r()); x.lineCap = 'round'; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(an) * L * .5, py + Math.sin(an) * L * .5 + (r() - .5) * 8, px + Math.cos(an) * L, py + Math.sin(an) * L); x.stroke(); } x.globalAlpha = 1; };
+  const fig = (F, cx, base, h, o = {}) => { if (!F) return; const cvF = figCanvas(F, Math.round(h * .86), Math.round(h)); x.save(); if (o.flip) { x.translate(cx * 2, 0); x.scale(-1, 1); } x.shadowColor = o.rim || 'rgba(255,170,80,.55)'; x.shadowBlur = 18; x.drawImage(cvF, cx - cvF.width / 2, base - cvF.height); x.restore(); };
+  const hero = heroFullFig(p.cls, p.look), npc = k => SPRITES[k] && SPRITES[k].fig;
+  if (key === 'oath') {
+    wash([[0, '#1a1008'], [.6, '#3a2010'], [1, '#2a170c']], 0, 0, 0, H);
+    // the great arched window and its warm light
+    x.fillStyle = '#e8a050'; x.beginPath(); x.moveTo(380, 470); x.lineTo(380, 170); x.quadraticCurveTo(480, 40, 580, 170); x.lineTo(580, 470); x.closePath(); x.globalAlpha = .35; x.fill(); x.globalAlpha = 1;
+    glow(480, 230, 300, '255,190,110', .55);
+    x.strokeStyle = '#2a1a10'; x.lineWidth = 10; x.beginPath(); x.moveTo(480, 90); x.lineTo(480, 470); x.moveTo(380, 300); x.lineTo(580, 300); x.stroke();
+    strokes(260, ['#4a2a14', '#5a3418', '#2a1608', '#6a4020'], [0, 0, W, H], 70, 8, .35);
+    // the floor and the altar with its candles
+    wash([[0, 'rgba(0,0,0,0)'], [1, 'rgba(10,6,4,.85)']], 0, 380, 0, H);
+    x.fillStyle = '#5a4a3a'; x.fillRect(400, 400, 160, 60); x.fillStyle = '#7a6a56'; x.fillRect(390, 392, 180, 14);
+    for (const cx of [415, 450, 510, 545]) { x.fillStyle = '#f0e6d0'; x.fillRect(cx - 4, 360, 8, 34); glow(cx, 352, 34, '255,200,120', .9); x.fillStyle = '#fff0b0'; x.beginPath(); x.ellipse(cx, 352, 4, 9, 0, 0, TAU); x.fill(); }
+    strokes(120, ['#ffcc80', '#ffb060', '#ffe0a0'], [300, 120, 360, 320], 40, 3, .25);
+    fig(npc('tamsin'), 300, 560, 300, { flip: 0 });
+    fig(hero, 640, 585, 250, { flip: 1 });
+  } else if (key === 'twist') {
+    wash([[0, '#0c0806'], [.45, '#24120a'], [1, '#0a1220']], 0, 0, 0, H);
+    // the shaft falling away in rings
+    for (let k = 0; k < 9; k++) { const t = k / 8, cy = 120 + t * 380, rw = 380 - t * 300, rh = 60 - t * 46; x.strokeStyle = `rgba(${120 - k * 8},${80 - k * 6},${60 - k * 3},.9)`; x.lineWidth = 14 - k; x.beginPath(); x.ellipse(480, cy, rw, rh, 0, 0, TAU); x.stroke(); }
+    // the fire pressed flat under iron
+    glow(480, 380, 200, '255,140,40', .75); x.fillStyle = '#ffb040'; x.globalAlpha = .8; x.beginPath(); x.ellipse(480, 380, 150, 20, 0, 0, TAU); x.fill(); x.globalAlpha = 1;
+    x.strokeStyle = '#140c08'; x.lineWidth = 7; x.beginPath(); for (let k = -5; k <= 5; k++) { x.moveTo(480 + k * 26, 356); x.lineTo(480 + k * 26, 404); } x.moveTo(330, 380); x.lineTo(630, 380); x.stroke();
+    // and the sleeper under it, pale and huge
+    glow(480, 520, 260, '170,215,255', .6);
+    x.fillStyle = 'rgba(220,240,255,.55)'; x.beginPath(); x.ellipse(480, 540, 230, 52, 0, 0, TAU); x.fill();
+    x.fillStyle = 'rgba(240,250,255,.8)'; x.beginPath(); x.ellipse(400, 520, 46, 26, -.2, 0, TAU); x.fill();
+    x.strokeStyle = 'rgba(200,235,255,.9)'; x.lineWidth = 4; x.beginPath(); for (let k = 0; k < 5; k++) { x.moveTo(370 + k * 14, 500); x.lineTo(376 + k * 14, 478 - (k % 2) * 8); } x.stroke();
+    strokes(220, ['#1a2a40', '#2a1a14', '#3a2418', '#a8d0f0'], [0, 0, W, H], 60, 7, .3);
+    fig(npc('vessa'), 170, 300, 260, { rim: 'rgba(255,150,60,.6)' });
+    fig(hero, 800, 300, 230, { flip: 1, rim: 'rgba(255,150,60,.6)' });
+  } else {
+    wash([[0, '#1a2440'], [.35, '#6a3a3a'], [.7, '#e08a40'], [1, '#3a1a0c']], 0, 0, 0, H);
+    // the column of fire and the seven lights fanning north
+    const pts = [[70, 60], [210, 34], [340, 22], [480, 16], [620, 22], [750, 34], [890, 60]];
+    for (const [px, py] of pts) { x.strokeStyle = 'rgba(255,210,120,.55)'; x.lineWidth = 6; x.beginPath(); x.moveTo(480, 260); x.quadraticCurveTo((480 + px) / 2, 120, px, py); x.stroke(); glow(px, py, 34, '255,230,160', .95); }
+    glow(480, 300, 280, '255,170,70', .8);
+    x.fillStyle = '#ffd070'; x.beginPath(); x.moveTo(430, 600); x.quadraticCurveTo(450, 340, 480, 200); x.quadraticCurveTo(510, 340, 530, 600); x.closePath(); x.fill();
+    x.fillStyle = '#fff4c0'; x.beginPath(); x.moveTo(460, 600); x.quadraticCurveTo(470, 380, 480, 250); x.quadraticCurveTo(490, 380, 500, 600); x.closePath(); x.fill();
+    strokes(240, ['#ffb060', '#ffd890', '#c86030', '#40304a'], [0, 0, W, H], 70, 8, .28);
+    // the rim of the Rifts, dark against the light
+    x.fillStyle = '#140a06'; x.beginPath(); x.moveTo(0, 600); x.lineTo(0, 470); x.quadraticCurveTo(200, 440, 380, 480); x.lineTo(580, 480); x.quadraticCurveTo(760, 440, 960, 470); x.lineTo(960, 600); x.closePath(); x.fill();
+    const ally = wb(p) === 'ally';
+    fig(npc('vessa'), ally ? 180 : 230, 590, 230, { rim: 'rgba(255,200,110,.8)' });
+    if (ally) fig(npc('drogg'), 790, 590, 250, { flip: 1, rim: 'rgba(255,200,110,.8)' });
+    fig(hero, ally ? 640 : 700, 595, 250, { flip: 1, rim: 'rgba(255,200,110,.85)' });
+  }
+  // a varnish over everything: warm grade, canvas grain and a dark edge
+  x.globalCompositeOperation = 'soft-light'; wash([[0, 'rgba(255,190,120,.35)'], [1, 'rgba(60,30,90,.25)']], 0, 0, W, H); x.globalCompositeOperation = 'source-over';
+  for (let k = 0; k < 2600; k++) { x.fillStyle = r() < .5 ? 'rgba(255,240,220,.04)' : 'rgba(0,0,0,.05)'; x.fillRect(r() * W, r() * H, 2, 2); }
+  const v = x.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .85); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.65)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
 }
 
 // ---------- sound ----------
