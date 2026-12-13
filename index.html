@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612150310">
+<meta name="emberreach-build" content="202612160100">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -280,6 +280,10 @@ input[type=text]{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;bo
 .sw.on{outline:2.5px solid var(--gold);outline-offset:2px}
 .chip{min-height:32px;padding:3px 10px;border-radius:16px;border:1.5px solid var(--line);background:#120d0a;color:var(--ink);font:700 13px inherit;font-family:inherit}
 .chip.on{border-color:var(--gold);background:#3a2a12;color:var(--gold)}
+.jtabs{display:flex;gap:6px;margin:0 0 10px}.jtabs .chip{min-height:36px;padding:4px 14px;font-size:14px}
+.goal{display:flex;align-items:center;gap:10px;justify-content:space-between;border:1.5px solid var(--gold2);border-radius:10px;padding:8px 10px;margin:0 0 10px;background:#241a10}.goal .btn{min-height:40px;padding:4px 12px;white-space:nowrap;flex:none}
+.qtip{display:flex;align-items:center;gap:10px;border:1.5px solid var(--gold);border-radius:10px;padding:8px 10px;margin:0 0 10px;background:#2c2010;font-size:14px}.qtip button{flex:none;background:var(--gold);color:#1a1008;border:0;border-radius:8px;padding:6px 12px;font-weight:800;min-height:36px;white-space:nowrap}
+.tbtns small.tnext{color:#ffe9a8;opacity:1;margin-top:2px}
 @media (max-width:520px){.look{grid-template-columns:1fr;padding:10px}.lkPrev{grid-template-columns:auto 1fr;align-items:center;gap:8px;background:#1c140ef5;margin:-10px -10px 0;padding:10px;border-radius:12px 12px 0 0;border-bottom:1px solid var(--line)}.lkView,.lkTools{display:grid;grid-template-columns:1fr 1fr;gap:5px}.lkView .chip,.lkTools .btn{min-height:34px;font-size:12px;padding:2px 6px}}
 #death{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(#0006,#300a0acc)}
 #death .tbox b{font:800 40px Cinzel,serif;color:#ff8a7a;text-shadow:0 3px 0 #300}
@@ -3549,7 +3553,7 @@ const ISO = (() => {
     return { wins: wins.map(p => [(p[0] - VIEW.cx) * SC + W / 2, (p[1] - VIEW.cy) * SC + H / 2]), lamps: V.lamps };
   }
   function drawFade(x, dt) {
-    const f = VIEW.fade; if (!f) return; f.t += dt; const a = 1 - f.t / .35; if (a <= 0) { VIEW.fade = null; return; }
+    const f = VIEW.fade; if (!f) return; f.t += dt; const a = 1 - f.t / (f.dur || .35); if (a <= 0) { VIEW.fade = null; return; }
     x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = a; x.drawImage(f.img, 0, 0, VIEW.W, VIEW.H); x.globalAlpha = 1;
   }
   // a soft ground shadow for a character, cast the same way as the buildings
@@ -4689,6 +4693,7 @@ function populateMap(m) {
 }
 function initWorld() {
   G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto(); G.maps.lampvault = genLampVault();
+  phase1World(G.maps.world);
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -4896,6 +4901,7 @@ function slowMul(e) { let m = 1; for (const a of e.auras) if (a.type === 'slow')
 function dmgMult(src) { let m = 1; if (src.kind === 'player') { if (hasTal(src, 'fury') || hasTal(src, 'instinct') || hasTal(src, 'naturesgrace') || hasTal(src, 'assassin') || hasTal(src, 'zeal') || hasTal(src, 'elemental')) m *= 1.1; if (raceOf(src.look).id === 'orc') m *= 1.04; } if (src.enraged) m *= 1.15; return m; }
 function damage(src, tgt, amt, o = {}) {
   if (!tgt || tgt.dead || tgt.state === 'evade' || tgt.kind === 'npc') return 0;
+  if (src && src.kind === 'pet' && G.player && (G.player.flags.fedT || 0) > G.player.stats.play) amt *= 1.15;
   let crit = false;
   if (src && src.kind === 'player') { crit = Math.random() < src.crit + (o.critBonus || 0) + (getAura(src, 'combust') ? .3 : 0); if (crit) amt *= 2; }
   if (src) amt *= dmgMult(src);
@@ -4951,7 +4957,7 @@ function kill(t, src, credit) {
   if (credit) {
     p.stats.kills++;
     const xp = mobXP(p, t); if (xp) gainXP(p, xp);
-    questProgress(p, 'kill', t.key);
+    questProgress(p, 'kill', t.key); Board.progress(p, 'hunt', t.key);
     const loot = rollLoot(t, p);
     if (loot.gold) { p.gold += loot.gold; floatText(t.x, t.y - .6, '+' + loot.gold + 'g', '#ffd36a', 14); }
     for (const it of loot.items) addItem(p, it);
@@ -5127,6 +5133,7 @@ function updatePlayer(dt) {
   p.gcd = Math.max(0, p.gcd - dt);
   updateAuras(p, dt);
   if (p.dead) return;
+  if (G.flight) { flightTick(p, dt); return; }
   // resources
   const oc = !inCombat(p);
   if (p.cls === 'warden') { if (oc) p.res = Math.max(0, p.res - 4 * dt); }
@@ -5149,7 +5156,7 @@ function updatePlayer(dt) {
   }
   else if (!rooted(p) && joy) {
     if (G.input.toWorld) [mx, my] = G.input.toWorld(G.input.jx, G.input.jy); else { mx = G.input.jx; my = G.input.jy; } const L = Math.hypot(mx, my); const s = Math.min(1, L);
-    moveEnt(p, mx / L * spd * s * dt, my / L * spd * s * dt); p.path = null; p.approach = false; p.talkTo = null;
+    moveEnt(p, mx / L * spd * s * dt, my / L * spd * s * dt); p.path = null; p.approach = false; p.talkTo = null; G.travel = null;
     if (p.cast) cancelCast('Interrupted');
     p.moving = true;
   } else if (!rooted(p) && p.approach && p.target && !p.target.dead && !p.cast) {
@@ -5173,6 +5180,7 @@ function updatePlayer(dt) {
       if (c.id === 'home') { p.cds.home = 120; enterMap('world', 64.5, 74.5); UI.toast('You return to Brightwater', '#c0e0ff'); SFX.portal(); markSave(); }
       else if (c.id === 'tame') finishTame(c.target);
       else if (c.id === 'revive') { p.petDead = false; summonPet(.5); }
+      else if (c.id === 'herb') { const o = c.node; o.t = 60; Board.progress(p, 'gather', o.kind); burst(o.x, o.y, HERBS[o.kind].col, 12, 2); SFX.loot(); }
       else if (c.id === 'gather') { const o = c.node; o.t = 45; questProgress(p, 'gather'); burst(o.x, o.y, '#7affc0', 12, 2); SFX.loot(); }
       else if (c.id === 'use') finishUse(p, c);
       else doAbility(p, c.id, c.target);
@@ -5200,10 +5208,13 @@ function updatePlayer(dt) {
   if (p.cls === 'ranger' && p.target && isTameable(p.target) && dist(p, p.target) < 12 && !(p.cast && p.cast.id === 'tame')) { const t = p.target; G.ctx = { label: 'Tame', sub: t.name + (t.lvl > p.lvl ? ' (level ' + t.lvl + ')' : ''), fn: () => startTame(t) }; }
   for (const e of m.ents) if ((e.kind === 'npc') && dist(e, p) < bd) { bd = dist(e, p); G.ctx = { label: 'Talk', sub: e.name, fn: () => interact(e) }; }
   for (const o of m.objects) if (o.type === 'glowcap' && o.t <= 0 && Math.hypot(o.x - p.x, o.y - p.y) < 1.8) { G.ctx = { label: 'Gather', sub: 'Glowcap', fn: () => gather(o) }; }
+  for (const o of m.objects) if (o.type === 'herb' && o.t <= 0 && Math.hypot(o.x - p.x, o.y - p.y) < 1.8) { G.ctx = { label: 'Gather', sub: HERBS[o.kind].name, fn: () => gatherHerb(o) }; }
+  for (const o of m.objects) if (o.type === 'board' && Math.hypot(o.x - p.x, o.y - p.y) < 2.4) { G.ctx = { label: 'Read', sub: 'Hearth Board', fn: () => UIx.show('board') }; }
   for (const o of m.objects) if ((o.type === 'beacon' || o.type === 'spot') && Math.hypot(o.x - p.x, o.y - p.y) < 2.6) { const q = QUESTS.find(q => q.type === 'use' && q.use === o.id && qState(p, q.id) === 'active' && (!q.after || qDone(p, q.after))); if (q) G.ctx = { label: q.verb, sub: o.type === 'spot' ? o.name : BEACONS[o.id].name, fn: () => useBeacon(o, q), use: 1 }; }
   for (const po of m.portals) if (Math.hypot(po.x - p.x, po.y - p.y) < 2.2 && !(G.ctx && G.ctx.use) && !(po.secret && !qDone(p, po.needQ))) { G.ctx = { label: po.verb || (po.to !== 'world' ? 'Enter' : 'Leave'), sub: po.label + (po.minLvl && p.lvl < (po.sugLvl || 9) ? ` (level ${po.sugLvl || 9} suggested)` : ''), fn: () => { if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a'); if (po.needQ && !['done', 'turned'].includes(qState(p, po.needQ))) return UI.toast(po.needMsg, '#9ad8ff'); enterMap(po.to, po.tx, po.ty); SFX.portal(); markSave(); } }; }
+  if (!G.ctx) { const f = flightHere(p); if (f) G.ctx = { label: 'Fly', sub: 'Gryphon flights', fn: () => UIx.show('flights') }; }
 }
-function cancelCast(msg) { const p = G.player; if (!p.cast) return; if (p.cast.id !== 'home' && p.cast.id !== 'gather' && p.cast.id !== 'use') p.gcd = 0; p.cast = null; if (msg) floatText(p.x, p.y - 1.4, msg, '#ffb0a0', 12); }
+function cancelCast(msg) { const p = G.player; if (!p.cast) return; if (p.cast.id !== 'home' && p.cast.id !== 'gather' && p.cast.id !== 'herb' && p.cast.id !== 'use') p.gcd = 0; p.cast = null; if (msg) floatText(p.x, p.y - 1.4, msg, '#ffb0a0', 12); }
 // ---- story: 'use' quests ask you to search or light a beacon (see BEACONS and STORY.md)
 function useBeacon(o, q) {
   const p = G.player;
@@ -5248,7 +5259,7 @@ function updateMob(e, dt) {
   e.anim += dt * (e.moving ? 8 : 2); e.moving = false;
   const spd = e.spd * slowMul(e);
   if (e.state === 'idle') {
-    if (!p.dead && p.mapId === m.id && Net.mayAggro(e)) {
+    if (!p.dead && !p.flying && p.mapId === m.id && Net.mayAggro(e)) {
       const ag = e.def.boss ? 7 : clamp(4.6 + (e.lvl - p.lvl) * .6, 2.2, 8);
       if (dist(e, p) < ag && (!e.def.boss || inBossRoom(p))) { enterCombat(e); if (e.def.boss) { UI.banner('Vargoth the Bone Warden', '"Who dares wake the Warden?"'); SFX.boss(); } return; }
     }
@@ -5321,7 +5332,7 @@ function updateVillager(v, dt) {
 function update(dt) {
   G.t += dt; const p = G.player, m = G.map;
   for (let i = G_TIMERS.length - 1; i >= 0; i--) { G_TIMERS[i].t -= dt; if (G_TIMERS[i].t <= 0) { const f = G_TIMERS[i].fn; G_TIMERS.splice(i, 1); f(); } }
-  updatePlayer(dt);
+  updatePlayer(dt); if (G.travel) travelTick(p, dt);
   for (const e of m.ents) { if (e.kind === 'mob') updateMob(e, dt); else if (e.kind === 'pet') updatePet(e, dt); else if (e.kind === 'villager') updateVillager(e, dt); else if (e.kind === 'npc') { npcPlace(e); e.anim += dt; e.facing = p.x >= e.x ? 1 : -1; } }
   // drop dead summoned adds
   m.ents = m.ents.filter(e => !(e.key === 'risen' && e.dead && e.deadT > 3) && !(e.kind === 'pet' && e.dead && e.deadT > 4));
@@ -5362,7 +5373,7 @@ const SAVE_KEY = 'emberreach-save-1';
 function markSave() { G.dirty = true; }
 function serialize() {
   const p = G.player;
-  return { v: 1, t: Date.now(), cls: p.cls, name: p.name, lvl: p.lvl, xp: p.xp, gold: p.gold, hp: Math.round(p.hp), res: Math.round(p.res), map: INTERIOR_EXIT[p.mapId] ? 'world' : p.mapId, x: INTERIOR_EXIT[p.mapId] ? INTERIOR_EXIT[p.mapId][0] : +p.x.toFixed(2), y: INTERIOR_EXIT[p.mapId] ? INTERIOR_EXIT[p.mapId][1] : +p.y.toFixed(2), q: p.q, qrew: p.qrew, equip: p.equip, bags: p.bags, potions: p.potions, talents: p.talents, stats: p.stats, explored: p.explored.join(''), flags: p.flags, look: p.look, pets: p.pets, petIdx: p.petIdx, petOut: p.petOut, petDead: p.petDead, petHpF: G.pet && !G.pet.dead ? +(G.pet.hp / G.pet.maxhp).toFixed(2) : p.petHpF, journal: p.journal, realm: p.realm || null, ev: p.ev || [], uid: UID, hid: p.hid, roster: (G.roster || []).map(bareSave) };
+  return { v: 1, t: Date.now(), cls: p.cls, name: p.name, lvl: p.lvl, xp: p.xp, gold: p.gold, hp: Math.round(p.hp), res: Math.round(p.res), map: INTERIOR_EXIT[p.mapId] ? 'world' : p.mapId, x: INTERIOR_EXIT[p.mapId] ? INTERIOR_EXIT[p.mapId][0] : +(G.flight ? G.flight.f.x : p.x).toFixed(2), y: INTERIOR_EXIT[p.mapId] ? INTERIOR_EXIT[p.mapId][1] : +(G.flight ? G.flight.f.y : p.y).toFixed(2), q: p.q, qrew: p.qrew, equip: p.equip, bags: p.bags, potions: p.potions, talents: p.talents, stats: p.stats, explored: p.explored.join(''), flags: p.flags, look: p.look, pets: p.pets, petIdx: p.petIdx, petOut: p.petOut, petDead: p.petDead, petHpF: G.pet && !G.pet.dead ? +(G.pet.hp / G.pet.maxhp).toFixed(2) : p.petHpF, journal: p.journal, realm: p.realm || null, ev: p.ev || [], uid: UID, hid: p.hid, roster: (G.roster || []).map(bareSave) };
 }
 function deserialize(d) {
   UID = Math.max(UID, d.uid || 1000);
@@ -6967,6 +6978,473 @@ Object.assign(UIx, {
   };
 }
 
+
+// ---------- gryphon flights ----------
+// Aldo Featherstone's gryphons carry riders between Brightwater and every beacon that burns again.
+// A burning beacon is what guides them, so each relit beacon opens its own landing.
+const FLIGHTS = [
+  { id: 'town', name: 'Brightwater', sub: 'Aldo\'s roost', x: 75.5, y: 66.6 },
+  { id: 'emberwatch', name: 'Old Emberwatch', sub: 'Goldenreach Meadows', x: 80.5, y: 55.5, beacon: 'emberwatch' },
+  { id: 'greenflame', name: 'The Elder Stones', sub: 'Whisperwood', x: 48.5, y: 25.5, beacon: 'greenflame' },
+  { id: 'ridgefire', name: 'Coalbeard Delve', sub: 'Sootcap Ridge', x: 19.5, y: 26.5, beacon: 'ridgefire' },
+  { id: 'mirelight', name: 'The Mirelight Pool', sub: 'Mirefen', x: 111, y: 90, beacon: 'mirelight' },
+  { id: 'gravewatch', name: 'The Crypt Gate', sub: 'Gravewatch Hollow', x: 108.6, y: 20.5, beacon: 'gravewatch' },
+];
+const flightsOpen = p => !!p && beaconLit(p, 'emberwatch');
+const flightOpen = (p, f) => flightsOpen(p) && (!f.beacon || beaconLit(p, f.beacon));
+// move each landing to the nearest spot a hero can stand on, in case the world around it changed
+function fixLandings(m) {
+  for (const f of FLIGHTS) {
+    if (canStand(m, f.x, f.y, .3)) continue;
+    let best = null, bd = 1e9;
+    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { const x = Math.floor(f.x) + dx + .5, y = Math.floor(f.y) + dy + .5, d = Math.hypot(dx, dy); if (d < bd && canStand(m, x, y, .3)) { bd = d; best = [x, y]; } }
+    if (best) { f.x = best[0]; f.y = best[1]; }
+  }
+}
+// the landing the hero is standing at, if any
+function flightHere(p) {
+  if (!flightsOpen(p) || p.dead) return null;
+  if (p.mapId === 'world') return FLIGHTS.find(f => flightOpen(p, f) && Math.hypot(f.x - p.x, f.y - p.y) < 3.5) || null;
+  if (p.mapId === 'lampvault' && beaconLit(p, 'gravewatch') && Math.hypot(15.5 - p.x, 4.6 - p.y) < 3.5) return FLIGHTS.find(f => f.id === 'gravewatch');
+  return null;
+}
+function startFlight(f, then) {
+  const p = G.player; if (!p || p.dead || G.flight) return false;
+  if (inCombat(p)) { UI.toast('Can\'t fly in combat', '#ff6a5a'); return false; }
+  UIx.close();
+  if (p.mapId !== 'world') { const g = FLIGHTS.find(x => x.id === 'gravewatch'); enterMap('world', g.x, g.y); }
+  p.cast = null; p.path = null; p.target = null; p.attacking = false; p.approach = false; p.talkTo = null; p.queued = null; p.moving = false;
+  const pt = G.pet; if (pt) G.map.ents = G.map.ents.filter(e => e !== pt);
+  // a short hop is flown the whole way; a long one climbs out of sight, then glides down over the landing,
+  // so the phone only has to draw the two ends of the trip
+  const d = Math.hypot(f.x - p.x, f.y - p.y), ux = (f.x - p.x) / (d || 1), uy = (f.y - p.y) / (d || 1), long = d > 22;
+  G.flight = { t: 0, dur: long ? 4 : clamp(2.4 + d / 10, 2.6, 4.6), long, ux, uy, d, ax: p.x, ay: p.y, f, then, h: 0 };
+  p.flying = true; SFX.flap && SFX.flap(); UI.toast('Skyla carries you to ' + f.name, '#c0e0ff');
+  return true;
+}
+function flightTick(p, dt) {
+  const F = G.flight; F.t += dt; G.ctx = null; p.moving = false;
+  const s = clamp(F.t / F.dur, 0, 1);
+  if (!F.long) { const e = s < .5 ? 2 * s * s : 1 - Math.pow(-2 * s + 2, 2) / 2; p.x = lerp(F.ax, F.f.x, e); p.y = lerp(F.ay, F.f.y, e); }
+  else if (F.t < 1.6) { const k = F.t / 1.6, e = k * k * 6; p.x = F.ax + F.ux * e; p.y = F.ay + F.uy * e; }
+  else {
+    if (!F.hop) {
+      F.hop = 1; let snap = null; try { snap = mkCanvas(R.W, R.H); snap.getContext('2d').drawImage(R.c, 0, 0); } catch (e) { snap = null; }
+      if (snap) ISO.VIEW.fade = { img: snap, t: 0, dur: .8 };
+      F.bx = F.f.x - F.ux * 9; F.by = F.f.y - F.uy * 9; G.cam.x = F.bx; G.cam.y = F.by;
+    }
+    const k = clamp((F.t - 1.6) / (F.dur - 1.6), 0, 1), e = 1 - Math.pow(1 - k, 2); p.x = lerp(F.bx, F.f.x, e); p.y = lerp(F.by, F.f.y, e);
+  }
+  F.h = clamp(Math.min(F.t / .8, (F.dur - F.t) / .9), 0, 1);
+  if (Math.random() < .06 * F.h) SFX.flap && SFX.flap(true);
+  if (s >= 1) {
+    const f = F.f, then = F.then; G.flight = null; p.flying = false;
+    enterMap('world', f.x, f.y); SFX.flap && SFX.flap(); burst(f.x, f.y, '#f0e0c0', 10, 1.5);
+    UI.zone(f.name, f.sub); markSave();
+    if (then) setTimeoutG(.3, then);
+  }
+}
+function drawFlight(c, m) {
+  const p = G.player, F = G.flight; if (!p || !F) return;
+  const z = heightAt(m, p.x, p.y), q = ISO.worldPx(p.x, p.y, z), lift = F.h * 110 + Math.sin(G.t * 3) * 4 * F.h;
+  if (!F.gr) { F.gr = makeMob({ mob: 'gryphon', x: p.x, y: p.y, lv: [5, 5] }); F.gr.state = 'idle'; F.gr.def = Object.assign({}, F.gr.def, { sc: 1.9 }); }
+  const gr = F.gr; gr.x = p.x; gr.y = p.y; gr.moving = F.h < 1; gr.anim = (gr.anim || 0) + (G.rdt || .016) * 9;
+  faceUpdate(p, null); gr._sf = p._sf; gr._bk = p._bk; gr.facing = p.facing;
+  c.save(); c.fillStyle = `rgba(20,14,10,${.32 - F.h * .12})`; c.beginPath(); c.ellipse(q[0], q[1], 30 - F.h * 8, 12 - F.h * 3, 0, 0, TAU); c.fill(); c.restore();
+  const gsp = spriteFor(gr), psp = spriteFor(p), sy = q[1] - lift, cs = ISO.charShadow;
+  ISO.charShadow = () => { };
+  try { if (gsp && gsp.fig) drawEntIso(c, gr, gsp, q[0], sy); if (psp && psp.fig) drawEntIso(c, p, psp, q[0], sy - (gsp && gsp.fig ? entH(gr, gsp) * .4 : 0)); }
+  finally { ISO.charShadow = cs; }
+}
+
+// ---------- the Hearth Board ----------
+// A notice board in Brightwater's square with three small jobs a day: a hunt, a gathering and a delivery.
+const BOARD_POS = { x: 61.5, y: 73.5 };
+const HERBS = {
+  sunpetal: { name: 'Sunpetal', reg: 'meadow', lvl: 2, col: '#ffd84a', mid: '#f08a20', leaf: '#6aa040' },
+  mossbloom: { name: 'Mossbloom', reg: 'forest', lvl: 4, col: '#a8d8ff', mid: '#5a7ad0', leaf: '#3f7a3a' },
+  emberroot: { name: 'Emberroot', reg: 'ridge', lvl: 6, col: '#ff7a3a', mid: '#ffd36a', leaf: '#7a6a3a' },
+};
+const DELIVER_TO = ['odo', 'wren', 'dalla', 'tamsin', 'pell', 'brenna', 'flightmaster', 'rosa', 'pim', 'elra'];
+const PARCELS = ['a sealed letter', 'a jar of honey', 'a bundle of candles', 'a mended cloak', 'a pouch of seeds', 'a sack of flour', 'a whetstone', 'a basket of eggs'];
+// the board, the herb patches and the flight landings: placed after the world is built, with their own seed, so nothing else moves
+function phase1World(m) {
+  m.objects.push({ type: 'board', x: BOARD_POS.x, y: BOARD_POS.y }); m.solid[idx(m, Math.floor(BOARD_POS.x), Math.floor(BOARD_POS.y))] = 1;
+  const r = mulberry32(4471), near = (x, y, d) => m.objects.some(o => Math.hypot(o.x - x, o.y - y) < d) || m.portals.some(o => Math.hypot(o.x - x, o.y - y) < 3) || NPCS.some(n => n.map === 'world' && Math.hypot(n.x - x, n.y - y) < 3);
+  for (const k in HERBS) {
+    let n = 0, tries = 0;
+    while (n < 10 && tries++ < 4000) {
+      const x = Math.floor(r() * m.w), y = Math.floor(r() * m.h);
+      if (!inB(m, x, y) || m.solid[idx(m, x, y)] || m.regionAt(x, y) !== HERBS[k].reg || !canStand(m, x + .5, y + .5, .3) || near(x + .5, y + .5, 4)) continue;
+      m.objects.push({ type: 'herb', kind: k, x: x + .5, y: y + .5, t: 0 }); n++;
+    }
+  }
+  fixLandings(m);
+}
+function gatherHerb(o) {
+  const p = G.player, H = HERBS[o.kind], b = Board.get(p), t = b && b.t.find(t => t.k === 'gather' && t.herb === o.kind && t.n < t.c);
+  if (!t) return UI.toast(b ? 'The Hearth Board has no call for ' + H.name + ' today' : 'Someone in Brightwater might want ' + H.name, '#ccc');
+  if (inCombat(p)) return UI.toast('Can\'t gather in combat', '#ff6a5a');
+  p.cast = { id: 'herb', t: 0, total: 1.4, name: 'Gathering', node: o };
+}
+const Board = {
+  today() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); },
+  get(p) {
+    if (!p || p.lvl < 2) return null;
+    const day = this.today(); let b = p.flags.board;
+    if (!b || b.day !== day) { b = p.flags.board = this.roll(p, day); markSave(); }
+    return b;
+  },
+  roll(p, day) {
+    let h = 2166136261; for (const ch of day + '|' + (p.hid || p.name)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    const r = mulberry32(h), pk = a => a[Math.floor(r() * a.length)];
+    const counts = {};
+    for (const s of G.maps.world.spawns) {
+      const d = MOBS[s.mob]; if (!d || d.boss || d.elite || d.rare || d.noxp || (s.gone && s.gone(p))) continue;
+      const lv = s.lv || [d.lv, d.lv]; if (!lv[0] || lv[1] < p.lvl - 2 || lv[0] > p.lvl) continue;
+      counts[s.mob] = (counts[s.mob] || 0) + 1;
+    }
+    let keys = Object.keys(counts).filter(k => counts[k] >= 3).sort(); if (!keys.length) keys = ['boar'];
+    const herbs = Object.keys(HERBS).filter(k => p.lvl >= HERBS[k].lvl);
+    return { day, t: [{ k: 'hunt', mob: pk(keys), n: 0, c: 6 }, { k: 'gather', herb: pk(herbs.length ? herbs : ['sunpetal']), n: 0, c: 4 }, { k: 'deliver', to: pk(DELIVER_TO), what: pk(PARCELS), n: 0, c: 1 }], bonus: 0 };
+  },
+  name(t) {
+    if (t.k === 'hunt') return 'Hunt ' + MOBS[t.mob].name + ' ×' + t.c;
+    if (t.k === 'gather') return 'Gather ' + HERBS[t.herb].name + ' ×' + t.c;
+    return 'Take ' + t.what + ' to ' + NPCS.find(n => n.id === t.to).name;
+  },
+  where(t) {
+    const m = G.maps.world;
+    if (t.k === 'hunt') { const s = m.spawns.find(s => s.mob === t.mob); return s ? 'They roam ' + this.regionName(m.regionAt(Math.floor(s.x), Math.floor(s.y))) + '.' : ''; }
+    if (t.k === 'gather') return 'It grows ' + this.regionName(HERBS[t.herb].reg) + '.';
+    const n = NPCS.find(n => n.id === t.to); return n.map === 'world' ? n.title + '.' : n.title + ', indoors.';
+  },
+  regionName(r) { const R = REGIONS[r]; return R ? 'in ' + R.name.replace(/^The /, 'the ') : 'nearby'; },
+  reward(p) { return { xp: p.lvl >= MAX_LVL ? 0 : Math.round(XP_NEED[p.lvl] * .12), gold: 6 + p.lvl * 3 + (p.lvl >= MAX_LVL ? 10 : 0) }; },
+  progress(p, k, key) {
+    const b = p && p.flags && p.flags.board; if (!b || b.day !== this.today()) return;
+    const t = b.t.find(t => t.k === k && t.n < t.c && (k !== 'hunt' || t.mob === key) && (k !== 'gather' || t.herb === key) && (k !== 'deliver' || t.to === key)); if (!t) return;
+    t.n++; markSave();
+    if (t.n < t.c) { UI.toast('Hearth Board: ' + (k === 'hunt' ? MOBS[t.mob].name : HERBS[t.herb].name) + ' ' + t.n + '/' + t.c, '#f0d8a0'); return; }
+    const rw = this.reward(p);
+    p.gold += rw.gold; p.flags.treats = (p.flags.treats || 0) + 1; if (rw.xp) gainXP(p, rw.xp);
+    SFX.complete(); UI.toast('Board job done: ' + (rw.xp ? rw.xp + ' XP, ' : '') + rw.gold + ' gold and a pet treat', '#ffd36a');
+    if (!b.bonus && b.t.every(x => x.n >= x.c)) {
+      b.bonus = 1; const g2 = 10 + p.lvl * 4; p.gold += g2; p.flags.treats++;
+      setTimeoutG(1.4, () => { UI.banner && UI.banner('Hearth Board cleared', 'Bonus: ' + g2 + ' gold and another treat'); SFX.level(); });
+    }
+    if (UIx.open === 'board') UIx.renderBoard();
+  },
+};
+
+// ---------- Continue: take the hero to their next goal ----------
+const npcName = id => { const n = NPCS.find(n => n.id === id); return n ? n.name : id; };
+function useSpot(id) { for (const k in G.maps) { const o = G.maps[k].objects.find(o => o.id === id); if (o) return { x: o.x, y: o.y, map: k }; } return null; }
+// the hero's next step, in words, and where it is
+function goalInfo(p) {
+  for (const q of QUESTS) {
+    const st = qState(p, q.id);
+    if (st === 'done') { const n = NPCS.find(n => n.id === q.turnin); return { text: 'Return to ' + n.name, x: n.x, y: n.y, map: n.map, npc: n.id }; }
+    if (st === 'active') {
+      if (q.type === 'talk') { const n = NPCS.find(n => n.id === q.turnin); return { text: 'Talk to ' + n.name, x: n.x, y: n.y, map: n.map, npc: n.id }; }
+      if (q.type === 'use' && q.use && (!q.after || qDone(p, q.after))) { const s = useSpot(q.use); if (s) return { text: q.obj, ...s, spot: 1 }; }
+      if (q.area) return { text: q.obj, x: q.area.x, y: q.area.y, map: q.area.map || 'world', r: q.area.r };
+    }
+  }
+  for (const q of QUESTS) if (canAccept(p, q)) { const n = NPCS.find(n => n.id === q.giver); return { text: 'See ' + n.name + ' about ' + q.name, x: n.x, y: n.y, map: n.map, npc: n.id }; }
+  const b = Board.get(p); if (b && b.t.some(t => t.n < t.c)) return { text: 'Check the Hearth Board in Brightwater', x: BOARD_POS.x, y: BOARD_POS.y + 1, map: 'world', board: 1 };
+  return null;
+}
+function goToGoal(quiet) {
+  const p = G.player; if (!p || p.dead) return;
+  const g = goalInfo(p); if (!g) { if (!quiet) UI.toast('Nothing to head for right now', '#ccc'); return; }
+  if (inCombat(p)) return UI.toast('Finish the fight first', '#ff6a5a');
+  G.travel = { g, t: 0, fails: 0, flew: false };
+  UI.toast('Heading out: ' + g.text + '. Move to stop.', '#c0e0ff');
+}
+function travelTick(p, dt) {
+  const T = G.travel; if (!T || G.flight) return;
+  if (p.dead || G.mode !== 'play') { G.travel = null; return; }
+  if (inCombat(p)) { G.travel = null; UI.toast('Travel stopped: something attacked you', '#ff6a5a'); return; }
+  if (p.cast) return;
+  T.t -= dt; if (T.t > 0) return; T.t = .3;
+  const g = T.g, m = G.map;
+  // on the overworld, take a gryphon when that is much shorter
+  if (m.id === 'world' && !T.flew && flightsOpen(p)) {
+    T.flew = true; const w = goalOn(g, m);
+    if (w) {
+      const direct = Math.hypot(w.x - p.x, w.y - p.y); let best = null, bc = direct * .7;
+      const from = FLIGHTS.filter(f => flightOpen(p, f)).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      if (from) for (const f of FLIGHTS) if (f !== from && flightOpen(p, f)) { const c = Math.hypot(from.x - p.x, from.y - p.y) + Math.hypot(w.x - f.x, w.y - f.y) + 10; if (c < bc) { bc = c; best = f; } }
+      if (best && direct > 30) T.via = { from, to: best };
+    }
+  }
+  if (T.via) {
+    const A = T.via.from;
+    if (Math.hypot(A.x - p.x, A.y - p.y) < 2.5) { const to = T.via.to; T.via = null; G.travel = null; if (startFlight(to, () => { if (!G.travel) { G.travel = T; T.t = 0; } })) return; G.travel = T; return; }
+    return travelWalk(p, T, A.x, A.y);
+  }
+  const w = goalOn(g, m);
+  if (!w) { G.travel = null; UI.toast('I can\'t find the way from here', '#ccc'); return; }
+  const here = Math.hypot(w.x - p.x, w.y - p.y);
+  if (m.id === g.map) {
+    const reach = g.npc ? 2.2 : g.r ? Math.min(g.r * .5, 5) : 2;
+    if (here < reach) {
+      G.travel = null; p.path = null;
+      if (g.npc) { const n = m.ents.find(e => e.kind === 'npc' && e.def.id === g.npc); if (n) { interact(n); return; } }
+      if (g.board) { UIx.show('board'); return; }
+      UI.toast('You\'re here: ' + g.text, '#ffd36a'); return;
+    }
+  } else if (here < 1.9) {
+    const po = m.portals.find(o => Math.abs(o.x - w.x) < .01 && Math.abs(o.y - w.y) < .01);
+    if (po) {
+      if (po.needQ && !['done', 'turned'].includes(qState(p, po.needQ))) { G.travel = null; return UI.toast(po.needMsg, '#9ad8ff'); }
+      enterMap(po.to, po.tx, po.ty); SFX.portal(); markSave(); T.t = .5; return;
+    }
+  }
+  travelWalk(p, T, w.x, w.y);
+}
+function travelWalk(p, T, x, y) {
+  if (p.path && p.path.length && T.to && Math.hypot(T.to[0] - x, T.to[1] - y) < .5) return;
+  let path = findPath(G.map, p.x, p.y, x, y, 60000);
+  // a goal in water or thick wood: walk to the nearest reachable ground around it
+  for (let k = 1; !path && k <= 3; k++) for (let a = 0; a < 8 && !path; a++) path = findPath(G.map, p.x, p.y, x + Math.cos(a * TAU / 8) * k * 2, y + Math.sin(a * TAU / 8) * k * 2, 60000);
+  if (!path) { if (++T.fails > 3) { G.travel = null; UI.toast('I can\'t find the way from here', '#ccc'); } return; }
+  p.path = path; p.approach = false; p.talkTo = null; T.to = [x, y];
+}
+
+// ---------- the Warden's Journal ----------
+const ACT_RECAPS = {
+  1: { name: 'Act I: The Dimming', text: 'The Hearth in Brightwater was guttering, and Keeper Ashvale sent you to Old Emberwatch, the first beacon to go dark. The watchman\'s log led you to the First Warden\'s Barrow, where you won the Ember Lantern from Aldric\'s sentinel and carried its living coal back up the tower. In the Whisperwood you cut the broodmother\'s webs from the Elder Stones and relit the Greenflame. Then Lirien told you the third light, the Ridgefire, had been carried off by soot-faced goblins.' },
+  2: { name: 'Act II: Soot and Stone', text: 'Grukka Ashtusk, an orc exiled for refusing to steal fire, helped you break the Sootcap camp and bring down Chief Mukkle. Chained beside his bonfire was Hollis Brand, the Emberwatch watchman everyone thought was dead. He had given the goblins the Ridgefire to save it from the Pale, and they made him its prisoner. You freed him, went down into frozen Coalbeard Delve with Thane Borrik, destroyed the Rimebound Forgeguard and relit the Ridgefire.' },
+  3: { name: 'Act III: The Mirelight', text: 'Green-white light glowed under the Mirefen at night. Old Grell was evasive, but the drowned dead knew his name, and someone had kept the Old Weir greased for forty years. Under the pool, past the Tidewraith, you found the Mirelight still burning, and beside it Grell\'s own letter: he drowned the light himself, to keep it from his master, Captain Vargoth. You relit the Mirelight on the tower\'s crown, and Grell sent the truth to Brother Tamsin: the Bone Warden is their own captain.' },
+  4: { name: 'Act IV: The Last Keeper', text: 'Vargoth\'s binding circle needed a keeper, and without the Mirelight it had been burning him. You defeated the Bone Warden, and Grell stepped into the circle to take his master\'s place, so Vargoth could rest. Under the crypt you destroyed the Rimeheart and lit the Gravewatch Lamp, a fifth light fed by a flue from the Cinder Rifts. The air in that flue is cold. The Firstflame itself is cooling, and someone has to go south.' },
+};
+function actState(p, a) {
+  const qs = QUESTS.filter(q => q.story && q.act === a), done = qs.filter(q => qState(p, q.id) === 'turned').length;
+  return { qs, done, all: qs.length && done === qs.length, started: qs.some(q => p.q[q.id]) };
+}
+
+// ---------- music ----------
+// Soft looping tunes, composed in code as the game runs: one mood for each part of the world.
+const MODES = { ion: [0, 2, 4, 5, 7, 9, 11], dor: [0, 2, 3, 5, 7, 9, 10], aeo: [0, 2, 3, 5, 7, 8, 10], phr: [0, 1, 3, 5, 7, 8, 10], lyd: [0, 2, 4, 6, 7, 9, 11], mix: [0, 2, 4, 5, 7, 9, 10], hmin: [0, 2, 3, 5, 7, 8, 11] };
+const MUSIC = {
+  on: true, cur: null, bus: null, out: null, next: 0, step: 0, bar: 0, motif: null, seed: 1,
+  T: {
+    title: { mode: 'lyd', root: 60, bpm: 66, prog: [0, 1, 0, 4], lead: 'sine', pad: 'sine', dens: .3, bass: 'sine', vol: 1 },
+    town: { mode: 'ion', root: 60, bpm: 86, prog: [0, 4, 5, 3], lead: 'triangle', pad: 'sine', dens: .5, bass: 'triangle', vol: 1 },
+    meadow: { mode: 'mix', root: 62, bpm: 92, prog: [0, 3, 0, 6], lead: 'triangle', pad: 'sine', dens: .55, bass: 'triangle', vol: .95 },
+    forest: { mode: 'dor', root: 62, bpm: 72, prog: [0, 3, 0, 6], lead: 'sine', pad: 'triangle', dens: .4, bass: 'sine', vol: 1, chime: 1 },
+    ridge: { mode: 'aeo', root: 57, bpm: 76, prog: [0, 5, 6, 0], lead: 'triangle', pad: 'sine', dens: .4, bass: 'triangle', vol: 1, perc: 'soft' },
+    swamp: { mode: 'phr', root: 64, bpm: 60, prog: [0, 1, 0, 6], lead: 'sine', pad: 'triangle', dens: .25, bass: 'sine', vol: 1 },
+    grave: { mode: 'hmin', root: 62, bpm: 58, prog: [0, 5, 3, 4], lead: 'sine', pad: 'triangle', dens: .3, bass: 'sine', vol: 1, chime: 1 },
+    dungeon: { mode: 'hmin', root: 57, bpm: 64, prog: [0, 5, 4, 0], lead: 'triangle', pad: 'sawtooth', dens: .3, bass: 'sine', vol: .9, drone: 1 },
+    interior: { mode: 'ion', root: 65, bpm: 104, prog: [0, 3, 4, 0], lead: 'triangle', pad: 'sine', dens: .65, bass: 'triangle', vol: .85, walk: 1 },
+    boss: { mode: 'hmin', root: 52, bpm: 132, prog: [0, 0, 5, 4], lead: 'sawtooth', pad: 'sawtooth', dens: .6, bass: 'sawtooth', vol: .9, perc: 'drive' },
+  },
+  init() { try { this.on = localStorage.getItem('emberreach-music') !== '0'; } catch (e) { } },
+  set(on) { this.on = on; try { localStorage.setItem('emberreach-music', on ? '1' : '0'); } catch (e) { } if (!on) this.stop(); },
+  zone() {
+    if (G.mode !== 'play' || !G.player || !G.map) return 'title';
+    const p = G.player, m = G.map;
+    if (inCombat(p) && m.ents.some(e => e.kind === 'mob' && !e.dead && e.def.boss && e.state === 'combat')) return 'boss';
+    if (m.id === 'world') return { town: 'town', meadow: 'meadow', forest: 'forest', ridge: 'ridge', swamp: 'swamp', grave: 'grave', river: 'meadow' }[G.region] || this.cur || 'meadow';
+    if (['inn', 'cellar', 'shop', 'chapel', 'cottage', 'pim'].includes(m.id)) return 'interior';
+    return 'dungeon';
+  },
+  stop() { const a = SFXx.ac; if (this.bus && a) { const b = this.bus; b.gain.setTargetAtTime(0, a.currentTime, .4); setTimeout(() => { try { b.disconnect(); } catch (e) { } }, 3000); } this.bus = null; this.cur = null; },
+  tick() {
+    const a = SFXx.ac; if (!a || a.state !== 'running') return;
+    if (!G.sound || !this.on || document.hidden) { if (this.bus) this.stop(); return; }
+    if (!this.out) {
+      this.out = a.createGain(); this.out.gain.value = .5;
+      const dl = a.createDelay(1), fb = a.createGain(), wet = a.createGain(); dl.delayTime.value = .36; fb.gain.value = .28; wet.gain.value = .22;
+      this.out.connect(a.destination); this.fx = a.createGain(); this.fx.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(this.out);
+    }
+    const want = this.zone();
+    if (want !== this.cur) {
+      if (this.bus) this.stop();
+      this.cur = want; this.bus = a.createGain(); this.bus.gain.setValueAtTime(0, a.currentTime); this.bus.gain.linearRampToValueAtTime(this.T[want].vol, a.currentTime + 2);
+      this.bus.connect(this.out); this.bus.connect(this.fx);
+      this.step = 0; this.bar = 0; this.motif = null; this.seed = (this.seed * 7 + 13) | 0; this.next = a.currentTime + .1;
+    }
+    if (this.next < a.currentTime - .5) this.next = a.currentTime + .05;
+    const T = this.T[this.cur], sd = 30 / T.bpm;
+    while (this.next < a.currentTime + .3) { this.play(T, this.next, sd); this.next += sd; this.step++; if (this.step % 8 === 0) this.bar++; }
+  },
+  note(f, t, dur, type, vol, att = .01) {
+    const a = SFXx.ac, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+    if (type === 'sawtooth' || type === 'square') { const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; o.connect(lp); lp.connect(g); } else o.connect(g);
+    g.connect(this.bus); o.start(t); o.stop(t + dur + .05);
+  },
+  hit(t, kind) {
+    const a = SFXx.ac; if (!SFXx.nb) SFXx.noise(.01, 0.0001);
+    if (kind === 'kick') { const o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(40, t + .15); g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g); g.connect(this.bus); o.start(t); o.stop(t + .25); return; }
+    if (!SFXx.nb) return; const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = SFXx.nb;
+    f.type = kind === 'hat' ? 'highpass' : 'bandpass'; f.frequency.value = kind === 'hat' ? 6000 : 900; g.gain.setValueAtTime(kind === 'hat' ? .025 : .06, t); g.gain.exponentialRampToValueAtTime(.001, t + (kind === 'hat' ? .05 : .12));
+    s.connect(f); f.connect(g); g.connect(this.bus); s.start(t, Math.random() * .5); s.stop(t + .2);
+  },
+  play(T, t, sd) {
+    const M = MODES[T.mode], s = this.step % 8, deg = d => T.root + 12 * Math.floor(d / 7) + M[((d % 7) + 7) % 7], hz = n => 440 * Math.pow(2, (n - 69) / 12);
+    const ch = T.prog[this.bar % T.prog.length];
+    if (s === 0) {
+      for (const k of [0, 2, 4]) this.note(hz(deg(ch + k) - 12), t, sd * 8.6, T.pad, T.pad === 'sawtooth' ? .018 : .03, sd * 2.5);
+      if (T.drone) this.note(hz(T.root - 24), t, sd * 8.6, 'sine', .05, sd * 3);
+      if (this.bar % 4 === 0 || !this.motif) {
+        // a new two-bar phrase every few bars, played twice so it sticks
+        const r = mulberry32(this.seed + this.bar * 31); this.motif = [];
+        let d = 4; for (let i = 0; i < 16; i++) { if (r() < T.dens * (i % 2 ? .6 : 1.2)) { d = clamp(d + Math.round((r() - .5) * 4), 0, 9); this.motif.push(d); } else this.motif.push(null); }
+      }
+    }
+    const bs = T.walk ? [0, 2, 4, 6] : T.perc === 'drive' ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 4];
+    if (bs.includes(s)) this.note(hz(deg(ch + (T.walk && s === 4 ? 4 : 0)) - 24), t, sd * (T.perc === 'drive' ? .9 : 1.8), T.bass, T.perc === 'drive' ? .06 : .09);
+    const md = this.motif[(this.bar % 2) * 8 + s];
+    if (md !== null && md !== undefined) this.note(hz(deg(ch + md)), t, sd * 2.4, T.lead, T.lead === 'sawtooth' ? .035 : .05);
+    if (T.chime && s === 6 && this.bar % 2 === 1) this.note(hz(deg(ch + 7 + 4)), t, sd * 6, 'sine', .025);
+    if (T.perc === 'soft' && (s === 0 || s === 4)) this.hit(t, 'tap');
+    if (T.perc === 'drive') { if (s === 0 || s === 4) this.hit(t, 'kick'); if (s === 2 || s === 6) this.hit(t, 'tap'); this.hit(t, 'hat'); }
+  },
+};
+
+// ---------- quick tips: one line the first time a panel opens ----------
+const QTIPS = {
+  map: 'Tap any spot on the map to set a pin, and the gold dot is you. Lit beacons glow, and gryphons fly between them.',
+  pets: 'Your pet fights beside you. Tap a pet in the stable to swap it in, and feed it a treat from the Hearth Board for ten minutes of extra bite.',
+  talents: 'Every few levels you pick one talent from each row. You can change your picks for free whenever you like.',
+  friends: 'Add friends with their friend code. Friends in the same world can group up, see each other and send gifts.',
+  board: 'Three new jobs go up each day. They finish by themselves as you do them, and each pays XP, gold and a pet treat.',
+  flights: 'Each beacon you relight opens a landing for the gryphons. Flights are free.',
+};
+
+Object.assign(UIx, {
+  renderFlights() {
+    const p = G.player, b = $('#pBody'), here = flightHere(p);
+    $('#pTitle').textContent = 'Gryphon Flights';
+    let h = '';
+    if (!flightsOpen(p)) h += `<p>"Skyla won't fly blind. Light Old Emberwatch and she'll have a fire to steer by. Every beacon you light after that gets her a landing too."</p>`;
+    else {
+      h += `<p style="color:var(--dim)">Gryphons fly free between Brightwater and every beacon that burns. Pick where to go.</p>`;
+      h += FLIGHTS.map(f => { const open = flightOpen(p, f), at = here === f; return `<button class="qopt" data-fl="${f.id}" ${!open || at ? 'disabled style="opacity:.5"' : ''}><span class="mk">${open ? '➶' : '·'}</span><span>${esc(f.name)}<small style="display:block;color:var(--dim);font-weight:600">${at ? 'You are here' : open ? esc(f.sub) : 'Its beacon is still dark'}</small></span></button>`; }).join('');
+    }
+    b.innerHTML = h;
+    b.querySelectorAll('[data-fl]').forEach(x => x.onclick = () => { SFX.click(); const f = FLIGHTS.find(f => f.id === x.dataset.fl); G.travel = null; startFlight(f); });
+  },
+  renderBoard() {
+    const p = G.player, b = $('#pBody'), bd = Board.get(p);
+    $('#pTitle').textContent = 'The Hearth Board';
+    let h = `<p style="color:var(--dim)">Brightwater's folk pin small jobs here. New notices go up every morning.</p>`;
+    if (!bd) h += `<p>"Come back when you've found your feet, friend." The board's jobs open at level 2.</p>`;
+    else {
+      const rw = Board.reward(p);
+      h += `<div class="qlog">` + bd.t.map(t => { const done = t.n >= t.c; return `<div class="ql${done ? ' done' : ''}"><b>${esc(Board.name(t))}</b><br><small>${done ? 'Done. Paid out.' : esc(Board.where(t)) + (t.c > 1 ? ' ' + t.n + '/' + t.c + '.' : '')}</small></div>`; }).join('') + `</div>`;
+      h += `<p style="margin-top:10px">Each job pays ${rw.xp ? `<b style="color:#c89cff">${rw.xp} XP</b>, ` : ''}<b style="color:var(--gold)">${rw.gold} gold</b> and a pet treat. Finish all three for a bonus.</p>`;
+      if (bd.bonus) h += `<p style="color:#9aff9a">All three done today. Come back tomorrow for new notices.</p>`;
+    }
+    h += `<p style="color:var(--dim);font-size:14px">Pet treats: <b>${p.flags.treats || 0}</b>. ${p.cls === 'ranger' ? 'Feed one to your pet in the Pets panel for ten minutes of stronger bites.' : 'Only a Ranger\'s pet can eat them.'}</p>`;
+    b.innerHTML = h;
+  },
+  renderJournal() {
+    const p = G.player, b = $('#pBody');
+    $('#pTitle').textContent = 'Warden\'s Journal';
+    let h = `<div class="jtabs"><button class="chip" id="jQ">Quests</button><button class="chip on">Warden's Journal</button></div>`;
+    let any = false;
+    for (const a of [1, 2, 3, 4]) {
+      const s = actState(p, a), R = ACT_RECAPS[a]; if (!s.started) continue; any = true;
+      if (s.all) h += `<div class="ql"><b>${esc(R.name)}</b><p style="margin:6px 0 0;font-size:15px">${esc(R.text)}</p></div>`;
+      else h += `<div class="ql"><b>${esc(R.name)}</b> <small>${s.done} of ${s.qs.length} chapters</small><p style="margin:6px 0 0;font-size:15px;color:var(--dim)">${s.qs.filter(q => qState(p, q.id) === 'turned').map(q => esc(q.name)).join(' · ') || 'Just begun.'}</p></div>`;
+    }
+    if (!any) h += `<p>The story starts with <b>Keeper Ashvale</b> by the Hearth in Brightwater's square. What you learn on the road is written here.</p>`;
+    const pages = QUESTS.filter(q => q.lore && ['done', 'turned'].includes(qState(p, q.id)));
+    h += `<h4>Pages found (${pages.length})</h4>`;
+    h += pages.length ? pages.map(q => `<button class="qopt" data-lp="${q.id}"><span class="mk">✎</span>${esc(q.lore.title)}</button>`).join('') : `<p style="color:var(--dim)">Letters, logs and notes you find on your travels are kept here to read again.</p>`;
+    b.innerHTML = h;
+    $('#jQ').onclick = () => { SFX.click(); this.show('quests'); };
+    b.querySelectorAll('[data-lp]').forEach(x => x.onclick = () => { SFX.click(); const q = QMAP[x.dataset.lp]; this.show('lore', { ...q.lore, back: 'journal' }); });
+  },
+  quickTip(name) {
+    const p = G.player, t = QTIPS[name]; if (!p || !t || p.flags['qt_' + name]) return;
+    p.flags['qt_' + name] = 1; markSave();
+    const d = document.createElement('div'); d.className = 'qtip'; d.innerHTML = `<span>${esc(t)}</span><button>Got it</button>`;
+    d.querySelector('button').onclick = () => { SFX.click(); d.remove(); };
+    $('#pBody').prepend(d);
+  },
+});
+{
+  const prevShow = UIx.show, own = { flights: 'renderFlights', board: 'renderBoard', journal: 'renderJournal' };
+  UIx.show = function (name, arg) {
+    if (own[name]) { this.fCard = null; this.open = name; this.sel = null; $('#panel').hidden = false; $('#tip').hidden = true; this[own[name]](arg); $('#pBody').scrollTop = 0; }
+    else prevShow.call(this, name, arg);
+    if (name === 'lore' && arg && arg.back) { const ok = $('#loreOk'); if (ok) { ok.textContent = 'Back to the journal'; ok.onclick = () => { SFX.click(); this.show(arg.back); }; } }
+    this.quickTip(name);
+  };
+  const rq = UIx.renderQuests;
+  UIx.renderQuests = function () {
+    rq.call(this);
+    const p = G.player, b = $('#pBody'), g = goalInfo(p), top = document.createElement('div');
+    top.innerHTML = `<div class="jtabs"><button class="chip on">Quests</button><button class="chip" id="jOpen">Warden's Journal</button></div>${g ? `<div class="goal"><span>Next: <b>${esc(g.text)}</b></span><button class="btn pri" id="qGo">Take me there</button></div>` : ''}`;
+    b.prepend(top);
+    $('#jOpen').onclick = () => { SFX.click(); this.show('journal'); };
+    const go = $('#qGo'); if (go) go.onclick = () => { SFX.click(); this.close(); goToGoal(); };
+  };
+  const rm = UIx.renderMenu;
+  UIx.renderMenu = function () {
+    rm.call(this);
+    const s = $('#mSnd'); if (!s) return;
+    const mb = document.createElement('button'); mb.className = 'btn'; mb.id = 'mMus'; mb.textContent = 'Music: ' + (MUSIC.on ? 'on' : 'off');
+    s.after(mb); mb.onclick = () => { SFX.click(); MUSIC.set(!MUSIC.on); mb.textContent = 'Music: ' + (MUSIC.on ? 'on' : 'off'); };
+  };
+  const rt = UIx.renderTalk;
+  UIx.renderTalk = function (def, qid) {
+    rt.call(this, def, qid);
+    if (qid) return;
+    const p = G.player, b = $('#pBody'), bd = Board.get(p), anchor = b.querySelector('#vBtn') || null, add = (html, fn) => { const w = document.createElement('div'); w.innerHTML = html; const el = w.firstElementChild; if (anchor) anchor.before(el); else { const ps = b.querySelectorAll('.qopt'); if (ps.length) ps[ps.length - 1].after(el); else b.append(el); } el.onclick = fn; };
+    const dl = bd && bd.t.find(t => t.k === 'deliver' && t.to === def.id && t.n < t.c);
+    if (dl) add(`<button class="qopt"><span class="mk">✉</span>Hand over ${esc(dl.what)} from the Hearth Board</button>`, () => { SFX.click(); Board.progress(p, 'deliver', def.id); this.renderTalk(def); });
+    if (def.id === 'flightmaster') add(`<button class="qopt"><span class="mk">➶</span>${flightsOpen(p) ? 'Fly somewhere' : 'Ask about flights'}</button>`, () => { SFX.click(); this.show('flights'); });
+  };
+  const rp = UIx.renderPets;
+  UIx.renderPets = function () {
+    rp.call(this);
+    const p = G.player, pt = G.pet, n = p.flags.treats || 0, fed = (p.flags.fedT || 0) > p.stats.play; if (p.cls !== 'ranger' || !pt || pt.dead || !(n || fed)) return;
+    const w = document.createElement('div'); w.className = 'goal';
+    w.innerHTML = `<span>${fed ? 'Well fed: stronger bites for ' + Math.ceil((p.flags.fedT - p.stats.play) / 60) + ' more min.' : 'Treats: ' + n + '. One gives ten minutes of stronger bites.'}</span>${n ? '<button class="btn pri" id="ptTreat">Give a treat</button>' : ''}`;
+    $('#pBody').prepend(w);
+    if (n) $('#ptTreat').onclick = () => { p.flags.treats--; p.flags.fedT = Math.max(p.flags.fedT || 0, p.stats.play) + 600; pt.hp = pt.maxhp; burst(pt.x, pt.y - .3, '#ffd36a', 12, 1.5); SFX.loot(); markSave(); this.renderPets(); };
+  };
+  const tt = UIx.title;
+  UIx.title = function (forceNew) {
+    tt.call(this, forceNew);
+    const c = $('#tCont'); if (!c) return;
+    let g = null; try { const d = deserialize(this.bestSave()); g = goalInfo(d.p); } catch (e) { }
+    if (g) { const s = document.createElement('small'); s.className = 'tnext'; s.textContent = 'Next: ' + g.text; c.append(s); }
+    const go = c.onclick; c.onclick = e => { go.call(c, e); if (g) setTimeoutG(.8, () => goToGoal(true)); };
+  };
+}
+// a wooden notice board with a little roof, papers pinned to it
+function drawBoard(c, x, y, t, open) {
+  c.save(); c.lineJoin = 'round'; c.lineWidth = 1.4; c.strokeStyle = '#1e120a';
+  c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(x, y, 22, 8, 0, 0, TAU); c.fill();
+  for (const dx of [-15, 15]) { c.fillStyle = '#5a3a20'; c.fillRect(x + dx - 2.5, y - 44, 5, 44); c.strokeRect(x + dx - 2.5, y - 44, 5, 44); }
+  c.fillStyle = '#8a5e34'; c.fillRect(x - 20, y - 40, 40, 24); c.strokeRect(x - 20, y - 40, 40, 24);
+  c.strokeStyle = 'rgba(30,18,10,.35)'; c.lineWidth = 1; for (const yy of [-32, -24]) { c.beginPath(); c.moveTo(x - 19, y + yy); c.lineTo(x + 19, y + yy); c.stroke(); }
+  c.strokeStyle = '#1e120a'; c.lineWidth = 1.4;
+  c.fillStyle = '#6a3a20'; c.beginPath(); c.moveTo(x - 25, y - 42); c.lineTo(x, y - 52); c.lineTo(x + 25, y - 42); c.lineTo(x + 22, y - 39); c.lineTo(x, y - 48); c.lineTo(x - 22, y - 39); c.closePath(); c.fill(); c.stroke();
+  const papers = [[-16, -37, 10, 12, '#f2e6c8', -.08], [-3, -38, 9, 10, '#e8f0ff', .06], [9, -36, 9, 13, '#f6dcc0', -.04]];
+  for (const [dx, dy, w, h, col, a] of papers) { c.save(); c.translate(x + dx + w / 2, y + dy + h / 2); c.rotate(a); c.fillStyle = col; c.fillRect(-w / 2, -h / 2, w, h); c.lineWidth = .8; c.strokeRect(-w / 2, -h / 2, w, h); c.fillStyle = '#c03a2a'; c.beginPath(); c.arc(0, -h / 2 + 1.5, 1.2, 0, TAU); c.fill(); c.strokeStyle = 'rgba(60,40,30,.5)'; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(-w / 2 + 2, -h / 2 + 4 + k * 2.6); c.lineTo(w / 2 - 2, -h / 2 + 4 + k * 2.6); c.stroke(); } c.restore(); }
+  if (open) { const by = y - 62 + Math.sin(t * 3) * 2; c.font = '900 16px Cinzel, serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = '#1a0e06'; c.strokeText('!', x, by); c.fillStyle = '#ffd84a'; c.fillText('!', x, by); }
+  c.restore();
+}
+// a small flowering herb; picked ones show only their leaves until they grow back
+function drawHerb(c, x, y, H, on, t, ph, want) {
+  c.save(); c.lineWidth = .9; c.strokeStyle = 'rgba(20,24,12,.85)';
+  if (on && want) { const g = c.createRadialGradient(x, y - 6, 0, x, y - 6, 18); g.addColorStop(0, `rgba(255,240,160,${.3 + Math.sin(t * 3 + ph) * .08})`); g.addColorStop(1, 'rgba(255,240,160,0)'); c.fillStyle = g; c.fillRect(x - 18, y - 24, 36, 36); }
+  c.fillStyle = H.leaf;
+  for (const [a, l] of [[-2.4, 8], [-.7, 9], [-1.6, 7], [-.2, 6]]) { c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2 + Math.sin(t * 1.5 + ph) * .05); c.beginPath(); c.ellipse(0, -l / 2, 2.2, l / 2, 0, 0, TAU); c.fill(); c.stroke(); c.restore(); }
+  if (on) for (const [dx, dy] of [[-4, -9], [3, -11], [0, -6]]) { c.fillStyle = H.col; for (let k = 0; k < 5; k++) { const a = k * TAU / 5 + ph; c.beginPath(); c.arc(x + dx + Math.cos(a) * 1.8, y + dy + Math.sin(a) * 1.8, 1.5, 0, TAU); c.fill(); } c.fillStyle = H.mid; c.beginPath(); c.arc(x + dx, y + dy, 1.1, 0, TAU); c.fill(); }
+  c.restore();
+}
+
 // ---------- sound ----------
 const SFXx = {
   ac: null, master: null,
@@ -7008,6 +7486,7 @@ const SFXx = {
   level() { this.arp([392, 523, 659, 784, 1046, 1318], .09, 'triangle', .12); },
   portal() { this.tone(300, .6, 'sine', .1, 3); this.tone(450, .6, 'sine', .06, 2); },
   boss() { this.tone(80, .9, 'sawtooth', .12, .7); this.tone(120, .9, 'sawtooth', .08, .7); },
+  flap(soft) { this.noise(.22, soft ? .05 : .13, 420, 0, .7); if (!soft) this.noise(.18, .08, 380, .12, .7); },
 };
 
 // ---------- render (ink and light isometric) ----------
@@ -7135,7 +7614,7 @@ function render() {
   const items = [];
   const ents = m.ents.concat(Social.drawList(m.id));
   for (const e of ents) {
-    if (!inView(e, v, 1) || (e.dead && e.kind === 'mob' && e.deadT > 3.5)) continue;
+    if (!inView(e, v, 1) || e.flying || (e.dead && e.kind === 'mob' && e.deadT > 3.5)) continue;
     const sp = spriteFor(e); if (!sp || !sp.fig) continue;
     faceUpdate(e, e.kind === 'player' ? e.target : e.kind === 'mob' ? (e.state === 'combat' ? e.target : null) : e.kind === 'npc' ? p : null);
     const hpx = entH(e, sp), w = (sp.fig.type === 'beast' ? 26 : 18) * entScale(e) * (sp.fig.sc || 1);
@@ -7157,6 +7636,12 @@ function render() {
       const lit = beaconLit(p, o.id), B = BEACONS[o.id], n = BEACONS_LIT(p), b = { kind: o.kind, lit, green: B.green, sea: B.sea, power: o.id === 'hearth' ? .55 + .22 * n : o.kind === 'tower' ? 1 : .85, web: o.id === 'greenflame' && !lit && qState(p, 'brood') !== 'turned', frost: (o.id === 'ridgefire' && !lit && qState(p, 'forgeguard') !== 'turned' && qState(p, 'forgeguard') !== 'done') || (o.id === 'gravewatch' && !lit) };
       items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 44, h: 76, draw: (c, sx, sy) => ISO.liveBeacon(c, [sx, sy], t, b) });
       if (lit && Math.random() < .3) G.fx.push({ x: o.x + rnd(-.2, .2), y: o.y - .9, gy: o.y, vx: rnd(-.2, .2), vy: -1.6, t: 0, dur: .9, col: B.sea ? '#9afff0' : B.green ? '#9affb0' : '#ffb040', sz: .07 });
+    } else if (o.type === 'board') {
+      const bd = p && Board.get(p), open = !!bd && bd.t.some(x => x.n < x.c);
+      items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 54, h: 70, draw: (c, sx, sy) => drawBoard(c, sx, sy, t, open) });
+    } else if (o.type === 'herb') {
+      const on = o.t <= 0, bd = p && p.flags.board, want = !!bd && bd.t.some(x => x.k === 'gather' && x.herb === o.kind && x.n < x.c);
+      items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 22, h: 26, draw: (c, sx, sy) => drawHerb(c, sx, sy, HERBS[o.kind], on, t, o.x, want) });
     } else if (o.type === 'glowcap') {
       const on = o.t <= 0, q = p && activeQuestFor(p, 'gather');
       items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 22, h: 30, draw: (c, sx, sy) => ISO.liveGlowcap(c, [sx, sy], on, t, o.x) });
@@ -7194,6 +7679,7 @@ function render() {
     if (R.tap && R.tap.t < .5) { const q = ISO.worldPx(R.tap.x, R.tap.y), a = 1 - R.tap.t / .5, r = 6 + R.tap.t * 22; ISO.ground(c, q[0], q[1], r, r * .5, null, `rgba(255,240,180,${a})`, 1.6); }
   };
   const air = c => {
+    if (p && p.flying) drawFlight(c, m);
     for (const q of G.proj) {
       const b = ISO.worldPx(q.x, q.y + .5, heightAt(m, q.x, q.y + .5) + .62);
       if (q.kind === 'arrow') {
@@ -7432,7 +7918,8 @@ function mmNow() { mmT = 0; }
 // ---------- input ----------
 function screenToWorld(cx, cy) { const d = R.dpr; return ISO.fromScreen(cx * d, cy * d); }
 function worldTap(cx, cy) {
-  const p = G.player; if (!p || p.dead) return;
+  const p = G.player; if (!p || p.dead || p.flying) return;
+  G.travel = null;
   const d = R.dpr, px = cx * d, py = cy * d, SC = ISO.VIEW.SC;
   let best = null, bd = 1e9;
   for (const e of G.map.ents.concat(Social.drawList(G.map.id))) {
@@ -7448,6 +7935,7 @@ function worldTap(cx, cy) {
     if (best.kind === 'villager') { best.say = pick(best.def.chat); best.sayT = 3.5; p.target = null; return; }
   }
   // objects
+  for (const o of G.map.objects) if ((o.type === 'herb' && o.t <= 0) || o.type === 'board') { const s = toScreen(o.x, o.y), big = o.type === 'board'; if (Math.hypot(px - s[0], py - (s[1] - (big ? 28 : 8) * SC)) < Math.max((big ? 40 : 26) * d, (big ? 34 : 20) * SC)) { const fn = () => big ? UIx.show('board') : gatherHerb(o); if (Math.hypot(o.x - p.x, o.y - p.y) < (big ? 2.4 : 1.8)) fn(); else { p.path = findPath(G.map, p.x, p.y, o.x, o.y + (big ? 1.2 : .6)); p.approach = false; } return; } }
   for (const o of G.map.objects) if (o.type === 'glowcap' && o.t <= 0) { const s = toScreen(o.x, o.y); if (Math.hypot(px - s[0], py - (s[1] - 10 * SC)) < Math.max(28 * d, 22 * SC)) { if (Math.hypot(o.x - p.x, o.y - p.y) < 1.8) gather(o); else { p.path = findPath(G.map, p.x, p.y, o.x, o.y + .6); p.approach = false; } return; } }
   // ground
   const [wx, wy] = screenToWorld(cx, cy);
@@ -7518,6 +8006,7 @@ function perfWatch(ms) {
   PERF.n = PERF.slow = 0;
 }
 function frame(now) {
+  MUSIC.tick();
   requestAnimationFrame(frame);
   const ms = now - lastT, dt = Math.min(.05, Math.max(0, ms / 1000)); lastT = now;
   const tip = TIP_EL || (TIP_EL = $('#tip')), paused = G.mode === 'play' && (!!UIx.open || !tip.hidden);
@@ -7543,7 +8032,7 @@ function frame(now) {
 }
 function boot() {
   R.c = $('#cv'); R.x = R.c.getContext('2d', { alpha: false }); R.light = document.createElement('canvas'); R.lx = R.light.getContext('2d');
-  SFX = SFXx; try { G.sound = localStorage.getItem('emberreach-sound') !== '0'; } catch (e) { }
+  SFX = SFXx; try { G.sound = localStorage.getItem('emberreach-sound') !== '0'; } catch (e) { } MUSIC.init();
   resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200));
   initSprites(); loadSheets(); loadIcons(); loadArt(); initWorld(); G.map = G.maps.world;
   try { const v = (localStorage.getItem('emberreach-view') || '').split(','); if (v.length === 2) { ISO.rot = +v[0] || 0; ISO.zoom = isNaN(+v[1]) ? 1 : +v[1]; } } catch (e) { }
