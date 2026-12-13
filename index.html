@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612170100">
+<meta name="emberreach-build" content="202612180100">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -3521,7 +3521,7 @@ const ISO = (() => {
     let budget = VIEW.warm ? 99 : 2; VIEW.warm = false; FRN++;
     // The ground is drawn into one picture a little bigger than the screen and reused while the camera stays
     // within its margin; it is redrawn when the camera moves past that, or the view changes.
-    const bg = m.indoor ? m.indoor.bg : m.dark ? '#0b0a10' : '#5d6a58', GLy = GROUND_LAYER;
+    const bg = m.indoor ? m.indoor.bg : m.dark ? '#0b0a10' : m.bgCol || '#5d6a58', GLy = GROUND_LAYER;
     let vis;
     if (!IS_NODE) {
       const M = GLy.M, oxr = Math.round(ox), oyr = Math.round(oy), key = [SC, GRS(), W, H, bg].join('|');
@@ -3613,8 +3613,8 @@ const ISO = (() => {
 })();
 
 // ---------- game data ----------
-const XP_NEED = [0, 200, 400, 640, 900, 1200, 1560, 1980, 2440, 2980, 99999];
-const MAX_LVL = 10;
+const XP_NEED = [0, 200, 400, 640, 900, 1200, 1560, 1980, 2440, 2980, 3580, 4240, 4960, 5740, 6580, 99999];
+const MAX_LVL = 15;
 const RARITY = [
   { n: 'Poor', c: '#9d9d9d' }, { n: 'Common', c: '#f0f0f0' }, { n: 'Uncommon', c: '#3fd24a' }, { n: 'Rare', c: '#4a9bff' }, { n: 'Epic', c: '#b866ff' }];
 const SLOTS = ['head', 'chest', 'hands', 'legs', 'weapon', 'trinket'];
@@ -3766,7 +3766,7 @@ const TALENTS = {
     [{ id: 'tremors', n: 'Tremors', d: 'Earthquake lasts 8 sec.' }, { id: 'elemental', n: 'Elemental Fury', d: '+10% damage dealt.' }, { id: 'manatide', n: 'Mana Tide', d: '20% chance a spell costs no mana.' }],
   ],
 };
-const TALENT_LVLS = [3, 5, 7, 9];
+const TALENT_LVLS = [3, 5, 7, 9, 12];
 
 const MOBS = {
   boar: { name: 'Meadow Boar', spr: 'boar', fam: 'boar', sc: .95, spd: 2.6, junk: ['Cracked Tusk', 'Bristly Hide Scrap', 'Cured Haunch'], zone: 'Meadow' },
@@ -4698,9 +4698,9 @@ function recalc(p) {
   p.stam = stam; p.pow = pow;
   p.armor = Math.round((armor + C.armor * p.lvl * 3) * (hasTal(p, 'ironhide') ? 1.2 : 1) * (hasTal(p, 'oakheart') ? 1.15 : 1) * (hasTal(p, 'blessedarmor') || hasTal(p, 'stoneskin') ? 1.2 : 1) * (RC === 'dwarf' ? 1.1 : 1));
   p.wdmg = p.equip.weapon ? p.equip.weapon.dmg : 2;
-  p.crit = .05 + crit / 100 + (hasTal(p, 'keeneye') || hasTal(p, 'sharpblade') ? .08 : 0) + (RC === 'elf' ? .03 : 0);
+  p.crit = .05 + crit / 100 + (hasTal(p, 'keeneye') || hasTal(p, 'sharpblade') ? .08 : 0) + (RC === 'elf' ? .03 : 0) + (T5O(p) ? .04 : 0);
   const oldMax = p.maxhp || 1;
-  p.maxhp = Math.round((C.hp[0] + C.hp[1] * (p.lvl - 1) + stam * 5) * (hasTal(p, 'ironhide') ? 1.1 : 1) * (hasTal(p, 'reserves') ? 1.15 : 1) * (hasTal(p, 'oakheart') ? 1.12 : 1) * (hasTal(p, 'blessedarmor') || hasTal(p, 'stoneskin') ? 1.1 : 1) * (RC === 'emberkin' ? 1.06 : 1));
+  p.maxhp = Math.round((C.hp[0] + C.hp[1] * (p.lvl - 1) + stam * 5) * (hasTal(p, 'ironhide') ? 1.1 : 1) * (hasTal(p, 'reserves') ? 1.15 : 1) * (hasTal(p, 'oakheart') ? 1.12 : 1) * (hasTal(p, 'blessedarmor') || hasTal(p, 'stoneskin') ? 1.1 : 1) * (RC === 'emberkin' ? 1.06 : 1) * (T5D(p) ? 1.12 : 1));
   if (p.hp === undefined) p.hp = p.maxhp; else p.hp = Math.min(p.maxhp, Math.round(p.hp * p.maxhp / oldMax));
   p.ap = 10 + 3 * p.lvl + pow * 1.5;
   p.resMax = isManaCls(p.cls) ? Math.round((100 + 15 * (p.lvl - 1)) * (hasTal(p, 'reserves') || hasTal(p, 'verdant') || hasTal(p, 'piety') || hasTal(p, 'deepwell') ? 1.3 : 1)) : 100;
@@ -4711,7 +4711,7 @@ function recalc(p) {
 }
 function armorRed(p, lvl) { return Math.min(.6, p.armor / (p.armor + 90 + 35 * lvl)); }
 function abilCost(p, id) { const a = ABIL[id]; let c = a.cost; if (id === 'stomp' && hasTal(p, 'rampage')) c = 0; if (id === 'aimed' && hasTal(p, 'quickdraw')) c -= 10; if (id === 'firebolt' && (p.heat | 0) >= 3) return 0; if (isManaCls(p.cls)) c = Math.round(c * (1 + .12 * (p.lvl - 1))); return c; }
-function abilCD(p, id) { let c = ABIL[id].cd; if (id === 'charge' && hasTal(p, 'unstoppable')) c -= 4; if (id === 'rime' && hasTal(p, 'glacial')) c -= 8; if (id === 'roll' && hasTal(p, 'lightfeet')) c -= 6; if (id === 'roots' && hasTal(p, 'deeproots')) c -= 5; if (id === 'shadowstep' && hasTal(p, 'shadowdance')) c -= 6; if (id === 'judgment' && hasTal(p, 'verdict')) c -= 5; return c; }
+function abilCD(p, id) { let c = ABIL[id].cd; if (id === 'charge' && hasTal(p, 'unstoppable')) c -= 4; if (id === 'rime' && hasTal(p, 'glacial')) c -= 8; if (id === 'roll' && hasTal(p, 'lightfeet')) c -= 6; if (id === 'roots' && hasTal(p, 'deeproots')) c -= 5; if (id === 'shadowstep' && hasTal(p, 'shadowdance')) c -= 6; if (id === 'judgment' && hasTal(p, 'verdict')) c -= 5; return T5U(p) ? c * .85 : c; }
 function abilCast(p, id) { let c = ABIL[id].cast; if (id === 'firebolt' && hasTal(p, 'kindling')) c = 1.1; if (id === 'firebolt' && (p.heat | 0) >= 3) c = 0; if (id === 'thorns' && hasTal(p, 'thornmaster')) c = 1.1; if (id === 'mendlight' && hasTal(p, 'swiftlight')) c = .8; if (id === 'lbolt' && hasTal(p, 'conduct')) c = 1.1; return c; }
 // pyromancer heat: fire hits build it, three of it make the next Firebolt instant and free
 function addHeat(p, n) { if (!p || p.kind !== 'player' || p.cls !== 'pyro' || p.dead) return; if (getAura(p, 'combust')) n *= 2; const was = p.heat | 0; p.heat = Math.min(3, was + n); p.heatT = 10; if (p.heat >= 3 && was < 3) { floatText(p.x, p.y - 1.6, 'Hot streak', '#ffb040', 13); burst(p.x, p.y - .6, '#ffb040', 10, 2); } }
@@ -4738,8 +4738,8 @@ function populateMap(m) {
   for (const s of m.critSpots || []) m.ents.push(makeCritter(s));
 }
 function initWorld() {
-  G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto(); G.maps.lampvault = genLampVault();
-  phase1World(G.maps.world); phase2World(G.maps.world);
+  G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto(); G.maps.lampvault = genLampVault(); G.maps.badlands = genBadlands(); G.maps.rifts = genRifts();
+  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world);
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -4945,7 +4945,7 @@ function addAura(e, a) { const ex = e.auras.find(b => b.type === a.type && b.src
 function rooted(e) { return e.auras.some(a => a.type === 'root' || a.type === 'stun'); }
 function stunned(e) { return e.auras.some(a => a.type === 'stun'); }
 function slowMul(e) { let m = 1; for (const a of e.auras) if (a.type === 'slow') m = Math.min(m, 1 - a.amt); return m; }
-function dmgMult(src) { let m = 1; if (src.kind === 'player') { if (hasTal(src, 'fury') || hasTal(src, 'instinct') || hasTal(src, 'naturesgrace') || hasTal(src, 'assassin') || hasTal(src, 'zeal') || hasTal(src, 'elemental')) m *= 1.1; if (raceOf(src.look).id === 'orc') m *= 1.04; } if (src.enraged) m *= 1.15; return m; }
+function dmgMult(src) { let m = 1; if (src.kind === 'player') { if (hasTal(src, 'fury') || hasTal(src, 'instinct') || hasTal(src, 'naturesgrace') || hasTal(src, 'assassin') || hasTal(src, 'zeal') || hasTal(src, 'elemental')) m *= 1.1; if (T5O(src)) m *= 1.08; if (raceOf(src.look).id === 'orc') m *= 1.04; } if (src.enraged) m *= 1.15; return m; }
 function damage(src, tgt, amt, o = {}) {
   if (!tgt || tgt.dead || tgt.state === 'evade' || tgt.kind === 'npc') return 0;
   if (src && src.kind === 'pet' && G.player && (G.player.flags.fedT || 0) > G.player.stats.play) amt *= 1.15;
@@ -4962,7 +4962,7 @@ function damage(src, tgt, amt, o = {}) {
     // a warden's shield can catch a blow outright
     if (tgt.cls === 'warden' && src && src.kind === 'mob' && !o.dot && Math.random() < (hasTal(tgt, 'shieldmaster') ? .25 : .15)) { blocked = true; amt *= .4; tgt.res = Math.min(100, tgt.res + (hasTal(tgt, 'shieldmaster') ? 14 : 8)); tgt.blockFx = .25; }
   }
-  if (tgt.kind === 'player') { amt *= 1 - armorRed(tgt, src ? src.lvl : tgt.lvl); if (hasTal(tgt, 'bulwark')) amt *= .9; }
+  if (tgt.kind === 'player') { amt *= 1 - armorRed(tgt, src ? src.lvl : tgt.lvl); if (hasTal(tgt, 'bulwark')) amt *= .9; if (T5D(tgt)) amt *= .94; }
   if (tgt.kind === 'pet') amt *= (1 - FAMILY[tgt.fam].armor) * (petHas(tgt.rec, 'guard') ? .9 : 1);
   amt = Math.max(1, Math.round(amt * rnd(.92, 1.08)));
   const sh = getAura(tgt, 'shield');
@@ -5568,7 +5568,7 @@ function pickVariant(fam) { const w = MOB_VAR_W[fam]; if (!w) return 0; let r = 
 function petSprKey(rec) { const b = rec.rare || mobSprKey(rec.fam, rec.v), ac = rec.acc | 0; if (ac > 0 && ac < PET_ACCS.length) { const k = b + '~' + ac + '.' + ((rec.accCol | 0) % PET_ACC_COLS.length); if (sprOK(k)) return k; } return b; }
 function petStats(rec, p) {
   const F = FAMILY[rec.fam], L = petLv(rec, p), rb = rec.rare ? 1.15 : 1;
-  const pb = (hasTal(p, 'packbond') ? 1.2 : 1) * (1 + .03 * petRank(rec));
+  const pb = (hasTal(p, 'packbond') ? 1.2 : 1) * (hasTal(p, 'packleader') ? 1.25 : 1) * (1 + .03 * petRank(rec));
   return { maxhp: Math.round(((60 + 22 * (L - 1)) * F.hpM * rb + p.stam * 2) * pb * (petHas(rec, 'thick') ? 1.15 : 1)), dmg: ((3.5 + 2.2 * (L - 1)) * F.dmgM + p.ap * .15) * rb * pb * (petHas(rec, 'sharp') ? 1.1 : 1) };
 }
 function activePet(p) { return p && p.pets && p.pets[p.petIdx || 0]; }
@@ -5749,7 +5749,7 @@ function agoText(t) { const s = Math.max(0, (Date.now() - t) / 1000); if (s < 90
 // a friend's item, rebuilt from known fields and held to what the game could drop
 function socItem(o) {
   if (!o || typeof o !== 'object' || !SLOTS.includes(o.slot)) return null;
-  const r = Math.round(socNum(o.rarity, 1, 4, 1)), L = Math.round(socNum(o.ilvl, 1, 12, 1));
+  const r = Math.round(socNum(o.rarity, 1, 4, 1)), L = Math.round(socNum(o.ilvl, 1, 17, 1));
   const it = { uid: UID++, slot: o.slot, rarity: r, ilvl: L, stam: 0, pow: 0, armor: 0, dmg: 0, crit: 0, name: socTxt(o.name, 40) || 'Gift', value: Math.round(socNum(o.value, 1, 400, 1)) };
   if (o.slot === 'weapon') { const wt = ['sword', 'axe', 'wand', 'staff', 'bow', 'dagger', 'mace', 'club']; it.wtype = wt.includes(o.wtype) ? o.wtype : 'sword'; }
   it.dmg = Math.round(socNum(o.dmg, 0, o.slot === 'weapon' ? 40 : 0, 0)); it.armor = Math.round(socNum(o.armor, 0, 70, 0));
@@ -6515,7 +6515,7 @@ const UIx = {
   // ---- talents ----
   renderTalents() {
     const p = G.player, b = $('#pBody'), T = TALENTS[p.cls], pts = talentPoints(p);
-    let h = `<p>${pts > 0 ? `<b style="color:var(--gold)">${pts} point${pts > 1 ? 's' : ''} to spend.</b> Pick one talent per row.` : 'You earn a talent point at levels 3, 5, 7 and 9.'}</p>`;
+    let h = `<p>${pts > 0 ? `<b style="color:var(--gold)">${pts} point${pts > 1 ? 's' : ''} to spend.</b> Pick one talent per row.` : 'You earn a talent point at levels 3, 5, 7, 9 and 12.'}</p>`;
     T.forEach((row, i) => {
       const lv = TALENT_LVLS[i], open = p.lvl >= lv;
       h += `<div class="tlvl">Level ${lv}${open ? '' : ' (locked)'}</div><div class="tier">` + row.map(t => `<button class="tal${p.talents[i] === t.id ? ' on' : ''}" data-i="${i}" data-t="${t.id}" ${(!open || (p.talents[i] && p.talents[i] !== t.id)) && p.talents[i] !== t.id ? (open && !p.talents[i] ? '' : 'disabled') : ''}><b>${t.n}</b>${t.d}</button>`).join('') + `</div>`;
@@ -7772,7 +7772,7 @@ const _petFig0 = petFig;
 petFig = function (rec) { const sp = _petFig0(rec); if (rec && typeof rec === 'object' && rec.dye && sp && sp.fig) { const F = coatFig(sp.fig, rec.dye); return F === sp.fig ? sp : { ...sp, fig: F }; } return sp; };
 
 // ---- pets: family skills, talents, loyalty and level in a fight ----
-function petSkillCD(pt, base) { return base * (petHas(pt.rec, 'frenzy') ? .67 : 1); }
+function petSkillCD(pt, base) { return base * (petHas(pt.rec, 'frenzy') ? .67 : 1) * (G.player && hasTal(G.player, 'packleader') ? .75 : 1); }
 // the second family skill, tried each frame of a fight; returns true when it acted
 function petSkill2(pt, t, d, dt) {
   const p = G.player; pt.sk2T = (pt.sk2T ?? 4) - dt; if (pt.sk2T > 0 || stunned(pt)) return false;
@@ -7918,6 +7918,160 @@ Object.assign(UIx, {
     box.querySelectorAll('[data-dy]').forEach(e => e.onclick = () => { const d = DYE[e.dataset.dy]; if (p.gold < d.cost || ownsDye(p, d.id)) return; p.gold -= d.cost; SFX.coin(); giveDye(p, d.id); this.renderVendor(); });
   };
 }
+
+// ---------- Phase 3: the road south. Level cap 15, a fifth talent tier, the Ashen Badlands and the Cinder Rifts ----------
+// A fifth talent row at level 12 for every class: one that keeps you standing, one that hits harder, one that turns faster
+const T5 = {
+  warden: [{ id: 'oathsworn', n: 'Oathsworn', d: '+12% max health, and you take 6% less damage.' }, { id: 'warbringer', n: 'Warbringer', d: '+8% damage dealt and +4% critical strike chance.' }, { id: 'tireless', n: 'Tireless', d: 'Every ability\'s cooldown is 15% shorter.' }],
+  pyro: [{ id: 'emberheart', n: 'Emberheart', d: '+12% max health, and you take 6% less damage.' }, { id: 'inferno', n: 'Inferno', d: '+8% damage dealt and +4% critical strike chance.' }, { id: 'quickmind', n: 'Quickened Mind', d: 'Every spell\'s cooldown is 15% shorter.' }],
+  ranger: [{ id: 'survivalist', n: 'Survivalist', d: '+12% max health, and you take 6% less damage.' }, { id: 'hawkeye', n: 'Hawkeye', d: '+8% damage dealt and +4% critical strike chance.' }, { id: 'packleader', n: 'Pack Leader', d: 'Your pet has 25% more health and bite, and uses its skills 25% more often.' }],
+  druid: [{ id: 'elderbark', n: 'Elder Bark', d: '+12% max health, and you take 6% less damage.' }, { id: 'wildfury', n: 'Wild Fury', d: '+8% damage dealt and +4% critical strike chance.' }, { id: 'seasons', n: 'Turn of Seasons', d: 'Every spell\'s cooldown is 15% shorter.' }],
+  rogue: [{ id: 'shadowcloak', n: 'Shadow Cloak', d: '+12% max health, and you take 6% less damage.' }, { id: 'killer', n: 'Killer Instinct', d: '+8% damage dealt and +4% critical strike chance.' }, { id: 'quickened', n: 'Quickened', d: 'Every ability\'s cooldown is 15% shorter.' }],
+  cleric: [{ id: 'bulwarkfaith', n: 'Bulwark of Faith', d: '+12% max health, and you take 6% less damage.' }, { id: 'avenger', n: 'Avenger', d: '+8% damage dealt and +4% critical strike chance.' }, { id: 'prayer', n: 'Unending Prayer', d: 'Every spell\'s cooldown is 15% shorter.' }],
+  shaman: [{ id: 'earthward', n: 'Earthen Ward', d: '+12% max health, and you take 6% less damage.' }, { id: 'stormfury', n: 'Storm Fury', d: '+8% damage dealt and +4% critical strike chance.' }, { id: 'spiritflow', n: 'Spirit Flow', d: 'Every spell\'s cooldown is 15% shorter.' }],
+};
+for (const c in T5) if (TALENTS[c] && TALENTS[c].length < 5) TALENTS[c].push(T5[c]);
+const T5_ID = { sets: [[], [], []] };
+for (const c in T5) T5[c].forEach((t, i) => T5_ID.sets[i].push(t.id));
+function t5(p, k) { return !!(p && p.kind === 'player' && p.talents && p.talents[4] && T5_ID.sets[k].includes(p.talents[4])); }
+const T5D = p => t5(p, 0), T5O = p => t5(p, 1), T5U = p => t5(p, 2) && p.talents[4] !== 'packleader';
+
+// ---- new beasts: painted sheets tinted from the ones you already drew, with a code palette while they load
+Object.assign(RARE_PAL, {
+  ashhound: ['wolf', { G: '#6e6660', g: '#4a4440', T: '#ff7a2a', E: '#ffb040', n: '#1e1a18', k: '#1e1a18' }],
+  cinderwidow: ['spider', { k: '#1e1210', B: '#4a1e14', b: '#c8501e', R: '#ffd060' }],
+  slagback: ['boar', { D: '#1e1a1a', B: '#4a4444', b: '#2e2a2a', n: '#ff8a40', E: '#ffb040', W: '#e8dcc0', L: '#1e1a1a' }],
+  scorchmane: ['lynx', { G: '#e07030', g: '#a84a1e', s: '#ffd8a0', k: '#3a1a0a', E: '#fff0a0', n: '#3a1a0a', W: '#ffe8c0', t: '#3a1a0a' }],
+  cindertroll: ['boar', { D: '#3a1208', B: '#c8502a', b: '#8a321a', n: '#ffb060', E: '#fff0a0', W: '#ffe8c0', L: '#3a1208' }],
+  riftflame: ['wisp', { w: '#ffe070', k: '#6a2a08', R: '#ffffff', E: '#ffb020' }],
+  magmaraptor: ['lynx', { G: '#b8401a', g: '#7a2a10', s: '#ffb060', k: '#201008', E: '#fff060', n: '#201008', W: '#ffe0b0', t: '#201008' }],
+  moltenhide: ['boar', { D: '#2a0e06', B: '#ff7a2a', b: '#c8481a', n: '#ffd080', E: '#ffffff', W: '#fff0c0', L: '#2a0e06' }],
+});
+Object.assign(RARE_RECOLOR, { ashhound: ['wolf_1', '#7a6e66'], cinderwidow: ['spider_2', '#d05a24'], slagback: ['boar_1', '#5a5250'], scorchmane: ['lynx', '#e86a2a'], cindertroll: ['frost_troll', '#d0542a'], riftflame: ['ember_elemental', '#ffd84a'], magmaraptor: ['raptor', '#c8461c'], moltenhide: ['boar', '#ff7a2a'] });
+Object.assign(MOBS, {
+  ashhound: { name: 'Ashen Hound', spr: 'ashhound', sc: 1.05, spd: 3.3, dmgM: 1.05, junk: ['Ash-grey Pelt', 'Scorched Fang'], zone: 'Badlands' },
+  cinderwidow: { name: 'Cinder Widow', spr: 'cinderwidow', sc: 1, spd: 2.9, hpM: .95, dmgM: 1.1, junk: ['Smoldering Silk', 'Widow Fang'], zone: 'Badlands' },
+  slagback: { name: 'Slagback Boar', spr: 'slagback', sc: 1.1, spd: 2.6, hpM: 1.35, junk: ['Slag-crusted Hide', 'Blackened Tusk'], zone: 'Badlands' },
+  scorchmane: { name: 'Scorchmane', spr: 'scorchmane', fam: 'lynx', rare: 1, elite: 1, lv: 11, sc: 1.25, spd: 3.6, hpM: 2.2, dmgM: 1.2, junk: ['Singed Mane', 'Ember-bright Claw'], zone: 'Badlands' },
+  cindertroll: { name: 'Cinder Troll', spr: 'cindertroll', sc: 1.15, spd: 2.6, hpM: 1.6, dmgM: 1.15, junk: ['Cooling Slag', 'Troll Tusk'], zone: 'Rifts' },
+  riftflame: { name: 'Rift Flame', spr: 'riftflame', sc: 1.1, spd: 2.6, hpM: 1.15, dmgM: 1.15, ranged: 5, bolt: '#ffb040', junk: ['Living Spark', 'Pinch of Ash'], zone: 'Rifts' },
+  magmaraptor: { name: 'Magma Raptor', spr: 'magmaraptor', sc: 1.05, spd: 3.8, hpM: .95, dmgM: 1.1, junk: ['Glassy Talon', 'Scorched Scale'], zone: 'Rifts' },
+  moltenhide: { name: 'Moltenhide', spr: 'moltenhide', fam: 'boar', rare: 1, elite: 1, lv: 14, sc: 1.35, spd: 3, hpM: 2.4, dmgM: 1.2, junk: ['Molten Bristle', 'Glowing Tusk'], zone: 'Rifts' },
+});
+RARE_KEYS.push('scorchmane', 'moltenhide');
+for (const k of ['scorchmane', 'moltenhide']) JOURNAL.push({ id: k, fam: MOBS[k].fam, rare: k, name: MOBS[k].name + ' (rare)', spr: k });
+Object.assign(REGIONS, {
+  badlands: { name: 'The Ashen Badlands', lv: '10-12', tint: 'rgba(90,40,10,.12)' },
+  rifts: { name: 'The Cinder Rifts', lv: '12-15', tint: 'rgba(130,40,0,.16)' },
+});
+Object.assign(MAP_PARENT, { badlands: 'world', rifts: 'badlands' });
+Object.assign(ZONE_PREFIX, { Badlands: ['Ashen', 'Cinderworn', 'Scorched'], Rifts: ['Riftforged', 'Molten', 'Glassfire'] });
+
+// ---- two outdoor zones built the same way: ash ground, a winding road, rocks and dead trees, ember vents that glow at night
+function genAsh(id, W, H, o) {
+  const m = makeMap(id, W, H), r = mulberry32(o.seed), n = makeNoise(o.seed + 1), n2 = makeNoise(o.seed + 2);
+  m.regionAt = () => id; m.heat = 1; m.bgCol = o.rifts ? '#3a2418' : '#4a4038';
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = idx(m, x, y), f = fbm(n, x * .12, y * .12), g = fbm(n2, x * .2, y * .2);
+    m.ground[i] = o.rifts ? (f > .5 || g > .62 ? T_.DIRT : T_.ROCKY) : (f > .55 ? T_.DIRT : g > .62 ? T_.MUD : T_.ROCKY);
+    if (x < 2 || y < 2 || x >= W - 2 || y >= H - 2) { m.solid[i] = 1; m.deco[i] = r() < .55 ? D_.ROCK : r() < .85 ? D_.DEAD : D_.MENHIR; }
+  }
+  const road = (pts) => { for (let k = 0; k < pts.length - 1; k++) { const [ax, ay] = pts[k], [bx, by] = pts[k + 1], L = Math.hypot(bx - ax, by - ay); for (let s = 0; s <= L * 3; s++) { const t = s / (L * 3), cx = ax + (bx - ax) * t + (n(s * .2, k) - .5) * 1.2, cy = ay + (by - ay) * t; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = Math.round(cx + dx), y = Math.round(cy + dy); if (!inB(m, x, y) || x < 2 || y < 2 || x >= W - 2 || y >= H - 2) continue; const i = idx(m, x, y); if (Math.hypot(dx, dy) <= 1.6) { m.road[i] = 1; m.ground[i] = T_.DIRT; m.solid[i] = 0; m.deco[i] = 0; } } } } };
+  for (const rd of o.roads) road(rd);
+  const keep = (x, y) => o.clear.some(c => Math.hypot(c[0] - x, c[1] - y) < c[2]) || o.ports.some(c => Math.hypot(c[0] - x, c[1] - y) < 3);
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    const i = idx(m, x, y); if (m.road[i] || keep(x + .5, y + .5)) continue;
+    const q = r(); if (q < .045) { m.deco[i] = D_.ROCK; m.solid[i] = 1; } else if (q < .075) { m.deco[i] = D_.DEAD; m.solid[i] = 1; } else if (q < .1) m.deco[i] = D_.BONES; else if (q < .106) { m.deco[i] = D_.MENHIR; m.solid[i] = 1; } else if (q < .12) m.deco[i] = D_.STUMP;
+  }
+  for (const [x, y] of o.vents) { const i = idx(m, Math.floor(x), Math.floor(y)); m.deco[i] = 0; m.objects.push({ type: 'fire', x, y }); m.lights.push({ x, y, r: 3.2, c: '255,140,50' }); m.solid[i] = 1; }
+  for (const c of o.clear) for (let y = Math.floor(c[1] - c[2]); y <= c[1] + c[2]; y++) for (let x = Math.floor(c[0] - c[2]); x <= c[0] + c[2]; x++) if (inB(m, x, y) && x >= 2 && y >= 2 && x < W - 2 && y < H - 2 && Math.hypot(x + .5 - c[0], y + .5 - c[1]) < c[2]) { const i = idx(m, x, y); m.deco[i] = 0; m.solid[i] = 0; }
+  const sp = (mob, lv, x0, y0, x1, y1, count) => { let tries = 0, placed = 0; while (placed < count && tries++ < 3000) { const x = Math.floor(x0 + r() * (x1 - x0)), y = Math.floor(y0 + r() * (y1 - y0)); if (!inB(m, x, y) || isSolid(m, x, y) || m.road[idx(m, x, y)] || keep(x + .5, y + .5)) continue; if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(t => isSolid(m, x + t[0], y + t[1]))) continue; if (m.spawns.some(s => Math.hypot(s.x - x, s.y - y) < 3.2)) continue; m.spawns.push({ mob, lv, x: x + .5, y: y + .5 }); placed++; } };
+  o.spawn(sp, r, m);
+  return m;
+}
+function genBadlands() {
+  const m = genAsh('badlands', 64, 56, {
+    seed: 6061,
+    roads: [[[61, 28], [49, 26], [38, 30], [27, 25], [18, 31], [24, 41], [32, 47], [32, 52]]],
+    // kept clear for the story: the Coalbeard cold forge in the north-west, the warband's camp on the road, the vent in the south
+    clear: [[14, 12, 6], [36, 29, 4.5], [32, 48, 4], [58, 27, 4]],
+    ports: [[61.5, 28.5], [32.5, 52.5]],
+    vents: [[44.5, 12.5], [8.5, 40.5], [50.5, 44.5], [24.5, 16.5], [55.5, 10.5]],
+    spawn: (sp, r, m0) => {
+      sp('ashhound', [10, 11], 40, 4, 62, 24, 9); sp('ashhound', [10, 11], 40, 32, 62, 54, 6);
+      sp('slagback', [10, 11], 22, 34, 44, 54, 7);
+      sp('cinderwidow', [11, 12], 3, 20, 22, 54, 9);
+      sp('ember_elemental', [11, 12], 20, 3, 42, 22, 8); sp('ember_elemental', [12, 12], 3, 3, 18, 20, 3);
+      const rp = mulberry32(6262); let t = 0; while (t++ < 200) { const x = Math.floor(6 + rp() * 20), y = Math.floor(36 + rp() * 16); if (!isSolid(m0, x, y) && !m0.road[idx(m0, x, y)]) { m0.spawns.push({ mob: 'scorchmane', lv: [11, 11], x: x + .5, y: y + .5 }); break; } }
+    },
+  });
+  m.portals.push({ x: 61.5, y: 28.5, r: .9, to: 'world', tx: 6.5, ty: 49.6, label: 'The Ashen Road to Sootcap Ridge' });
+  m.portals.push({ x: 32.5, y: 52.5, r: .9, to: 'rifts', tx: 32.5, ty: 5.5, label: 'Down into the Cinder Rifts', minLvl: 12, sugLvl: 12 });
+  m.shrines = [{ x: 58.5, y: 30, n: 'Ashen Road' }, { x: 30, y: 47, n: 'The Vent' }];
+  connectMap(m, 60, 28, [...m.spawns, ...m.portals, ...m.shrines, { x: 14, y: 12 }, { x: 57.5, y: 25.9 }]);
+  return m;
+}
+function genRifts() {
+  const m = genAsh('rifts', 64, 64, {
+    seed: 7071, rifts: 1,
+    roads: [[[32, 3], [30, 12], [36, 20], [44, 24]], [[36, 20], [28, 32], [24, 42], [30, 52], [32, 60]]],
+    // kept clear for the story: the Emberkin town in the east, the heart of the Rifts in the south
+    clear: [[47, 24, 8], [32, 58, 6], [32, 5, 3.5]],
+    ports: [[32.5, 2.6]],
+    vents: [[14.5, 14.5], [52.5, 42.5], [20.5, 50.5], [44.5, 56.5], [10.5, 30.5], [54.5, 8.5], [24.5, 26.5]],
+    spawn: (sp, r, m0) => {
+      sp('magmaraptor', [12, 13], 3, 4, 26, 26, 10);
+      sp('cindertroll', [12, 13], 3, 26, 24, 46, 8); sp('cindertroll', [13, 14], 36, 34, 62, 50, 6);
+      sp('riftflame', [13, 14], 40, 3, 62, 15, 6); sp('riftflame', [13, 14], 26, 30, 44, 46, 6);
+      sp('palewight', [14, 15], 6, 48, 60, 62, 9);
+      const rp = mulberry32(7272); let t = 0; while (t++ < 200) { const x = Math.floor(40 + rp() * 20), y = Math.floor(38 + rp() * 12); if (!isSolid(m0, x, y) && !m0.road[idx(m0, x, y)]) { m0.spawns.push({ mob: 'moltenhide', lv: [14, 14], x: x + .5, y: y + .5 }); break; } }
+    },
+  });
+  m.portals.push({ x: 32.5, y: 2.6, r: .9, to: 'badlands', tx: 32.5, ty: 50.6, label: 'Climb back to the Ashen Badlands' });
+  m.shrines = [{ x: 32.5, y: 7.5, n: 'Rift Stair' }, { x: 26, y: 40, n: 'Glassfield' }];
+  connectMap(m, 32, 5, [...m.spawns, ...m.portals, ...m.shrines, { x: 47, y: 24 }, { x: 32, y: 58 }]);
+  return m;
+}
+// the road from Sootcap Ridge runs west off the edge of the reach
+function phase3World(m) {
+  Object.assign(AMB, {
+    badlands: [{ col: '#d8d0c8', n: 3, vx: .25, vy: .12, dur: 5, sz: .05 }, { col: '#ff9a40', n: 1.2, vy: -.4, dur: 2.5, sz: .05, blink: 1 }],
+    rifts: [{ col: '#ffb040', n: 4, vy: -.6, dur: 2.2, sz: .06, blink: 1 }, { col: '#ff6a20', n: 2, vy: -.3, dur: 3, sz: .05 }, { col: '#c8c0b8', n: 1.5, vx: .2, vy: .1, dur: 5, sz: .05 }],
+  });
+  const pts = [[21, 50], [12, 49.5], [5, 49.5]];
+  for (let k = 0; k < pts.length - 1; k++) { const [ax, ay] = pts[k], [bx, by] = pts[k + 1], L = Math.hypot(bx - ax, by - ay); for (let s = 0; s <= L * 3; s++) { const t = s / (L * 3), cx = ax + (bx - ax) * t, cy = ay + (by - ay) * t; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const x = Math.round(cx + dx), y = Math.round(cy + dy); if (!inB(m, x, y) || x < 1) continue; const i = idx(m, x, y), d = Math.hypot(dx, dy); if (d <= 1.6) { m.road[i] = 1; m.ground[i] = T_.DIRT; } if (d <= 2.2 && m.deco[i] !== D_.FENCE) { m.solid[i] = 0; m.deco[i] = 0; } } } }
+  m.spawns = m.spawns.filter(s => !(s.x < 16 && Math.abs(s.y - 49.5) < 3));
+  m.portals.push({ x: 4.5, y: 49.6, r: .9, to: 'badlands', tx: 59.5, ty: 28.6, label: 'The Ashen Road', verb: 'Travel', minLvl: 10, sugLvl: 10 });
+  m.lights.push({ x: 4.5, y: 49.6, r: 2.4, c: '255,150,70' });
+}
+NPCS.push(
+  { id: 'bram', name: 'Watchman Bram', title: 'Warden Scout', map: 'badlands', x: 57.5, y: 25.9, spr: 'guard', hi: 'Mind the ash. It gets in your teeth, your boots, your dreams. Three weeks out here and I sneeze soot.' },
+  { id: 'corrin', name: 'Watchman Corrin', title: 'Warden Scout', map: 'rifts', x: 34.5, y: 6.6, spr: 'guard', hi: 'Feel that? The ground is warm, but the wind off the deep rifts is cold. That is not how fire works.' },
+);
+QUESTS.push(
+  { id: 'ashhounds', name: 'Hounds on the Road', giver: 'bram', turnin: 'bram', lvl: 10, type: 'kill', mob: ['ashhound'], count: 8, area: { x: 50, y: 14, r: 12, map: 'badlands' },
+    text: 'Ashen hounds run the road in packs and they have learned that Wardens carry food. Thin them out, eight of them, so the next scout through here keeps both legs.', obj: 'Hunt Ashen Hounds', done: 'Good. I heard fewer howls last night, and I slept almost an hour.', reward: 'legs' },
+  { id: 'slagbacks', name: 'Slag and Bristle', giver: 'bram', turnin: 'bram', lvl: 10, type: 'kill', mob: ['slagback'], count: 6, area: { x: 33, y: 44, r: 10, map: 'badlands' },
+    text: 'The boars out here roll in hot slag until it sets on their backs like armor. Six of them have taken to charging anything near the southern vent. Clear the way.', obj: 'Defeat Slagback Boars', done: 'Hard as an anvil, those hides. Keep one for a shield if you like. I did, and now my arm hurts.', reward: 'hands' },
+  { id: 'widows', name: 'Smoldering Silk', giver: 'bram', turnin: 'bram', lvl: 11, req: 'ashhounds', type: 'kill', mob: ['cinderwidow'], count: 8, area: { x: 12, y: 38, r: 12, map: 'badlands' },
+    text: 'West of the road the cinder widows spin webs that never quite stop burning. They took one of our pack mules. Eight of them, and we call it even.', obj: 'Defeat Cinder Widows', done: 'Poor Hettie. She was a stubborn mule, but she was our stubborn mule.', reward: 'chest' },
+  { id: 'embers', name: 'Fire Without a Hearth', giver: 'bram', turnin: 'bram', lvl: 11, req: 'slagbacks', type: 'kill', mob: ['ember_elemental'], count: 8, area: { x: 30, y: 12, r: 12, map: 'badlands' },
+    text: 'Ember elementals drift up out of the ground in the north, burning bright and then going grey. Something is shaking them loose. Put eight down and tell me if any of them looked cold.', obj: 'Defeat Ember Elementals', done: 'Grey at the edges? Then they were cooling before you hit them. I do not like that at all.', reward: 'weapon' },
+  { id: 'scorchmane', name: 'Scorchmane', giver: 'bram', turnin: 'bram', lvl: 12, req: 'widows', type: 'kill', mob: ['scorchmane'], count: 1, area: { x: 16, y: 44, r: 10, map: 'badlands' }, rare: 1,
+    text: 'There is a lynx out on the western flats with a mane like a grass fire. Rangers have tried to tame it. The ones who failed are still picking cinders out of their hair. Bring it down, or bring it home.', obj: 'Defeat or tame Scorchmane', done: 'You actually did it. Hollis will never believe me.', reward: 'trinket' },
+  { id: 'trolls', name: 'Cinder Trolls', giver: 'corrin', turnin: 'corrin', lvl: 12, type: 'kill', mob: ['cindertroll'], count: 8, area: { x: 14, y: 36, r: 12, map: 'rifts' },
+    text: 'The trolls down here are kin to the frost trolls of Gravewatch, but they wear the heat like a coat. They have started guarding the stair. Eight of them, and the way down is ours.', obj: 'Defeat Cinder Trolls', done: 'Kin to the frost trolls. Both kinds getting bolder at the same time. Strange, that.', reward: 'chest' },
+  { id: 'raptors', name: 'Glassfield Raptors', giver: 'corrin', turnin: 'corrin', lvl: 13, req: 'trolls', type: 'kill', mob: ['magmaraptor'], count: 8, area: { x: 14, y: 14, r: 12, map: 'rifts' },
+    text: 'The raptors hunt the glassfields west of the stair, fast enough to outrun a pony. Eight of them, and try not to cut your feet on the ground. It is glass for a reason.', obj: 'Hunt Magma Raptors', done: 'Fast, weren\'t they? I clocked one by the stair. It clocked me back.', reward: 'legs' },
+  { id: 'flames', name: 'Flames That Bite', giver: 'corrin', turnin: 'corrin', lvl: 13, req: 'trolls', type: 'kill', mob: ['riftflame'], count: 8, area: { x: 50, y: 9, r: 12, map: 'rifts' },
+    text: 'The rift flames spit fire from a distance and drift away before you close. Eight of them. Keep moving and they will waste their sparks on the rocks.', obj: 'Defeat Rift Flames', done: 'Eight. My eyebrows thank you.', reward: 'head' },
+  { id: 'wights', name: 'Cold in the Deep', giver: 'corrin', turnin: 'corrin', lvl: 14, req: 'raptors', type: 'kill', mob: ['palewight'], count: 8, area: { x: 32, y: 55, r: 14, map: 'rifts' },
+    text: 'Pale wights, this far south, in the hottest place in the world. Whatever is down in the deep rifts, the Pale has found it first. Eight of them, Warden, and then come and tell me what you felt.', obj: 'Destroy Pale Wights in the deep rifts', done: 'Cold, wasn\'t it? Colder the deeper you went. The Keepers in the north need to hear this.', reward: 'weapon' },
+  { id: 'moltenhide', name: 'Moltenhide', giver: 'corrin', turnin: 'corrin', lvl: 14, req: 'flames', type: 'kill', mob: ['moltenhide'], count: 1, area: { x: 50, y: 44, r: 10, map: 'rifts' }, rare: 1,
+    text: 'A boar the size of a cart wanders the eastern rifts, glowing like a forge. The Emberkin tell stories about it. Hunt it, or if you are a Ranger with more nerve than sense, tame it.', obj: 'Defeat or tame Moltenhide', done: 'You should see your face. You look like you have been standing too close to a forge, because you have.', reward: 'trinket' },
+);
+for (const q of QUESTS) QMAP[q.id] = q;
+function phase3Tick(dt) {}
 
 // ---------- sound ----------
 const SFXx = {
