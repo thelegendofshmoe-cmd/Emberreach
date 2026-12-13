@@ -1679,7 +1679,10 @@ function loadSheets() {
         const v = list[key], spec = typeof v === 'string' ? { file: v } : v;
         if (!spec || typeof spec.file !== 'string' || !/^[\w.-]+\.png$/i.test(spec.file)) continue;
         const img = new Image();
-        img.onload = () => { const sh = sheetMeasure(img, spec, kind); if (!sh) return; const sk = (K.prefix || '') + key; SHEETS[sk] = sh; for (const k in SPRITES) { const sp = SPRITES[k]; if (sp && sp.fig && (sp.fig.sk === sk || sp.fig.hart === sk)) sp._c = null; } if (G.player) UI.sheetLoaded(sk); };
+        // a hero sheet may list a sharp face picture for close portraits; it loads alongside the sheet
+        let face = null;
+        if (typeof spec.face === 'string' && /^faces\/[\w.-]+\.png$/i.test(spec.face)) { const fi = new Image(); fi.onload = () => { face = fi; const sh = SHEETS[(K.prefix || '') + key]; if (sh) sh.face = fi; }; fi.src = K.dir + spec.face + '?b=' + b; }
+        img.onload = () => { const sh = sheetMeasure(img, spec, kind); if (!sh) return; if (face) sh.face = face; const sk = (K.prefix || '') + key; SHEETS[sk] = sh; for (const k in SPRITES) { const sp = SPRITES[k]; if (sp && sp.fig && (sp.fig.sk === sk || sp.fig.hart === sk)) sp._c = null; } if (G.player) UI.sheetLoaded(sk); };
         img.src = K.dir + spec.file + '?b=' + b;
       }
     }).catch(() => { });
@@ -2011,6 +2014,12 @@ const LOOK_EXTRA = { marks: ['None', 'Freckles', 'War paint', 'Scar', 'Rune mark
 const PET_ACCS = ['None', 'Collar', 'Bandana', 'Bell', 'Flowers', 'Cape'];
 const PET_ACC_COLS = ['#b8312f', '#2b5aa8', '#e0a43a', '#3f6b3a', '#7a3aa8', '#d8d4c8', '#2a9a8a', '#a83a6a'];
 function paintedKey(cls, rc, n) { return 'hero:' + (RACES[rc] || RACES[0]).id + '_' + cls + (n > 1 ? '_' + n : ''); }
+// a starting look for a class: the first race that has a painted body for it, with that race's own skin, ears, eyes and beard
+function paintedLookFor(cls) {
+  const l = { ...LOOK_DEFAULT[cls] }, rc = RACES.findIndex((r, i) => paintedCount(cls, i) > 0);
+  if (rc > 0) { const r = RACES[rc]; Object.assign(l, { rc, sk: r.sk, ea: r.ea, ey: r.ey, bd: r.bd || 0 }); }
+  return l;
+}
 function paintedCount(cls, rc) { let n = 0; while (n < 8 && SHEETS[paintedKey(cls, rc, n + 1)]) n++; return n; }
 function heroFig(cls, l) {
   const skin = LOOK.skins[l.sk][1], hair = LOOK.hairCols[l.hc], of = LOOK.outfits[l.of], tr = LOOK.trims[l.tr];
@@ -2119,18 +2128,41 @@ function drawPortrait(cv, F, opt = {}) {
   const g = x.createRadialGradient(W * .42, H * .34, 0, W * .5, H * .5, Math.max(W, H) * .72); g.addColorStop(0, '#f6e2bf'); g.addColorStop(.55, '#d9b48c'); g.addColorStop(1, '#7d6a8e'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   const R = frnd(77); x.fillStyle = 'rgba(42,32,48,.16)'; for (let i = 0; i < 900; i++) { const u = R(), v = R(); if (R() > (u * .6 + v * .5)) continue; x.fillRect(u * W, v * H, 1.1, 1.1); }
   x.save(); x.globalCompositeOperation = 'screen'; for (let k = 0; k < 3; k++) { const gx = W * (.15 + k * .3), gg = x.createLinearGradient(gx - 30, 0, gx + 30, 0); gg.addColorStop(0, 'rgba(255,240,210,0)'); gg.addColorStop(.5, `rgba(255,240,210,${.18 + Math.sin(t * .6 + k) * .05})`); gg.addColorStop(1, 'rgba(255,240,210,0)'); x.fillStyle = gg; x.beginPath(); x.moveTo(gx - 40, 0); x.lineTo(gx + 10, 0); x.lineTo(gx + 110, H); x.lineTo(gx + 60, H); x.closePath(); x.fill(); } x.restore();
-  // ground disc and shadow
-  const close = !!opt.close && !beast, gy = close ? H * 2.4 + (HEAD_Y_STD - figHeadY(F)) * (H / 26) / (F.sc || 1) : H * (beast ? .8 : .9), sc = close ? H / 26 : beast ? Math.min(W / 44, H / 31) : H / 74, walk = !!opt.walk, wph = walk ? Math.sin(t * 8) : 0;
+  // a painted hero's close portrait is its face picture (or the face cut from its sheet), not the drawn figure
+  const close = !!opt.close && !beast, PA = close && F.hart && !ART_OPT.bare ? SHEETS[F.hart] : null;
+  if (PA) drawPaintedFace(x, PA, F, W, H);
+  else {
+  // ground disc and shadow; a close portrait shows the head and shoulders with room around them
+  const sc = close ? H / 38 : beast ? Math.min(W / 44, H / 31) : H / 74, gy = close ? H * .5 - figHeadY(F) * sc / (F.sc || 1) : H * (beast ? .8 : .9), walk = !!opt.walk, wph = walk ? Math.sin(t * 8) : 0;
+  // weapons stay out of the face view so nothing pokes into the frame
+  const FF = close ? { ...F, wep: null, off: null, bow: null, shield: null } : F;
   if (!close) { x.fillStyle = 'rgba(70,50,90,.28)'; x.beginPath(); x.ellipse(W / 2 + sc * 3, gy + sc * .6, sc * (beast ? 16 : 12), sc * 3.2, 0, 0, TAU); x.fill();
   x.strokeStyle = 'rgba(42,32,48,.35)'; x.lineWidth = 1.2; x.beginPath(); x.ellipse(W / 2, gy, sc * (beast ? 20 : 15), sc * 4, 0, 0, TAU); x.stroke(); }
   x.save(); x.translate(W / 2 + (beast ? -sc * 1.5 : 0), gy); x.scale(sc / (F.sc || 1), sc / (F.sc || 1));
-  drawFigLit(x, F, { detail: 1, lw: close ? .4 : .5, t, back: !!opt.back, wep: opt.wep, flip: !!opt.flip, ph: walk ? wph : 0, wa: t * 8, mv: walk, bob: walk ? Math.abs(Math.cos(t * 8)) * 1.2 : 0 }, true);
+  drawFigLit(x, FF, { detail: 1, lw: close ? .4 : .5, t, back: !!opt.back, wep: close ? null : opt.wep, flip: !!opt.flip, ph: walk ? wph : 0, wa: t * 8, mv: walk, bob: walk ? Math.abs(Math.cos(t * 8)) * 1.2 : 0 }, true);
   x.restore();
+  }
   // fine sparkles from glowing gear or eyes
   if (F.eyeGlow || (opt.wep && opt.wep.rar >= 3)) { x.save(); x.globalCompositeOperation = 'lighter'; const col = opt.wep && opt.wep.rar >= 3 ? RAR_GLOW[opt.wep.rar] : F.eye; for (let i = 0; i < 10; i++) { const a = i * 2.4 + t * .7, r = (i * 13 % 40) + 10, px = W / 2 + Math.cos(a) * r * 2, py = H * .45 + Math.sin(a * 1.3) * r * 1.6 - (t * 12 + i * 20) % 60; x.fillStyle = rgbaHex(col, .5 + .4 * Math.sin(t * 3 + i)); x.fillRect(px, py, 2, 2); } x.restore(); }
   // frame
   if (opt.frame === false) return;
   x.strokeStyle = '#2a2030'; x.lineWidth = 3; x.strokeRect(1.5, 1.5, W - 3, H - 3); x.strokeStyle = 'rgba(255,236,200,.55)'; x.lineWidth = 1; x.strokeRect(5.5, 5.5, W - 11, H - 11);
+}
+// the head and shoulders of a painted hero, filling the portrait with the eyes a little above the middle
+function drawPaintedFace(x, S, F, W, H) {
+  let img = S.face, sx = 0, sy = 0, sw, sh;
+  if (img) { sw = img.width; sh = img.height; }
+  else {
+    // no face picture: cut the head from the sheet's first standing frame, 36 figure units tall
+    img = S.img; sh = 36 * S.ppu; sw = sh * .85;
+    const cy = S.feet[1] + figHeadY(F) * S.ppu; sx = S.feet[0] - sw / 2; sy = cy - sh * .44;
+  }
+  const k = Math.max(W / sw, H / sh), dw = sw * k, dh = sh * k;
+  const dx = clamp(W / 2 - dw / 2, W - dw, 0), dy = clamp(H * .44 - dh * .44, H - dh, 0);
+  x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  if (S.face) x.drawImage(img, dx, dy, dw, dh);
+  else { x.beginPath(); x.rect(0, 0, W, H); x.clip(); x.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh); }
+  x.restore();
 }
 // keep a portrait canvas gently alive while it is on screen
 const LivePorts = { list: [], add(cv, getF, opt) { this.list.push({ cv, getF, opt }); if (!this.run) { this.run = true; const loop = (ts) => { this.list = this.list.filter(p => p.cv.isConnected); if (!this.list.length) { this.run = false; return; } for (const p of this.list) { const F = p.getF(); if (F) drawPortrait(p.cv, F, { ...p.opt, t: ts / 1000 }); } setTimeout(() => requestAnimationFrame(loop), 66); }; requestAnimationFrame(loop); } } };
@@ -3733,27 +3765,27 @@ const TALENTS = {
 const TALENT_LVLS = [3, 5, 7, 9];
 
 const MOBS = {
-  boar: { name: 'Meadow Boar', spr: 'boar', fam: 'boar', sc: .95, spd: 2.6, junk: ['Cracked Tusk', 'Bristly Hide Scrap'], zone: 'Meadow' },
-  wolf: { name: 'Timber Wolf', spr: 'wolf', fam: 'wolf', sc: 1, spd: 3.2, junk: ['Matted Fur', 'Wolf Fang'], zone: 'Thornwood' },
-  spider: { name: 'Webspinner', spr: 'spider', fam: 'spider', sc: .95, spd: 3.0, junk: ['Chitin Shard', 'Sticky Leg', 'Thick Cobweb'], zone: 'Whisperwood' },
-  lynx: { name: 'Thornwood Lynx', spr: 'lynx', fam: 'lynx', sc: 1, spd: 3.3, junk: ['Tufted Ear', 'Lynx Claw'], zone: 'Thornwood' },
-  ironhide: { name: 'Ironhide', spr: 'ironhide', fam: 'boar', rare: 1, elite: 1, lv: 3, sc: 1.2, spd: 2.8, hpM: 2, dmgM: 1.15, junk: ['Iron-gray Bristles'], zone: 'Meadow' },
+  boar: { name: 'Meadow Boar', spr: 'boar', fam: 'boar', sc: .95, spd: 2.6, junk: ['Cracked Tusk', 'Bristly Hide Scrap', 'Cured Haunch'], zone: 'Meadow' },
+  wolf: { name: 'Timber Wolf', spr: 'wolf', fam: 'wolf', sc: 1, spd: 3.2, junk: ['Matted Fur', 'Wolf Fang', 'Coarse Pelt'], zone: 'Thornwood' },
+  spider: { name: 'Webspinner', spr: 'spider', fam: 'spider', sc: .95, spd: 3.0, junk: ['Chitin Shard', 'Sticky Leg', 'Thick Cobweb', 'Spider Silk'], zone: 'Whisperwood' },
+  lynx: { name: 'Thornwood Lynx', spr: 'lynx', fam: 'lynx', sc: 1, spd: 3.3, junk: ['Tufted Ear', 'Lynx Claw', 'Curved Claw', 'Gnarled Root Branch'], zone: 'Thornwood' },
+  ironhide: { name: 'Ironhide', spr: 'ironhide', fam: 'boar', rare: 1, elite: 1, lv: 3, sc: 1.2, spd: 2.8, hpM: 2, dmgM: 1.15, junk: ['Iron-gray Bristles', 'Rolled Hide'], zone: 'Meadow' },
   duskmane: { name: 'Duskmane', spr: 'duskmane', fam: 'lynx', rare: 1, elite: 1, lv: 5, sc: 1.15, spd: 3.4, hpM: 2, dmgM: 1.15, junk: ['Glimmering Tuft'], zone: 'Thornwood' },
-  mirefang: { name: 'Mirefang', spr: 'mirefang', fam: 'lurker', rare: 1, elite: 1, lv: 7, sc: 1.25, spd: 2.6, hpM: 2.1, dmgM: 1.15, junk: ['Violet Scale'], zone: 'Mirefen' },
+  mirefang: { name: 'Mirefang', spr: 'mirefang', fam: 'lurker', rare: 1, elite: 1, lv: 7, sc: 1.25, spd: 2.6, hpM: 2.1, dmgM: 1.15, junk: ['Violet Scale', 'Venom Gland'], zone: 'Mirefen' },
   goblin: { name: 'Sootcap Raider', spr: 'goblin', sc: .9, spd: 2.9, junk: ['Sooty Trinket', 'Bent Spoon', 'Gnawed Bone'], zone: 'Sootcap' },
-  hexer: { name: 'Sootcap Hexer', spr: 'hexer', sc: .9, spd: 2.6, ranged: 5.5, bolt: '#a85aff', junk: ['Sooty Trinket', 'Cracked Charm'], zone: 'Sootcap' },
+  hexer: { name: 'Sootcap Hexer', spr: 'hexer', sc: .9, spd: 2.6, ranged: 5.5, bolt: '#a85aff', junk: ['Sooty Trinket', 'Cracked Charm', 'Carved Wooden Totem'], zone: 'Sootcap' },
   chief: { name: 'Chief Mukkle', spr: 'chief', sc: 1.35, spd: 2.8, elite: 1, hpM: 3, dmgM: 1.3, junk: [], zone: 'Mukkle\'s', slam: 1 },
-  lurker: { name: 'Mire Lurker', spr: 'lurker', fam: 'lurker', sc: 1.05, spd: 2.4, junk: ['Murky Scale', 'Bog Slime', 'Mossy Hollow Log'], zone: 'Mirefen' },
-  skulker: { name: 'Grave Skulker', spr: 'skulker', sc: 1, spd: 2.8, junk: ['Brittle Bone', 'Rusted Ring'], zone: 'Gravewatch' },
-  shade: { name: 'Wailing Shade', spr: 'shade', sc: 1, spd: 2.4, ranged: 5.5, bolt: '#7fe0ff', alpha: .78, junk: ['Ectoplasm', 'Faded Locket'], zone: 'Gravewatch' },
-  ghoul: { name: 'Crypt Ghoul', spr: 'ghoul', sc: 1.05, spd: 3.0, junk: ['Grave Dust', 'Torn Shroud'], zone: 'Crypt' },
-  sentry: { name: 'Bonewarden Sentry', spr: 'skulker', sc: 1.4, spd: 2.6, elite: 1, hpM: 2.4, dmgM: 1.3, junk: ['Brittle Bone', 'Runic Grave Tablet'], zone: 'Crypt', slam: 1 },
+  lurker: { name: 'Mire Lurker', spr: 'lurker', fam: 'lurker', sc: 1.05, spd: 2.4, junk: ['Murky Scale', 'Bog Slime', 'Mossy Hollow Log', 'Turtle Shell', 'Swamp Slime'], zone: 'Mirefen' },
+  skulker: { name: 'Grave Skulker', spr: 'skulker', sc: 1, spd: 2.8, junk: ['Brittle Bone', 'Rusted Ring', 'Rusted Band'], zone: 'Gravewatch' },
+  shade: { name: 'Wailing Shade', spr: 'shade', sc: 1, spd: 2.4, ranged: 5.5, bolt: '#7fe0ff', alpha: .78, junk: ['Ectoplasm', 'Faded Locket', 'Tarnished Locket', 'Ectoplasmic Wisp'], zone: 'Gravewatch' },
+  ghoul: { name: 'Crypt Ghoul', spr: 'ghoul', sc: 1.05, spd: 3.0, junk: ['Grave Dust', 'Torn Shroud', 'Tattered Shroud', 'Runic Gravestone'], zone: 'Crypt' },
+  sentry: { name: 'Bonewarden Sentry', spr: 'skulker', sc: 1.4, spd: 2.6, elite: 1, hpM: 2.4, dmgM: 1.3, junk: ['Brittle Bone', 'Runic Grave Tablet', 'Skeletal Hand'], zone: 'Crypt', slam: 1 },
   risen: { name: 'Risen Bones', spr: 'risen', sc: .9, spd: 3.1, hpM: .55, dmgM: .7, junk: [], zone: 'Crypt', noxp: 1 },
   // ---- story: Act I creatures
-  wisp: { name: 'Ash Wisp', spr: 'wisp', sc: .85, spd: 3.0, ranged: 5, bolt: '#ff9a3a', hpM: .8, junk: ['Cooling Cinder', 'Pinch of Ash'], zone: 'Barrow' },
-  barrowskel: { name: 'Barrow Skulker', spr: 'barrowskel', sc: .95, spd: 2.7, junk: ['Brittle Bone', 'Tarnished Brooch', 'Cracked Runic Urn'], zone: 'Barrow' },
+  wisp: { name: 'Ash Wisp', spr: 'wisp', sc: .85, spd: 3.0, ranged: 5, bolt: '#ff9a3a', hpM: .8, junk: ['Cooling Cinder', 'Pinch of Ash', 'Charred Wood'], zone: 'Barrow' },
+  barrowskel: { name: 'Barrow Skulker', spr: 'barrowskel', sc: .95, spd: 2.7, junk: ['Brittle Bone', 'Tarnished Brooch', 'Cracked Runic Urn', 'Barrow Soil', 'Verdigris Runic Coin'], zone: 'Barrow' },
   sentinel: { name: 'Aldric\'s Sentinel', spr: 'sentinel', sc: 1.3, spd: 2.5, elite: 1, hpM: 2.2, dmgM: 1.05, junk: [], zone: 'Barrow', slam: 1 },
-  brood: { name: 'Webspinner Broodmother', spr: 'brood', sc: 1.5, spd: 2.8, elite: 1, hpM: 2.4, dmgM: 1.1, junk: ['Broodmother Fang', 'Webbed Egg Sac'], zone: 'Whisperwood' },
+  brood: { name: 'Webspinner Broodmother', spr: 'brood', sc: 1.5, spd: 2.8, elite: 1, hpM: 2.4, dmgM: 1.1, junk: ['Broodmother Fang', 'Webbed Egg Sac', 'Veined Venom Sac'], zone: 'Whisperwood' },
   // ---- story: Act II creatures
   rimewisp: { name: 'Rime Wisp', spr: 'rimewisp', sc: .85, spd: 3.0, ranged: 5, bolt: '#9ad8ff', hpM: .8, junk: ['Frozen Cinder', 'Rime Shard'], zone: 'Delve' },
   rimeminer: { name: 'Frostbound Miner', spr: 'rimeminer', sc: .95, spd: 2.6, alpha: .88, junk: ['Frosted Pick Head', 'Dwarven Rivet', 'Frosted Lantern'], zone: 'Delve' },
@@ -3761,22 +3793,22 @@ const MOBS = {
   // ---- interiors and caves
   cellarspider: { name: 'Cellar Creeper', spr: 'cellarspider', sc: .62, spd: 2.8, hpM: .8, dmgM: .8, junk: ['Dusty Web', 'Cork Stopper'], zone: 'Cellar' },
   greyjaw: { name: 'Old Greyjaw', spr: 'greyjaw', fam: 'wolf', rare: 1, elite: 1, lv: 6, sc: 1.3, spd: 3.3, hpM: 2.2, dmgM: 1.15, junk: ['Torn Ear Tuft'], zone: 'Den' },
-  glimmerwisp: { name: 'Glimmer Wisp', spr: 'glimmerwisp', sc: .8, spd: 3.0, ranged: 5, bolt: '#c8a0ff', hpM: .8, junk: ['Faint Glimmer', 'Pinch of Crystal Dust'], zone: 'Grotto' },
-  grottospider: { name: 'Grotto Skitterer', spr: 'grottospider', sc: .8, spd: 3.0, junk: ['Violet Chitin', 'Sticky Leg'], zone: 'Grotto' },
-  drowned: { name: 'Drowned Thrall', spr: 'drowned', sc: .98, spd: 2.4, alpha: .92, junk: ['Waterlogged Key', 'Weedy Rag'], zone: 'Drowned' },
-  fenwisp: { name: 'Fen Wisp', spr: 'fenwisp', sc: .85, spd: 3.0, ranged: 5, bolt: '#9affe0', hpM: .8, junk: ['Damp Cinder', 'Glowcap Spore'], zone: 'Drowned' },
+  glimmerwisp: { name: 'Glimmer Wisp', spr: 'glimmerwisp', sc: .8, spd: 3.0, ranged: 5, bolt: '#c8a0ff', hpM: .8, junk: ['Faint Glimmer', 'Pinch of Crystal Dust', 'Glimmering Shard'], zone: 'Grotto' },
+  grottospider: { name: 'Grotto Skitterer', spr: 'grottospider', sc: .8, spd: 3.0, junk: ['Violet Chitin', 'Sticky Leg', 'Chitin Plate'], zone: 'Grotto' },
+  drowned: { name: 'Drowned Thrall', spr: 'drowned', sc: .98, spd: 2.4, alpha: .92, junk: ['Waterlogged Key', 'Weedy Rag', 'Rusted Key', 'Broken Chain Links'], zone: 'Drowned' },
+  fenwisp: { name: 'Fen Wisp', spr: 'fenwisp', sc: .85, spd: 3.0, ranged: 5, bolt: '#9affe0', hpM: .8, junk: ['Damp Cinder', 'Glowcap Spore', 'Glowing Spore Bulb'], zone: 'Drowned' },
   tidewraith: { name: 'The Tidewraith', spr: 'tidewraith', sc: 1.8, spd: 2.3, elite: 1, hpM: 2.8, dmgM: 1.1, junk: [], zone: 'Drowned', slam: 1 },
-  glimmerback: { name: 'Glimmerback', spr: 'glimmerback', fam: 'boar', rare: 1, elite: 1, lv: 4, sc: 1.2, spd: 2.7, hpM: 2, dmgM: 1.1, junk: ['Humming Crystal'], zone: 'Grotto' },
-  tallstrider: { name: 'Meadow Tallstrider', spr: 'tallstrider', sc: 1.05, spd: 3.4, hpM: .9, junk: ['Bright Tail Feather', 'Tallstrider Drumstick'], zone: 'Meadow' },
-  bear: { name: 'Thornwood Bear', spr: 'bear', sc: 1.2, spd: 2.7, hpM: 1.4, dmgM: 1.1, junk: ['Matted Bear Pelt', 'Blunted Claw', 'Gnarled Root'], zone: 'Thornwood' },
-  gryphon: { name: 'Crag Gryphon', spr: 'gryphon', sc: 1.2, spd: 3.5, hpM: 1.3, dmgM: 1.1, junk: ['Gryphon Feather', 'Golden Down'], zone: 'Whisperwood' },
-  raptor: { name: 'Mire Raptor', spr: 'raptor', sc: 1, spd: 3.7, hpM: .9, dmgM: 1.05, junk: ['Raptor Talon', 'Scaled Hide Strip'], zone: 'Mirefen' },
+  glimmerback: { name: 'Glimmerback', spr: 'glimmerback', fam: 'boar', rare: 1, elite: 1, lv: 4, sc: 1.2, spd: 2.7, hpM: 2, dmgM: 1.1, junk: ['Humming Crystal', 'Amethyst Cluster'], zone: 'Grotto' },
+  tallstrider: { name: 'Meadow Tallstrider', spr: 'tallstrider', sc: 1.05, spd: 3.4, hpM: .9, junk: ['Bright Tail Feather', 'Tallstrider Drumstick', 'Iridescent Plume'], zone: 'Meadow' },
+  bear: { name: 'Thornwood Bear', spr: 'bear', sc: 1.2, spd: 2.7, hpM: 1.4, dmgM: 1.1, junk: ['Matted Bear Pelt', 'Blunted Claw', 'Gnarled Root', 'Cracked Fang'], zone: 'Thornwood' },
+  gryphon: { name: 'Crag Gryphon', spr: 'gryphon', sc: 1.2, spd: 3.5, hpM: 1.3, dmgM: 1.1, junk: ['Gryphon Feather', 'Golden Down', 'Downy Plume', 'Mottled Feather'], zone: 'Whisperwood' },
+  raptor: { name: 'Mire Raptor', spr: 'raptor', sc: 1, spd: 3.7, hpM: .9, dmgM: 1.05, junk: ['Raptor Talon', 'Scaled Hide Strip', 'Scaled Strip', 'Hooked Talon'], zone: 'Mirefen' },
   // ---- story: Act IV, under the crypt
   palewight: { name: 'Pale Wight', spr: 'palewight', sc: 1, spd: 2.7, alpha: .9, junk: ['Frostbitten Bone', 'Cold Ash'], zone: 'Vault' },
   rimeheart: { name: 'The Rimeheart', spr: 'rimeheart', sc: 1.9, spd: 2.3, elite: 1, hpM: 3.2, dmgM: 1.15, junk: [], zone: 'Vault', slam: 1 },
   // ---- new creatures from the art packs
-  ember_elemental: { name: 'Ember Elemental', spr: 'ember_elemental', sc: 1.05, spd: 2.5, hpM: 1.3, dmgM: 1.1, junk: ['Cooling Cinder', 'Pinch of Ash'], zone: 'Sootcap' },
-  bog_witch: { name: 'Mirefen Bog Witch', spr: 'bog_witch', sc: 1, spd: 2.4, ranged: 5.5, bolt: '#9aff5a', junk: ['Bog Slime', 'Glowcap Spore'], zone: 'Mirefen' },
+  ember_elemental: { name: 'Ember Elemental', spr: 'ember_elemental', sc: 1.05, spd: 2.5, hpM: 1.3, dmgM: 1.1, junk: ['Cooling Cinder', 'Pinch of Ash', 'Smoldering Ember'], zone: 'Sootcap' },
+  bog_witch: { name: 'Mirefen Bog Witch', spr: 'bog_witch', sc: 1, spd: 2.4, ranged: 5.5, bolt: '#9aff5a', junk: ['Bog Slime', 'Glowcap Spore', 'Bog Cloth', 'Luminescent Cap'], zone: 'Mirefen' },
   frost_troll: { name: 'Frost Troll', spr: 'frost_troll', sc: 1.1, spd: 2.6, hpM: 1.5, dmgM: 1.15, junk: ['Rime Shard', 'Frostbitten Bone'], zone: 'Gravewatch' },
   vargoth: { name: 'Vargoth the Bone Warden', spr: 'vargoth', sc: 1.9, spd: 2.5, boss: 1, elite: 1, hpM: 6, dmgM: .95, junk: [], zone: 'Crypt' },
 };
@@ -6710,7 +6742,7 @@ const UIx = {
       let notes = '';
       if (note) notes += `<p class="lkNote hi">${esc(note)}</p>`;
       if (tab[0] === 'hair' && cv.includes('hair')) notes += `<p class="lkNote">Your ${gearName} covers your hair. <button class="chip" data-k="hg" data-v="0">Take it off</button></p>`;
-      if (tab[0] === 'race') notes += `<p class="lkNote">Each race has its own look and a small bonus. Any race can play any class.${pt ? ' Every race and class has its own painted look.' : ''}${l.hg && !pt ? ` <button class="chip" data-k="hg" data-v="0">Take off ${esc(gearName)}</button>` : ''}</p>`;
+      if (tab[0] === 'race') notes += `<p class="lkNote">Each race has its own look and a small bonus. Any race can play any class.${pt ? ' This race has a painted look for this class.' : ''}${l.hg && !pt ? ` <button class="chip" data-k="hg" data-v="0">Take off ${esc(gearName)}</button>` : ''}</p>`;
       if (tab[0] === 'face') notes += `<p class="lkNote">Face details show on your portrait and in close-up. In the world your hero is drawn small.</p>`;
       if (tab[0] === 'face' && cv.includes('ears')) notes += `<p class="lkNote">Your ${gearName} covers your ears.</p>`;
       if (tab[0] === 'gear' && cv.includes('acc')) notes += `<p class="lkNote">Your ${gearName} hides your ${esc(LOOK_EXTRA.accs[l.ac].toLowerCase())}.</p>`;
@@ -6789,7 +6821,7 @@ const UIx = {
         <input type="text" id="nm" maxlength="16" placeholder="Name your hero" value="${esc(this.pendingName || '')}" aria-label="Hero name">
         ${replacing ? '<p style="color:var(--dim);margin:0;font-size:14px">Your other heroes stay saved. Switch between them from the Menu.</p>' : ''}
         <div class="tbtns"><button class="btn pri" id="tGo">Begin the adventure</button><button class="btn" id="tBack">Back</button></div></div>`;
-        const look = looks[sel] || (looks[sel] = { ...LOOK_DEFAULT[sel] });
+        const look = looks[sel] || (looks[sel] = paintedLookFor(sel));
         this.lookEditor($('#lkBox'), sel, look, (l) => { looks[sel] = l; const h = $('#lkTitle'); if (h) h.textContent = 'Your ' + raceOf(l).name + ' ' + C.name; });
         $('#tGo').onclick = () => {
           SFX.unlock(); const nm = ($('#nm').value || '').trim().replace(/[<>]/g, '').slice(0, 16) || pick(['Aldric', 'Seren', 'Bryn', 'Kael', 'Mira', 'Tobin', 'Ysolde', 'Rowan']);
@@ -6802,7 +6834,11 @@ const UIx = {
       <div class="classes">${Object.keys(CLASSES).map(k => `<button class="cls${k === sel ? ' on' : ''}" data-c="${k}"><canvas width="14" height="18" data-s="${k}"></canvas><b>${CLASSES[k].name}</b><small>${CLASSES[k].res} · ${CLASSES[k].diff}</small></button>`).join('')}</div>
       <div class="clsinfo"><b style="color:var(--gold)">${C.name}</b>: ${C.blurb}${sel === 'ranger' ? ' <b style="color:#9aff8a">Can tame wild beasts as pets.</b>' : ''}<div style="margin-top:6px"><b style="color:var(--gold)">${C.trait.n}:</b> ${C.trait.d}</div><ul>${C.abil.map(a => `<li><b style="color:var(--ink)">${ABIL[a].name}</b> (level ${ABIL[a].lvl}): ${ABIL[a].desc}</li>`).join('')}</ul></div>
       <div class="tbtns"><button class="btn pri" id="tNext">Next: race and looks</button>${replacing ? '<button class="btn" id="tBack">Back</button>' : ''}</div></div>`;
-      t.querySelectorAll('canvas[data-s]').forEach(c => paintFig(c, heroFullFig(c.dataset.s, looks[c.dataset.s] || LOOK_DEFAULT[c.dataset.s]), 56, 72));
+      // the cards show a painted race for each class; hero sheets load in the background, so repaint as they arrive
+      const heroN = () => Object.keys(SHEETS).filter(k => k.startsWith('hero:')).length;
+      const paintCards = () => t.querySelectorAll('canvas[data-s]').forEach(c => paintFig(c, heroFullFig(c.dataset.s, looks[c.dataset.s] || paintedLookFor(c.dataset.s)), 56, 72));
+      paintCards();
+      if (!IS_NODE) { let n = heroN(), tries = 0; clearInterval(this.clsPoll); this.clsPoll = setInterval(() => { if (!t.querySelector('canvas[data-s]') || ++tries > 40) return clearInterval(this.clsPoll); const m = heroN(); if (m !== n) { n = m; paintCards(); } }, 500); }
       t.querySelectorAll('.cls').forEach(b => b.onclick = () => { sel = b.dataset.c; this.pendingCls = sel; SFX.click(); render(); });
       $('#tNext').onclick = () => { SFX.click(); step = 2; if (this.lkView) this.lkView.tab = 'race'; render(); t.scrollTop = 0; };
       const bk = $('#tBack'); if (bk) bk.onclick = () => this.title();
