@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612190100">
+<meta name="emberreach-build" content="202612200100">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -4988,6 +4988,7 @@ function damage(src, tgt, amt, o = {}) {
   if (sh) { const a = Math.min(sh.amt, amt); sh.amt -= a; amt -= a; if (sh.amt <= 0) tgt.auras.splice(tgt.auras.indexOf(sh), 1); if (!amt) { floatText(tgt.x, tgt.y - 1, 'Absorb', '#c8a0ff', 13); return 0; } }
   if (tgt.kind === 'player' && tgt.hp - amt <= 0 && hasTal(tgt, 'grace') && G.t - (tgt.graceT || -999) >= 60) { tgt.graceT = G.t; amt = Math.max(0, tgt.hp - Math.round(tgt.maxhp * .2)); tgt.hp = Math.max(tgt.hp, Math.round(tgt.maxhp * .2)); floatText(tgt.x, tgt.y - 1.8, 'Saving Grace', '#fff0a0', 14); burst(tgt.x, tgt.y - .6, '#fff0a0', 16, 2.5); }
   tgt.hp -= amt; tgt.flash = .12;
+  if (tgt.def && tgt.def.duel) Duel.hitOut(amt);
   if (tgt.kind === 'pet') petHurt(tgt);
   if (tgt.kind === 'mob' && src && (src.kind === 'player' || src.kind === 'pet')) { tgt.myHit = true; tgt.myHitT = G.t; (tgt.tag || (tgt.tag = new Set())).add('me'); Social.hit(tgt, amt, src.kind === 'pet'); }
   const isP = tgt.kind === 'player';
@@ -5011,6 +5012,7 @@ function enterCombat(m, who) {
   if (!m.def.boss) for (const o of G.map.ents) if (o.kind === 'mob' && o !== m && !o.dead && o.state === 'idle' && !o.def.elite && dist(o, m) < 3.2) { o.state = 'combat'; o.target = tg; o.combatT = G.t; o.thr = m.thr.f ? { p: m.thr.p, pet: m.thr.pet, f: JSON.parse(JSON.stringify(m.thr.f)) } : { ...m.thr }; }
 }
 function kill(t, src, credit) {
+  if (t.def && t.def.duel) { t.hp = Math.max(1, t.hp); return; }
   t.hp = 0; t.dead = true; t.auras = [];
   if (t.kind === 'player') { playerDied(); return; }
   if (t.kind === 'pet') { petDied(t); return; }
@@ -5282,6 +5284,7 @@ function updatePlayer(dt) {
   for (const o of m.objects) if ((o.type === 'beacon' || o.type === 'spot') && Math.hypot(o.x - p.x, o.y - p.y) < 2.6) { const q = QUESTS.find(q => q.type === 'use' && q.use === o.id && qState(p, q.id) === 'active' && (!q.after || qDone(p, q.after))); if (q) G.ctx = { label: q.verb, sub: o.type === 'spot' ? o.name : BEACONS[o.id].name, fn: () => useBeacon(o, q), use: 1 }; }
   for (const po of m.portals) if (Math.hypot(po.x - p.x, po.y - p.y) < 2.2 && !(G.ctx && G.ctx.use) && !(po.secret && !qDone(p, po.needQ))) { G.ctx = { label: po.verb || (po.to !== 'world' ? 'Enter' : 'Leave'), sub: po.label + (po.minLvl && p.lvl < (po.sugLvl || 9) ? ` (level ${po.sugLvl || 9} suggested)` : ''), fn: () => { if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a'); if (po.needQ && !['done', 'turned'].includes(qState(p, po.needQ))) return UI.toast(po.needMsg, '#9ad8ff'); enterMap(po.to, po.tx, po.ty); SFX.portal(); markSave(); } }; }
   if (!G.ctx) { const f = flightHere(p); if (f) G.ctx = { label: 'Fly', sub: 'Gryphon flights', fn: () => UIx.show('flights') }; }
+  if (!G.ctx) phase4Ctx(p, m);
 }
 function cancelCast(msg) { const p = G.player; if (!p.cast) return; if (p.cast.id !== 'home' && p.cast.id !== 'gather' && p.cast.id !== 'herb' && p.cast.id !== 'use') p.gcd = 0; p.cast = null; if (msg) floatText(p.x, p.y - 1.4, msg, '#ffb0a0', 12); }
 // ---- story: 'use' quests ask you to search or light a beacon (see BEACONS and STORY.md)
@@ -5322,6 +5325,7 @@ function updateAuras(e, dt) {
 function updateMob(e, dt) {
   const p = G.player, m = G.map;
   e.flash = Math.max(0, e.flash - dt);
+  if (e.def.duel) return Duel.proxyTick(e, dt);
   if (Net.role === 'follow' && Net.follow(e, dt)) return;
   if (e.dead) { e.deadT = (e.deadT || 0) + dt; e.respawnT -= dt; if (e.respawnT <= 0 && ((dist(e.sp, p) > 11 && !Net.friendNear(e.sp, 11)) || e.respawnT < -25)) { Object.assign(e, makeMob(e.sp), { id: e.id }); } return; }
   updateAuras(e, dt); if (e.dead) return;
@@ -5771,8 +5775,9 @@ function socItem(o) {
   const r = Math.round(socNum(o.rarity, 1, 4, 1)), L = Math.round(socNum(o.ilvl, 1, 17, 1));
   const it = { uid: UID++, slot: o.slot, rarity: r, ilvl: L, stam: 0, pow: 0, armor: 0, dmg: 0, crit: 0, name: socTxt(o.name, 40) || 'Gift', value: Math.round(socNum(o.value, 1, 400, 1)) };
   if (o.slot === 'weapon') { const wt = ['sword', 'axe', 'wand', 'staff', 'bow', 'dagger', 'mace', 'club']; it.wtype = wt.includes(o.wtype) ? o.wtype : 'sword'; }
-  it.dmg = Math.round(socNum(o.dmg, 0, o.slot === 'weapon' ? 40 : 0, 0)); it.armor = Math.round(socNum(o.armor, 0, 70, 0));
-  it.stam = Math.round(socNum(o.stam, 0, 20, 0)); it.pow = Math.round(socNum(o.pow, 0, 20, 0)); it.crit = Math.round(socNum(o.crit, 0, 5, 0));
+  it.dmg = Math.round(socNum(o.dmg, 0, o.slot === 'weapon' ? 70 : 0, 0)); it.armor = Math.round(socNum(o.armor, 0, 90, 0));
+  it.stam = Math.round(socNum(o.stam, 0, 32, 0)); it.pow = Math.round(socNum(o.pow, 0, 32, 0)); it.crit = Math.round(socNum(o.crit, 0, 6, 0));
+  if (o.slot === 'weapon' && typeof o.cw === 'string' && CLASSES[o.cw] && wepGlow(o)) { it.cw = o.cw; it.glow = wepGlow(o); }
   return it;
 }
 const Social = {
@@ -5879,6 +5884,7 @@ const Social = {
     this.evq = this.evq.filter(e => now - e.at < 12000);
     const S2 = p.flags.sty || {}, st = { v: 1, id: this.myId, n: socTxt(p.name, 16), c: p.cls, lk: p.look, sy: [S2.a || '', S2.c || '', titleOf(p) ? S2.t : '', (activePet(p) && activePet(p).dye) || '', wardLook(p) ? S2.w : ''], l: p.lvl, m: p.mapId || 'world', x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, f: p.facing > 0 ? 1 : -1, mv: p.moving ? 1 : 0, d: p.dead ? 1 : 0, hp: Math.round(clamp(p.hp / p.maxhp, 0, 1) * 100), w: w ? [w.wtype || '', w.rarity || 1] : null, pt: pt ? { s: pt.sprKey, n: socTxt(pt.name, 14), x: Math.round(pt.x * 100) / 100, y: Math.round(pt.y * 100) / 100, f: pt.facing > 0 ? 1 : -1, mv: pt.moving ? 1 : 0 } : null, g: this.group, e: this.evq.map(({ at, ...r }) => r) };
     if (Net.cache) st.mb = Net.cache;
+    phase4Pres(st);
     let s = JSON.stringify(st);
     while (s.length > 3600 && st.mb && st.mb.l.length > 6) { st.mb = { ...st.mb, l: st.mb.l.slice(0, -2) }; s = JSON.stringify(st); }
     while (s.length > 3600 && st.e.length) { st.e.shift(); s = JSON.stringify(st); }
@@ -5913,7 +5919,7 @@ const Social = {
       Object.assign(g.pet, { owner: g, dye: g.pdye, sprKey: s.pt.s, name: socTxt(s.pt.n, 14) || 'Pet', tx: px, ty: py, tf: s.pt.f === -1 ? -1 : 1, moving: s.pt.mv === 1, mapId: map });
       if (Math.hypot(g.pet.x - px, g.pet.y - py) > 8) { g.pet.x = px; g.pet.y = py; }
     } else g.pet = null;
-    Net.readCast(g, s.mb);
+    Net.readCast(g, s.mb); phase4Read(g, s);
     if (!this.onlineSeen.has(pe.peer)) { this.onlineSeen.add(pe.peer); if (this.seen.size || G.t > 3) UI.toast(g.name + ' is online in ' + socZone(map, x, y), '#9fd8ff'); }
     // moments
     const ev = Array.isArray(s.e) ? s.e : [];
@@ -5926,6 +5932,7 @@ const Social = {
   groupMembers() { return [...this.ghosts.values()].filter(g => this.inGroupWith(g)); },
   onMoment(g, e) {
     const me = this.myPeer, p = G.player; if (!p) return;
+    if (phase4Moment(g, e)) return;
     if (e.k === 'h') { if (e.m === p.mapId && Array.isArray(e.h)) for (const hh of e.h.slice(0, 12)) if (Array.isArray(hh)) this.friendHit(hh[0], hh[1], hh[2], g, hh[3]); }
     else if (e.k === 'ma' || e.k === 'kd' || e.k === 'tl' || e.k === 'cc' || e.k === 'tm') Net.onMoment(g, e);
     else if (e.k === 'inv' && e.to === me) {
@@ -8148,6 +8155,316 @@ for (const cls in CHAINS) CHAINS[cls].forEach(([name, mob, count, area, text, ob
 });
 for (const q of QUESTS) QMAP[q.id] = q;
 
+// ---------- Phase 4: playing with friends (emotes, chat wheel, group finder, trading, duels, stables) ----------
+const DUNGEONS = {};
+SOC_SAYS.push('Need heals!', 'Pull now!', 'Wait for me', 'Cheers!');
+const EMOTES = { wave: { n: 'Wave', b: '👋', dur: 2.6 }, cheer: { n: 'Cheer', b: '🎉', dur: 2.6 }, sit: { n: 'Sit by the fire', b: '', dur: 0 } };
+function inTown(p) { const m = G.maps.world; return (p.mapId || 'world') === 'world' && m.regionAt && m.regionAt(Math.floor(clamp(p.x, 0, m.w - 1)), Math.floor(clamp(p.y, 0, m.h - 1))) === 'town'; }
+function emote(k) {
+  const p = G.player, E = EMOTES[k]; if (!p || p.dead || !E) return;
+  if (k === 'sit' && p.emo && p.emo.k === 'sit') { p.emo = null; Social.sendPresence(true); return; }
+  p.emo = { k, t: G.t }; p.path = null; if (E.b) { p.say = E.b; p.sayT = E.dur; }
+  if (k === 'cheer') burst(p.x, p.y - .8, '#ffd36a', 14, 2.4, .6);
+  Social.sendPresence(true);
+}
+// how an emote moves the figure: a sway for a wave, a hop for a cheer, a crouch for sitting
+function emoteXf(c, e) {
+  const em = e.emo; if (!em || !EMOTES[em.k]) return; const a = G.t - em.t, E = EMOTES[em.k];
+  if (E.dur && a > E.dur) return;
+  if (em.k === 'wave') c.rotate(Math.sin(a * 11) * .07);
+  else if (em.k === 'cheer') c.translate(0, -Math.abs(Math.sin(a * 8)) * 7 * (1 - a / E.dur));
+  else if (em.k === 'sit') c.scale(1, .76);
+}
+// ---- presence: what the friend layer adds to each heartbeat ----
+function phase4Pres(st) {
+  const p = G.player; st.hm = Math.round(p.maxhp); st.ac = inCombat(p) ? 1 : 0;
+  if (p.emo && EMOTES[p.emo.k] && (!EMOTES[p.emo.k].dur || G.t - p.emo.t < EMOTES[p.emo.k].dur)) st.em = p.emo.k;
+  if (Duel.on) st.du = 1;
+}
+function phase4Read(g, s) {
+  g.hm = Math.round(socNum(s.hm, 20, 5000, 200)); g.ac = s.ac === 1; g.du = s.du === 1;
+  const k = typeof s.em === 'string' && EMOTES[s.em] ? s.em : null;
+  if (k !== (g.emo && g.emo.k)) { g.emo = k ? { k, t: G.t } : null; if (k && EMOTES[k].b) { g.say = EMOTES[k].b; g.sayT = EMOTES[k].dur; } }
+}
+// one friend's moment for this layer; true when it is ours to handle
+function phase4Moment(g, e) {
+  const me = Social.myPeer; if (!e || typeof e.k !== 'string') return false;
+  if (e.k === 'inv' && e.to === me && Finder.asked && Finder.asked.peer === g.peer && Date.now() - Finder.asked.t < 60000) {
+    Finder.asked = null; setTimeout(() => { const inv = Social.invites.find(i => i.peer === g.peer); if (inv) { Social.accept(inv); UI.inviteShow(); } }, 0); return false;
+  }
+  if (e.to !== me) return ['req', 'duel', 'dh', 'tr', 'stb', 'stbr'].includes(e.k);
+  if (e.k === 'req') { Ask.show(g, g.name + ' asks to join your group.', 'Invite', () => Social.invite(g)); return true; }
+  if (e.k === 'duel') { Duel.msg(g, e); return true; }
+  if (e.k === 'dh') { Duel.hitIn(g, e); return true; }
+  if (e.k === 'tr') { Trade.msg(g, e); return true; }
+  if (e.k === 'stb') { Stable.send(g); return true; }
+  if (e.k === 'stbr') { Stable.got(g, e); return true; }
+  return false;
+}
+// ---- a small yes/no box for a friend's ask ----
+const Ask = {
+  q: [],
+  show(g, text, yes, onYes, onNo) { this.q = this.q.filter(a => !(a.peer === g.peer && a.text === text)); this.q.push({ peer: g.peer, text, yes, onYes, onNo, t: Date.now() }); SFX.quest(); this.draw(); },
+  draw() {
+    let box = $('#ask4'); if (!box) { box = document.createElement('div'); box.id = 'ask4'; box.hidden = true; box.innerHTML = '<div id="ask4T"></div><div class="petbtns"><button class="btn pri" id="ask4Y"></button><button class="btn" id="ask4N">No thanks</button></div>'; $('#hud').appendChild(box); }
+    this.q = this.q.filter(a => Date.now() - a.t < 45000 && Social.ghosts.has(a.peer));
+    const a = this.q[0]; if (!a) { box.hidden = true; return; }
+    $('#ask4T').textContent = a.text; $('#ask4Y').textContent = a.yes; box.hidden = false;
+    $('#ask4Y').onclick = () => { SFX.click(); this.q.shift(); this.draw(); a.onYes && a.onYes(); };
+    $('#ask4N').onclick = () => { SFX.click(); this.q.shift(); this.draw(); a.onNo && a.onNo(); };
+  },
+};
+// ---- group finder at the Hearth ----
+const Finder = {
+  asked: null,
+  doing(g) {
+    if (g.dead) return 'Fallen, waiting to rise';
+    if (g.du) return 'Dueling in Brightwater';
+    if (DUNGEONS && DUNGEONS[g.mapId]) return 'In ' + DUNGEONS[g.mapId].name;
+    if (g.emo && g.emo.k === 'sit') return 'Resting by the fire in ' + socZone(g.mapId, g.x, g.y);
+    return (g.ac ? 'Fighting in ' : g.moving ? 'Exploring ' : 'Standing in ') + socZone(g.mapId, g.x, g.y);
+  },
+  ask(g) { if (!Social.rm) return; Social.push({ k: 'req', to: g.peer }); this.asked = { peer: g.peer, t: Date.now() }; UI.toast('Asked ' + g.name + ' to let you in', '#ffd36a'); },
+};
+// ---- friendly duels: a stand-in on my side takes my blows for the friend, who takes them on theirs ----
+const Duel = {
+  on: false, g: null, pe: null, proxy: null, t: 0, out: 0, outT: 0, asked: null, hp0: 0, start: 0,
+  can(g) { const p = G.player; return !!(Social.rm && g && Social.ghosts.has(g.peer) && !g.dead && inTown(p) && g.mapId === 'world' && inTown(g) && dist(p, g) < 12 && !this.on && !g.du); },
+  ask(g) { if (!this.can(g)) return UI.toast('Duels happen in Brightwater, standing near each other', '#ff6a5a'); Social.push({ k: 'duel', to: g.peer, a: 'ask' }); this.asked = { peer: g.peer, t: Date.now() }; UI.toast('You challenged ' + g.name + ' to a duel', '#ffd36a'); },
+  msg(g, e) {
+    if (e.a === 'ask') { if (this.on) return; Ask.show(g, g.name + ' challenges you to a friendly duel. Nobody loses gear or gold.', 'Accept duel', () => { if (!this.can(g)) return UI.toast('Get closer to ' + g.name + ' in Brightwater first', '#ff6a5a'); Social.push({ k: 'duel', to: g.peer, a: 'yes' }); this.begin(g); }, () => Social.push({ k: 'duel', to: g.peer, a: 'no' })); }
+    else if (e.a === 'yes') { if (this.asked && this.asked.peer === g.peer && Date.now() - this.asked.t < 60000) { this.asked = null; this.begin(g); } }
+    else if (e.a === 'no') { if (this.asked && this.asked.peer === g.peer) { this.asked = null; UI.toast(g.name + ' turned down the duel', '#c8c8c8'); } }
+    else if (e.a === 'yield') { if (this.on && this.g === g) this.end('won'); }
+    else if (e.a === 'stop') { if (this.on && this.g === g) this.end('stop'); }
+  },
+  begin(g) {
+    const p = G.player; this.on = true; this.g = g; this.pe = g.peer; this.t = 0; this.start = 3; this.hp0 = p.hp; this.out = 0;
+    UI.banner('Duel with ' + g.name, 'Fight starts in 3'); SFX.quest();
+    for (let i = 1; i <= 2; i++) setTimeoutG(i, () => { if (this.on) floatText(p.x, p.y - 1.6, String(3 - i), '#ffd36a', 22); });
+    setTimeoutG(3, () => { if (!this.on) return; floatText(p.x, p.y - 1.6, 'Fight!', '#ff8a5a', 22); this.spawn(); });
+    Social.sendPresence(true);
+  },
+  spawn() {
+    const g = this.g, p = G.player; if (!g) return;
+    const def = { name: g.name, spr: 'guard', sc: 1, spd: 0, duel: 1, noxp: 1, junk: [], zone: 'Town' };
+    const e = { kind: 'mob', tag: null, myHit: false, myHitT: -99, credited: true, netSt: 0, id: UID++, def, key: 'duelist', var: 0, sprKey: g.sprKey, rare: false, sp: { x: g.x, y: g.y, lv: [g.lvl, g.lvl] }, name: g.name, lvl: g.lvl, x: g.x, y: g.y, r: .3, hp: Math.max(1, Math.round(g.hm * g.hpF)), maxhp: g.hm, dmg: 0, spd: 0, state: 'combat', wanderT: 99, atkT: 99, auras: [], dead: false, facing: 1, anim: 0, flash: 0, thr: null };
+    this.proxy = e; G.map.ents.push(e); p.target = e; p.attacking = true;
+  },
+  proxyTick(e, dt) {
+    const g = this.g; e.flash = Math.max(0, e.flash - dt);
+    if (!this.on || e !== this.proxy || !g) { e.dead = true; e.respawnT = Infinity; return; }
+    e.x = g.x; e.y = g.y; e.lvl = g.lvl; e.maxhp = g.hm; e.state = 'combat';
+    const want = Math.max(1, Math.round(g.hm * g.hpF)); if (Math.abs(want - e.hp) > g.hm * .02 && G.t - (e.myHitT || 0) > .6) e.hp = want;
+    e.auras = e.auras.filter(a => (a.dur === undefined) || a.dur > 0);
+  },
+  hitOut(amt) { this.out += amt; },
+  hitIn(g, e) {
+    if (!this.on || g !== this.g || !this.proxy) return; const p = G.player;
+    const d = Math.round(socNum(e.d, 0, 3000, 0)); if (d < 1) return;
+    let amt = Math.max(1, Math.round(d * (1 - armorRed(p, g.lvl))));
+    const sh = getAura(p, 'shield'); if (sh) { const a = Math.min(sh.amt, amt); sh.amt -= a; amt -= a; if (sh.amt <= 0) p.auras.splice(p.auras.indexOf(sh), 1); if (!amt) { floatText(p.x, p.y - 1, 'Absorb', '#c8a0ff', 13); return; } }
+    p.hp -= amt; p.flash = .12; p.combatT = G.t; floatText(p.x, p.y - 1.1, amt, '#ff5a4a', 15); G.shake = Math.max(G.shake, .1);
+    if (p.hp <= p.maxhp * .06) { p.hp = Math.max(1, p.hp); Social.push({ k: 'duel', to: this.pe, a: 'yield' }); this.end('lost'); }
+  },
+  tick(dt) {
+    if (!this.on) return; const p = G.player, g = this.g; this.t += dt;
+    if (!Social.ghosts.has(this.pe) || !g || g.mapId !== (p.mapId || 'world') || dist(p, g) > 26 || p.dead) return this.end('stop', true);
+    if (this.t > 120) { Social.push({ k: 'duel', to: this.pe, a: 'stop' }); return this.end('draw'); }
+    this.outT -= dt; if (this.out > 0 && this.outT <= 0) { this.outT = .25; Social.push({ k: 'dh', to: this.pe, d: Math.round(this.out) }); this.out = 0; }
+  },
+  end(how, quiet) {
+    const p = G.player, g = this.g; if (!this.on) return; this.on = false;
+    if (this.proxy) { this.proxy.dead = true; this.proxy.respawnT = Infinity; G.map.ents = G.map.ents.filter(e => e !== this.proxy); if (p.target === this.proxy) { p.target = null; p.attacking = false; } }
+    this.proxy = null; this.g = null; this.out = 0;
+    const nm = g ? g.name : 'your friend';
+    if (how === 'won') { UI.banner('You won the duel', 'Well fought against ' + nm); SFX.level(); p.stats.duels = (p.stats.duels | 0) + 1; }
+    else if (how === 'lost') UI.banner('You yield', nm + ' wins this one');
+    else if (how === 'draw') UI.banner('A draw', 'Neither of you gave in');
+    else if (!quiet) UI.toast('The duel with ' + nm + ' ended', '#c8c8c8');
+    else UI.toast('The duel ended', '#c8c8c8');
+    setTimeoutG(1.5, () => { if (!p.dead) { p.hp = p.maxhp; p.auras = p.auras.filter(a => a.type !== 'burn' && a.type !== 'slow' && a.type !== 'root' && a.type !== 'stun'); } });
+    Social.sendPresence(true);
+  },
+};
+// ---- face-to-face trading: both sides see both offers and both accept the same pair ----
+const Trade = {
+  on: false, g: null, pe: null, mine: { it: [], dy: [], tt: 0 }, theirs: null, okMe: false, okThem: '', asked: null, n: 0,
+  near(g) { const p = G.player; return !!(Social.rm && g && Social.ghosts.has(g.peer) && g.mapId === (p.mapId || 'world') && dist(p, g) < 8 && !inCombat(p)); },
+  ask(g) { if (!this.near(g)) return UI.toast('Stand near ' + g.name + ', out of a fight, to trade', '#ff6a5a'); Social.push({ k: 'tr', to: g.peer, a: 'ask' }); this.asked = { peer: g.peer, t: Date.now() }; UI.toast('You asked ' + g.name + ' to trade', '#ffd36a'); },
+  msg(g, e) {
+    if (e.a === 'ask') { if (this.on) return; Ask.show(g, g.name + ' wants to trade with you.', 'Open trade', () => { if (!this.near(g)) return UI.toast('Get closer to ' + g.name + ' first', '#ff6a5a'); Social.push({ k: 'tr', to: g.peer, a: 'yes' }); this.open(g); }); }
+    else if (e.a === 'yes') { if (this.asked && this.asked.peer === g.peer && Date.now() - this.asked.t < 60000) { this.asked = null; this.open(g); } }
+    else if (!this.on || g !== this.g) return;
+    else if (e.a === 'offer') { this.theirs = this.clean(e); this.okMe = false; this.okThem = ''; this.redraw(); }
+    else if (e.a === 'ok') { this.okThem = typeof e.h === 'string' ? e.h.slice(0, 80) : ''; this.check(); this.redraw(); }
+    else if (e.a === 'cancel') { this.close(g.name + ' closed the trade'); }
+  },
+  open(g) { this.on = true; this.g = g; this.pe = g.peer; this.mine = { it: [], dy: [], tt: 0 }; this.theirs = { it: [], dy: [], tt: 0 }; this.okMe = false; this.okThem = ''; this.n = 0; UI.show('trade'); this.send(); },
+  close(msg) { if (!this.on) return; this.on = false; this.g = null; if (msg) UI.toast(msg, '#c8c8c8'); if (UI.open === 'trade') UI.close(); },
+  cancel() { if (this.on) Social.push({ k: 'tr', to: this.pe, a: 'cancel' }); this.close(); },
+  pack(it) { return { slot: it.slot, rarity: it.rarity, ilvl: it.ilvl, name: it.name, value: it.value, wtype: it.wtype, dmg: it.dmg || 0, armor: it.armor || 0, stam: it.stam || 0, pow: it.pow || 0, crit: it.crit || 0, glow: wepGlow(it), cw: it.cw }; },
+  clean(e) {
+    const it = (Array.isArray(e.it) ? e.it : []).slice(0, 4).map(o => socItem(o)).filter(Boolean);
+    const dy = (Array.isArray(e.dy) ? e.dy : []).filter(d => typeof d === 'string' && DYE[d]).slice(0, 4);
+    return { it, dy: [...new Set(dy)], tt: Math.round(socNum(e.tt, 0, 20, 0)) };
+  },
+  sig(o) { return JSON.stringify([o.it.map(i => [i.slot, i.rarity, i.ilvl, i.name, i.dmg, i.armor, i.stam, i.pow, i.crit]), o.dy, o.tt]); },
+  mineSig() { return this.sig({ it: this.mine.it.map(i => socItem(this.pack(i))), dy: this.mine.dy, tt: this.mine.tt }); },
+  h32(s) { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h >>> 0); },
+  // my ok names (my offer | theirs); theirs names (their offer | mine), which is what I check against
+  hash() { return this.h32(this.mineSig() + '|' + this.sig(this.theirs)); },
+  hashFor() { return this.h32(this.sig(this.theirs) + '|' + this.mineSig()); },
+  send() { if (!this.on) return; this.okMe = false; this.okThem = ''; Social.push({ k: 'tr', to: this.pe, a: 'offer', it: this.mine.it.map(i => this.pack(i)), dy: this.mine.dy, tt: this.mine.tt }); },
+  accept() { if (!this.on) return; this.okMe = true; Social.push({ k: 'tr', to: this.pe, a: 'ok', h: this.hash() }); this.check(); this.redraw(); },
+  // the friend's ok carries the hash of (their offer | my offer), which is my hashFor('them')
+  check() {
+    if (!this.on || !this.okMe || !this.okThem || this.okThem !== this.hashFor()) return;
+    const p = G.player, mine = this.mine, th = this.theirs;
+    if (mine.it.some(i => !p.bags.includes(i)) || mine.dy.some(d => !ownsDye(p, d)) || mine.tt > (p.flags.treats || 0)) { this.cancel(); return UI.toast('Something in your offer changed, so the trade was called off', '#ff6a5a'); }
+    if (p.bags.length - mine.it.length + th.it.length > 20) { this.cancel(); return UI.toast('Your bags are too full for this trade', '#ff6a5a'); }
+    p.bags = p.bags.filter(i => !mine.it.includes(i));
+    for (const d of mine.dy) { delete p.flags.dyes[d]; const S = p.flags.sty; if (S) for (const k in S) if (S[k] === d) delete S[k]; }
+    p.flags.treats = (p.flags.treats || 0) - mine.tt;
+    for (const it of th.it) p.bags.push(it);
+    for (const d of th.dy) giveDye(p, d, true);
+    p.flags.treats = (p.flags.treats || 0) + th.tt;
+    const got = th.it.length + th.dy.length + (th.tt ? 1 : 0);
+    const nm = this.g ? this.g.name : 'your friend'; this.on = false; this.g = null;
+    markSave(); UI.bagsChanged && UI.bagsChanged(); if (UI.open === 'trade') UI.close();
+    UI.banner('Trade done', got ? 'You traded with ' + nm : 'You gave a gift to ' + nm); SFX.quest(); Social.sendPresence(true);
+  },
+  redraw() { if (UI.open === 'trade') UI.renderTrade(true); },
+};
+// ---- a ranger's stable, shown to a visiting friend ----
+const Stable = {
+  want: null, got1: null,
+  ask(g) { if (!Social.rm) return; Social.push({ k: 'stb', to: g.peer }); this.want = { peer: g.peer, t: Date.now() }; UI.toast('Asking ' + g.name + ' to show their stable', '#c8f0a0'); },
+  send(g) {
+    const p = G.player; if (!p.pets || !p.pets.length) return;
+    const l = p.pets.slice(0, 10).map(pt => [pt.fam, socTxt(pt.name, 14), pt.lv || 1, pt.dye || '', petSprKey(pt), pt.rare ? 1 : 0]);
+    Social.push({ k: 'stbr', to: g.peer, l });
+  },
+  got(g, e) {
+    if (!this.want || this.want.peer !== g.peer || Date.now() - this.want.t > 60000) return; this.want = null;
+    const l = (Array.isArray(e.l) ? e.l : []).slice(0, 10).filter(r => Array.isArray(r) && FAMILY[r[0]]).map(r => ({ fam: r[0], name: socTxt(r[1], 14) || FAMILY[r[0]].name, lvl: Math.round(socNum(r[2], 1, 30, 1)), dye: typeof r[3] === 'string' && DYE[r[3]] ? r[3] : null, spr: typeof r[4] === 'string' && sprOK(r[4]) ? r[4] : null, rare: r[5] === 1 }));
+    this.got1 = { name: g.name, l }; UI.show('stable');
+  },
+};
+Object.assign(UIx, {
+  renderTrade(keep) {
+    const p = G.player, T = Trade, b = $('#pBody'), top = keep ? b.scrollTop : 0;
+    $('#pTitle').textContent = T.g ? 'Trade with ' + T.g.name : 'Trade';
+    if (!T.on) { b.innerHTML = '<p class="fnote">The trade is closed.</p>'; return; }
+    const card = (it) => `<div style="font-size:14px"><span style="color:${RARITY[it.rarity].c}">${esc(it.name)}</span> <small style="color:var(--dim)">${SLOT_NAME[it.slot]}, item level ${it.ilvl}</small></div>`;
+    const side = (o) => (o.it.map(card).join('') + o.dy.map(d => `<div style="font-size:14px">Dye: <b style="color:${DYE[d].c}">${esc(DYE[d].n)}</b></div>`).join('') + (o.tt ? `<div style="font-size:14px">${o.tt} pet treat${o.tt > 1 ? 's' : ''}</div>` : '')) || '<p class="fnote">Nothing yet</p>';
+    let h = `<h4>${esc(T.g.name)} offers</h4>${side(T.theirs)}${T.okThem ? '<p style="color:#9fe89f;font-size:14px;margin:4px 0">They accepted</p>' : ''}`;
+    h += `<h4>You offer</h4>${side(T.mine)}`;
+    const bag = p.bags.filter(it => !it.junk);
+    h += bag.length ? `<small style="display:block;color:var(--dim);margin-top:8px">Tap gear to add or take it out (up to 4)</small><div class="baggrid" style="margin-top:4px">${bag.map(it => this.slotHTML(it, 'trade', it.uid).replace('class="slot', `class="slot${T.mine.it.includes(it) ? ' sel' : ''}`)).join('')}</div>` : '<p class="fnote">Your bags have no gear to trade.</p>';
+    const dyes = Object.keys(p.flags.dyes || {}).filter(d => DYE[d]);
+    if (dyes.length) h += `<small style="display:block;color:var(--dim);margin-top:8px">Dyes (the dye leaves your collection)</small><div class="petbtns">${dyes.map(d => `<button class="btn${T.mine.dy.includes(d) ? ' pri' : ''}" data-dy="${esc(d)}"><span style="color:${T.mine.dy.includes(d) ? '#1a1008' : DYE[d].c}">●</span> ${esc(DYE[d].n)}</button>`).join('')}</div>`;
+    const tr = p.flags.treats || 0;
+    if (tr) h += `<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span>Pet treats: <b>${T.mine.tt}</b> of ${tr}</span><button class="btn" data-a="t-">−</button><button class="btn" data-a="t+">+</button></div>`;
+    h += `<div class="petbtns" style="margin-top:12px"><button class="btn pri" data-a="ok"${T.okMe ? ' disabled' : ''}>${T.okMe ? 'Waiting for ' + esc(T.g.name) : 'Accept trade'}</button><button class="btn" data-a="x">Cancel</button></div><p class="fnote">The trade goes through when you both accept the same offers. Changing anything asks you both to accept again.</p>`;
+    b.innerHTML = h; b.scrollTop = top;
+    const on = (a, fn) => { const x = b.querySelector(`[data-a="${a}"]`); if (x) x.onclick = () => { SFX.click(); fn(); }; };
+    b.querySelectorAll('.slot[data-w="trade"]').forEach(x => x.onclick = () => { SFX.click(); const it = p.bags.find(i => String(i.uid) === x.dataset.k); if (!it) return; const L = T.mine.it; if (L.includes(it)) L.splice(L.indexOf(it), 1); else if (L.length < 4) L.push(it); T.send(); this.renderTrade(true); });
+    b.querySelectorAll('[data-dy]').forEach(x => x.onclick = () => { SFX.click(); const d = x.dataset.dy, L = T.mine.dy; if (L.includes(d)) L.splice(L.indexOf(d), 1); else if (L.length < 4) L.push(d); T.send(); this.renderTrade(true); });
+    on('t-', () => { T.mine.tt = Math.max(0, T.mine.tt - 1); T.send(); this.renderTrade(true); });
+    on('t+', () => { T.mine.tt = Math.min(p.flags.treats || 0, T.mine.tt + 1, 20); T.send(); this.renderTrade(true); });
+    on('ok', () => T.accept());
+    on('x', () => { T.cancel(); });
+  },
+  renderFinder() {
+    const S = Social, b = $('#pBody'); $('#pTitle').textContent = 'Group finder';
+    let h = '';
+    if (!S.realm) h += `<p class="fnote">Join a realm with your friends first, in the Friends panel. Then everyone online shows up here.</p>`;
+    else if (!S.rm) h += `<p class="fnote">Live play isn't connected right now, so nobody shows up here.</p>`;
+    else {
+      const all = S.online(), mem = S.groupMembers();
+      h += `<p class="fnote" style="margin-top:0">Friends online in realm ${esc(S.realm)}. Ask to join and they get a quick yes or no.</p>`;
+      h += all.length ? all.map(g => `<div class="frow">${this.sprCanvas(g.sprKey)}<div><b>${esc(g.name)}</b><small>Level ${g.lvl} ${CLASSES[g.cls].name}${S.inGroupWith(g) ? ' · in your group' : ''}</small><small>${esc(Finder.doing(g))}</small></div>${S.inGroupWith(g) ? '' : `<button class="btn" data-ask="${esc(g.peer)}">Ask to join</button>`}</div>`).join('') : `<p class="fnote">Nobody else is online right now.</p>`;
+      if (mem.length) h += `<p class="fnote">You're in a group of ${mem.length + 1}.</p>`;
+    }
+    if (Object.keys(DUNGEONS).length) h += `<h4>Dungeons for groups</h4>` + Object.values(DUNGEONS).map(d => `<div class="frow"><div><b>${esc(d.name)}</b><small>Level ${d.lv} · for 1 to 4 heroes · ${esc(d.where)}</small></div></div>`).join('');
+    b.innerHTML = h; this.paintSprites(b);
+    b.querySelectorAll('[data-ask]').forEach(x => x.onclick = () => { SFX.click(); const g = S.ghosts.get(x.dataset.ask); if (g) { Finder.ask(g); x.disabled = true; x.textContent = 'Asked'; } });
+  },
+  renderStable() {
+    const s = Stable.got1, b = $('#pBody'); $('#pTitle').textContent = s ? s.name + '\'s stable' : 'Stable';
+    if (!s || !s.l.length) { b.innerHTML = '<p class="fnote">The stable is empty.</p>'; return; }
+    b.innerHTML = `<div class="petgrid">${s.l.map(pt => `<div class="frow"><div class="sprc" data-spr="${esc(pt.spr || '')}"></div><div><b style="color:${pt.rare ? '#ffd36a' : '#c8f0a0'}">${esc(pt.name)}</b><small>Level ${pt.lvl} ${esc(FAMILY[pt.fam].name.toLowerCase())}${pt.rare ? ', rare' : ''}${pt.dye ? ', ' + esc(DYE[pt.dye].n) + ' dye' : ''}</small></div></div>`).join('')}</div>`;
+    b.querySelectorAll('.sprc').forEach(el => { const k = el.dataset.spr; if (k && sprOK(k)) el.outerHTML = this.sprCanvas(k); });
+    this.paintSprites(b);
+  },
+  emoWheel(show) {
+    let w = $('#emoWheel'); if (!w) return;
+    if (show === undefined) show = w.hidden; w.hidden = !show; if (!show) return;
+    w.innerHTML = `<div class="ewrow">${Object.entries(EMOTES).map(([k, E]) => `<button class="btn" data-em="${k}">${E.b ? E.b + ' ' : ''}${esc(E.n)}</button>`).join('')}</div><div class="ewrow">${SOC_SAYS.map((s, i) => `<button class="btn" data-sy="${i}">${esc(s)}</button>`).join('')}</div>`;
+    w.querySelectorAll('[data-em]').forEach(x => x.onclick = () => { SFX.click(); emote(x.dataset.em); this.emoWheel(false); });
+    w.querySelectorAll('[data-sy]').forEach(x => x.onclick = () => { SFX.click(); const i = +x.dataset.sy, p = G.player; if (Social.rm) Social.say(i); else { p.say = SOC_SAYS[i]; p.sayT = 4; } this.emoWheel(false); });
+  },
+});
+{
+  const prevShow = UIx.show, own = { trade: 'renderTrade', finder: 'renderFinder', stable: 'renderStable' };
+  UIx.show = function (name, arg) {
+    if (own[name]) { this.fCard = null; this.open = name; this.sel = null; $('#panel').hidden = false; $('#tip').hidden = true; this[own[name]](arg); $('#pBody').scrollTop = 0; }
+    else prevShow.call(this, name, arg);
+  };
+  const prevClose = UIx.close;
+  UIx.close = function () { const was = this.open; prevClose.call(this); if (was === 'trade' && Trade.on) Trade.cancel(); };
+  // the Hearth Board points to the group finder too
+  const prevRB = UIx.renderBoard;
+  UIx.renderBoard = function (arg) {
+    prevRB.call(this, arg); const b = $('#pBody'); if (!b) return;
+    const d = document.createElement('div'); d.className = 'goal'; d.innerHTML = '<span>Looking for friends to play with?</span><button class="btn">Find a group</button>';
+    d.querySelector('button').onclick = () => { SFX.click(); UIx.show('finder'); }; b.prepend(d);
+  };
+  // the friend card grows duel, trade and stable buttons
+  const prevRF = UIx.renderFriend;
+  UIx.renderFriend = function (e, keep) {
+    prevRF.call(this, e, keep);
+    const S = Social; if (!(e.kind === 'friend' && S.ghosts.has(e.peer))) return;
+    const row = document.querySelector('#pBody .petbtns'); if (!row) return;
+    const add = (txt, fn, dis) => { const bt = document.createElement('button'); bt.className = 'btn'; bt.textContent = txt; if (dis) bt.disabled = true; bt.onclick = () => { SFX.click(); fn(); }; row.appendChild(bt); };
+    add('Trade', () => { Trade.ask(e); this.renderFriend(e, true); }, !Trade.near(e) || Trade.on);
+    add('Challenge to a duel', () => { Duel.ask(e); this.close(); }, !Duel.can(e));
+    if (e.pet || e.cls === 'ranger') add('See their stable', () => Stable.ask(e));
+    const note = document.createElement('p'); note.className = 'fnote'; note.textContent = 'Trade when you stand near each other. Duels happen in Brightwater, and nobody loses gear or gold.'; row.after(note);
+  };
+}
+// the Hearth in Brightwater doubles as the group finder
+function phase4Ctx(p, m) { if (m.id === 'world' && Math.hypot(59.5 - p.x, 70.5 - p.y) < 2.8) G.ctx = { label: 'Find a group', sub: 'The Hearth', fn: () => UIx.show('finder') }; }
+function phase4Tick(dt) {
+  const p = G.player; if (!p) return;
+  if (p.emo && (p.moving || p.dead || inCombat(p))) { const was = p.emo.k === 'sit'; p.emo = null; if (was) Social.sendPresence(true); }
+  if (p.emo && EMOTES[p.emo.k].dur && G.t - p.emo.t > EMOTES[p.emo.k].dur) p.emo = null;
+  for (const g of Social.ghosts.values()) if (g.emo && g.moving) g.emo = null;
+  Duel.tick(dt);
+  if (Trade.on && (!Social.ghosts.has(Trade.pe) || !Trade.near(Trade.g))) { Social.push({ k: 'tr', to: Trade.pe, a: 'cancel' }); Trade.close('The trade closed because you moved apart'); }
+  if (Ask.q.length && $('#ask4') && $('#ask4').hidden) Ask.draw();
+}
+{
+  const prevTick = Social.tick; Social.tick = function (dt) { prevTick.call(this, dt); phase4Tick(dt); };
+  const css = document.createElement('style');
+  css.textContent = '#ask4{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--st) + 170px);width:min(320px,88vw);background:var(--panel);border:1.5px solid #ffd36a;border-radius:12px;padding:12px 14px;box-shadow:0 6px 20px #000c;font-size:15px;z-index:6}'
+    + '#emoBtn{position:absolute;left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 168px);width:46px;height:46px;border-radius:50%;background:#1c140ee6;border:1.5px solid #8a6a3a;color:#ffe9a8;display:grid;place-items:center;box-shadow:0 2px 8px #0008;z-index:3}#emoBtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'
+    + '#emoWheel{position:absolute;left:calc(var(--sl) + 10px);bottom:calc(var(--sb) + 222px);width:min(330px,calc(100vw - 20px));background:var(--panel);border:1.5px solid #8a6a3a;border-radius:12px;padding:8px;box-shadow:0 6px 20px #000c;z-index:6;display:grid;gap:6px}#emoWheel .ewrow{display:flex;flex-wrap:wrap;gap:5px}#emoWheel .btn{min-height:38px;padding:0 10px;font-size:14px}'
+    + '@media (orientation:landscape) and (max-height:500px){#emoBtn{bottom:calc(var(--sb) + 146px)}#emoWheel{bottom:calc(var(--sb) + 8px);left:calc(var(--sl) + 68px)}}';
+  document.head.appendChild(css);
+  const mk = () => {
+    const hud = $('#hud'); if (!hud || $('#emoBtn')) return;
+    const bt = document.createElement('button'); bt.id = 'emoBtn'; bt.setAttribute('aria-label', 'Emotes and quick chat');
+    bt.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg>';
+    bt.onclick = (ev) => { ev.stopPropagation(); SFX.click(); UIx.emoWheel(); };
+    const w = document.createElement('div'); w.id = 'emoWheel'; w.hidden = true;
+    hud.appendChild(bt); hud.appendChild(w);
+    document.addEventListener('pointerdown', ev => { if (!w.hidden && !w.contains(ev.target) && !bt.contains(ev.target)) w.hidden = true; }, true);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mk); else mk();
+}
+
 // ---------- sound ----------
 const SFXx = {
   ac: null, master: null,
@@ -8239,6 +8556,7 @@ function figOpts(e, sp, sc, alpha) {
   return [F, o];
 }
 function drawEntIso(c, e, sp, sx, sy, ghost) {
+  if (e.def && e.def.duel) return;
   const sc = entScale(e), hpx = entH(e, sp), F0 = sp.fig, beast = F0.type === 'beast', fsc = sc * (F0.sc || 1);
   if (ghost) { const [F, o] = figOpts(e, sp, sc, .38); c.save(); c.translate(sx, sy); drawFig(c, F, o); c.restore(); return; }
   if (e.dead) {
@@ -8253,7 +8571,7 @@ function drawEntIso(c, e, sp, sx, sy, ghost) {
   for (const a of e.auras) if (a.type === 'root') { ISO.ground(c, sx, sy, 16 * fsc, 7 * fsc, a.frost ? 'rgba(170,230,255,.3)' : null, a.frost ? 'rgba(190,240,255,.9)' : 'rgba(200,170,110,.9)', 2); }
   ISO.charShadow(c, sx, sy, hpx / 34, (beast ? 11 : 8.5) * fsc);
   const [F, o] = figOpts(e, sp, sc, e.kind === 'camp' ? .92 : e.kind === 'npc' && e.def.ghost ? .62 : e.kind === 'pet' && e.stealth ? .55 : 1);
-  c.save(); c.translate(sx + lunge, sy); { const T = c.getTransform ? c.getTransform() : null, pxu = T && isFinite(T.a) ? T.a * sc * (F.sc || 1) : 0, near = e.kind === 'player' || e.kind === 'pet' || e.kind === 'fpet' || e.isPet || e.kind === 'friend' || e.kind === 'camp' || e.kind === 'npc'; if (pxu >= (near ? 1.25 : 2.1)) o.detail = 1, o.lw = .8; } drawFigLit(c, F, o); c.restore();
+  c.save(); c.translate(sx + lunge, sy); emoteXf(c, e); { const T = c.getTransform ? c.getTransform() : null, pxu = T && isFinite(T.a) ? T.a * sc * (F.sc || 1) : 0, near = e.kind === 'player' || e.kind === 'pet' || e.kind === 'fpet' || e.isPet || e.kind === 'friend' || e.kind === 'camp' || e.kind === 'npc'; if (pxu >= (near ? 1.25 : 2.1)) o.detail = 1, o.lw = .8; } drawFigLit(c, F, o); c.restore();
   if (e.flash > 0) { c.save(); c.globalCompositeOperation = 'lighter'; o.alpha = Math.min(.6, e.flash * 5); c.translate(sx + lunge, sy); drawFig(c, F, o); c.restore(); }
   if (getAura(e, 'wall')) { const pu = .75 + Math.sin(t * 6) * .15; c.save(); c.fillStyle = `rgba(150,190,255,${.14 * pu})`; c.strokeStyle = `rgba(220,235,255,${.8 * pu})`; c.lineWidth = 1.6; c.beginPath(); c.ellipse(sx, sy - hpx * .45, 17 * fsc, hpx * .66, 0, Math.PI, TAU); c.lineTo(sx + 17 * fsc, sy - hpx * .45); c.ellipse(sx, sy - hpx * .45, 17 * fsc, 7 * fsc, 0, 0, Math.PI); c.fill(); c.stroke(); c.setLineDash([3, 4]); c.beginPath(); c.ellipse(sx, sy - hpx * .45, 11 * fsc, hpx * .5, 0, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); c.restore(); }
   if (e.blockFx > 0) { const k = e.blockFx / .25, d = e._sf > 0 ? 1 : -1; c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(230,240,255,${k})`; c.lineWidth = 3 * k + 1; c.beginPath(); c.arc(sx + d * 6 * fsc, sy - hpx * .5, (10 + (1 - k) * 8) * fsc, -1.1, 1.1); c.stroke(); c.restore(); }
@@ -8630,7 +8948,7 @@ function worldTap(cx, cy) {
   const d = R.dpr, px = cx * d, py = cy * d, SC = ISO.VIEW.SC;
   let best = null, bd = 1e9;
   for (const e of G.map.ents.concat(Social.drawList(G.map.id))) {
-    if (e === p || (e.dead && e.kind !== 'friend') || e.kind === 'pet' || e.kind === 'fpet' || (e.kind === 'critter' && !e.wild)) continue;
+    if (e === p || (e.kind === 'friend' && Duel.on && Duel.g === e) || (e.dead && e.kind !== 'friend') || e.kind === 'pet' || e.kind === 'fpet' || (e.kind === 'critter' && !e.wild)) continue;
     const hh = entH(e), s = toScreen(e.x, e.y), mx = s[0], my = s[1] - hh * .45 * SC;
     const r = Math.max(26 * d, hh * .5 * SC), dd = Math.hypot(px - mx, (py - my) * .8);
     if (dd < r && dd / r < bd) { bd = dd / r; best = e; }
