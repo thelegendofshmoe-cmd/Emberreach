@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612250120">
+<meta name="emberreach-build" content="202612260100">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -3646,7 +3646,8 @@ const ISO = (() => {
 })();
 
 // ---------- game data ----------
-const XP_NEED = [0, 200, 400, 640, 900, 1200, 1560, 1980, 2440, 2980, 3580, 4240, 4960, 5740, 6580, 99999];
+const XP_NEED = [0, 500, 900, 1300, 1700, 2300, 3000, 3700, 4300, 5000, 5800, 6600, 7400, 8100, 8800, 99999];
+const XP_PET = [0, 200, 400, 640, 900, 1200, 1560, 1980, 2440, 2980, 3580, 4240, 4960, 5740, 6580, 99999];
 const MAX_LVL = 15;
 const RARITY = [
   { n: 'Poor', c: '#9d9d9d' }, { n: 'Common', c: '#f0f0f0' }, { n: 'Uncommon', c: '#3fd24a' }, { n: 'Rare', c: '#4a9bff' }, { n: 'Epic', c: '#b866ff' }];
@@ -4161,6 +4162,7 @@ function genWorld() {
     else if (reg === 'grave') { if (x >= 96 && x <= 120 && y >= 8 && y <= 32 && x % 3 === 0 && y % 3 === 1 && r() < .7) d = D_.TOMB; else if (r() < .035) d = D_.DEAD; else if (r() < .015) d = D_.BONES; }
     if (d) { m.deco[i] = d; if ([D_.TREE, D_.PINE, D_.DEAD, D_.ROCK, D_.BUSH, D_.TOMB, D_.PILLAR, D_.FENCE, D_.CRATE].includes(d)) m.solid[i] = 1; }
   }
+  m._gD = m.ground.slice(); m._dD = m.deco.slice();
   // structures
   const S = (type, x, y, w, h, extra = {}) => { const s = { type, x, y, w, h, ...extra }; m.structs.push(s); for (let j = y; j < y + h; j++) for (let i2 = x; i2 < x + w; i2++) { const k = idx(m, i2, j); m.solid[k] = 1; m.deco[k] = 0; } return s; };
   S('house', 54, 61, 6, 4, { roof: '#a8402e', sign: '#d8b060' }); // inn
@@ -4772,7 +4774,7 @@ function populateMap(m) {
 }
 function initWorld() {
   G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto(); G.maps.lampvault = genLampVault(); G.maps.badlands = genBadlands(); G.maps.rifts = genRifts();
-  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world); phase4bWorld(); phase5World(); phase5bWorld(); phase5cWorld(); phase6World();
+  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world); phase4bWorld(); phase5World(); phase5bWorld(); phase5cWorld(); phase6World(); phase7Expand();
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -4788,7 +4790,7 @@ function enterMap(id, x, y) {
 }
 function setLook(p, look) { p.look = fixLook(p.cls, look); p.sprKey = heroSprite(p.cls, p.look); if (p.equip && p.lvl) recalc(p); }
 function newPlayer(cls, name, look) {
-  const p = { kind: 'player', id: UID++, cls, name: name || CLASSES[cls].name, lvl: 1, xp: 0, gold: 0, x: 64.5, y: 74.5, r: .3, equip: {}, bags: [], potions: 2, talents: [null, null, null, null], q: {}, qrew: {}, cds: {}, gcd: 0, cast: null, auras: [], target: null, swingT: 0, combatT: -99, facing: 1, anim: 0, dead: false, path: null, approach: false, attacking: false, stats: { kills: 0, deaths: 0, play: 0 }, explored: new Array(16 * 12).fill(0), flags: {}, mapId: 'world', flash: 0, pets: [], petIdx: 0, petOut: true, petDead: false, petHpF: 1, journal: {} };
+  const p = { kind: 'player', id: UID++, cls, name: name || CLASSES[cls].name, lvl: 1, xp: 0, gold: 0, x: WP(64.5, 74.5)[0], y: WP(64.5, 74.5)[1], r: .3, equip: {}, bags: [], potions: 2, talents: [null, null, null, null], q: {}, qrew: {}, cds: {}, gcd: 0, cast: null, auras: [], target: null, swingT: 0, combatT: -99, facing: 1, anim: 0, dead: false, path: null, approach: false, attacking: false, stats: { kills: 0, deaths: 0, play: 0 }, explored: new Array(16 * 12).fill(0), flags: { wv: 2 }, mapId: 'world', flash: 0, pets: [], petIdx: 0, petOut: true, petDead: false, petHpF: 1, journal: {} };
   const W = { warden: { n: 'Worn Shortsword', w: 'sword' }, pyro: { n: 'Apprentice Wand', w: 'wand' }, ranger: { n: 'Frayed Hunting Bow', w: 'bow' }, druid: { n: 'Gnarled Walking Staff', w: 'staff' }, rogue: { n: 'Rusty Dagger', w: 'dagger' }, cleric: { n: 'Wooden Mace', w: 'mace' }, shaman: { n: 'Stone Mace', w: 'mace' } }[cls];
   p.equip.weapon = { uid: UID++, name: W.n, slot: 'weapon', wtype: W.w, rarity: 1, ilvl: 1, dmg: 5, value: 1 };
   p.equip.chest = { uid: UID++, name: 'Traveler\'s Tunic', slot: 'chest', rarity: 1, ilvl: 1, armor: 4, value: 1 };
@@ -5024,7 +5026,7 @@ function enterCombat(m, who) {
   const p = G.player, fr = who && (who.kind === 'friend' || who.kind === 'fpet') && !who.dead && Net.peerOf(who) ? who : null; if (p.dead && !fr) return;
   const tg = fr || (who && who.kind === 'pet' && !who.dead ? who : p);
   m.state = 'combat'; m.combatT = G.t; m.target = tg; m.path = null; m.thr = fr ? { p: 0, pet: 0, f: { [Net.peerOf(fr)]: { p: fr.kind === 'friend' ? 1 : 0, pet: fr.kind === 'fpet' ? 1 : 0 } } } : { p: tg === p ? 1 : 0, pet: tg === p ? 0 : 1 };
-  if (!m.def.boss) for (const o of G.map.ents) if (o.kind === 'mob' && o !== m && !o.dead && o.state === 'idle' && !o.def.elite && dist(o, m) < 3.2) { o.state = 'combat'; o.target = tg; o.combatT = G.t; o.thr = m.thr.f ? { p: m.thr.p, pet: m.thr.pet, f: JSON.parse(JSON.stringify(m.thr.f)) } : { ...m.thr }; }
+  if (!m.def.boss) for (const o of G.map.ents) if (o.kind === 'mob' && o !== m && !o.dead && o.state === 'idle' && !o.def.elite && !o.def.neutral && dist(o, m) < 3.2) { o.state = 'combat'; o.target = tg; o.combatT = G.t; o.thr = m.thr.f ? { p: m.thr.p, pet: m.thr.pet, f: JSON.parse(JSON.stringify(m.thr.f)) } : { ...m.thr }; }
 }
 function kill(t, src, credit) {
   if (t.def && t.def.duel) { t.hp = Math.max(1, t.hp); return; }
@@ -5230,7 +5232,7 @@ function updatePlayer(dt) {
   // target sanity
   if (p.target && (p.target.dead || p.target.state === 'evade' || dist(p, p.target) > 25)) { p.target = null; p.attacking = false; p.approach = false; }
   // movement
-  let mx = 0, my = 0; const spd = p.spd * slowMul(p) * (m.ground[Math.floor(p.y) * m.w + Math.floor(p.x)] === T_.MUD ? .88 : 1);
+  let mx = 0, my = 0; const spd = p.spd * slowMul(p) * (m.ground[Math.floor(p.y) * m.w + Math.floor(p.x)] === T_.MUD ? .88 : 1) * (p.sneak ? .6 : 1);
   const joy = Math.hypot(G.input.jx, G.input.jy) > .15;
   if (p.rolling) { moveEnt(p, p.rolling.vx * dt, p.rolling.vy * dt); p.rolling.t -= dt; if (p.rolling.t <= 0) p.rolling = null; p.moving = true; }
   else if (p.charging) {
@@ -5263,12 +5265,13 @@ function updatePlayer(dt) {
     if (p.cast.target && p.cast.target.dead) cancelCast();
     else if (p.cast.t >= p.cast.total) {
       const c = p.cast; p.cast = null;
-      if (c.id === 'home') { p.cds.home = 120; enterMap('world', 64.5, 74.5); UI.toast('You return to Brightwater', '#c0e0ff'); SFX.portal(); markSave(); }
+      if (c.id === 'home') { p.cds.home = 120; enterMap('world', ...WP(64.5, 74.5)); UI.toast('You return to Brightwater', '#c0e0ff'); SFX.portal(); markSave(); }
       else if (c.id === 'tame') finishTame(c.target);
       else if (c.id === 'revive') { p.petDead = false; summonPet(.5); }
       else if (c.id === 'herb') { const o = c.node; o.t = 60; Board.progress(p, 'gather', o.kind); Mats.add(p, o.kind, Math.random() < .3 ? 2 : 1); burst(o.x, o.y, HERBS[o.kind].col, 12, 2); SFX.loot(); }
       else if (c.id === 'gather') { const o = c.node; o.t = 45; questProgress(p, 'gather'); burst(o.x, o.y, '#7affc0', 12, 2); SFX.loot(); }
       else if (c.id === 'ore') phase5Mine(p, c.node);
+      else if (c.id === 'rest') p7RestDone(p, c.node);
       else if (c.id === 'use') finishUse(p, c);
       else doAbility(p, c.id, c.target);
     }
@@ -5285,7 +5288,7 @@ function updatePlayer(dt) {
     const reg = m.regionAt(Math.floor(p.x), Math.floor(p.y));
     if (reg !== G.region && reg !== 'river') { const first = G.region === null; G.region = reg; const R = REGIONS[reg]; if (!first || true) UI.zone(R.name, R.lv ? 'Level ' + R.lv : ''); }
     if (m.id === 'world') { const lm = landmarkAt(p.x, p.y); if (lm !== G.landmark) { G.landmark = lm; if (lm && !lm.quiet && G.t - (lm.seenT || -999) > 90) { lm.seenT = G.t; UI.zone(lm.n, lm.sub || REGIONS[reg].name); } } }
-    if (m.id === 'world') { const cx = Math.floor(p.x / 8), cy = Math.floor(p.y / 8); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = cx + dx, Y = cy + dy; if (X >= 0 && Y >= 0 && X < 16 && Y < 12) p.explored[Y * 16 + X] = 1; } }
+    if (m.id === 'world') { const cx = Math.floor(p.x / XW.EC), cy = Math.floor(p.y / XW.EC); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = cx + dx, Y = cy + dy; if (X >= 0 && Y >= 0 && X < 16 && Y < 12) p.explored[Y * 16 + X] = 1; } }
     for (const e of m.ents) if (e.rare && !e.dead && dist(e, p) < 13 && G.t - (e.seenT || -999) > 120) { e.seenT = G.t; UI.toast('A rare beast is near: ' + e.name + (p.cls === 'ranger' ? '. It can be tamed!' : ''), '#ffd36a'); SFX.quest(); }
     const ex = activeQuestFor(p, 'explore'); if (ex && m.id === 'world' && Math.hypot(p.x - ex.area.x, p.y - ex.area.y) < ex.area.r) { p.q[ex.id].s = 'done'; p.q[ex.id].n = 1; UI.toast(ex.name + ' (Complete)', '#ffd36a'); SFX.quest(); UI.questsChanged(); markSave(); }
   }
@@ -5350,8 +5353,8 @@ function updateMob(e, dt) {
   const spd = e.spd * slowMul(e);
   if (e.state === 'idle') {
     if (!p.dead && !p.flying && p.mapId === m.id && Net.mayAggro(e)) {
-      const ag = e.def.boss ? 7 : clamp(4.6 + (e.lvl - p.lvl) * .6, 2.2, 8);
-      if (dist(e, p) < ag && (!e.def.boss || inBossRoom(p))) { enterCombat(e); if (e.def.boss) { UI.banner('Vargoth the Bone Warden', '"Who dares wake the Warden?"'); SFX.boss(); } return; }
+      const ag = e.def.boss ? 7 : aggroR(e, p);
+      if (ag > 0 && dist(e, p) < ag && (!e.def.boss || inBossRoom(p))) { enterCombat(e); if (e.def.boss) { UI.banner('Vargoth the Bone Warden', '"Who dares wake the Warden?"'); SFX.boss(); } return; }
     }
     if (Net.role === 'host' && Net.shared(e)) { const fg = Net.aggroFriend(e); if (fg) { enterCombat(e, fg); return; } }
     e.wanderT -= dt;
@@ -5372,7 +5375,7 @@ function updateMob(e, dt) {
   const net = Net.role === 'host' && Net.shared(e) && Net.friendsFighting(e);
   if (!net && (p.dead || p.mapId !== m.id)) { evade(e); return; }
   if (e.def.boss) e.outT = inBossRoom(p, 2) ? 0 : (e.outT || 0) + dt;
-  const leash = e.def.boss ? (!inBossRoom(p, 6) || e.outT > 4) : Math.hypot(e.x - e.sp.x, e.y - e.sp.y) > 18;
+  const leash = e.def.boss ? (!inBossRoom(p, 6) || e.outT > 4) : Math.hypot(e.x - e.sp.x, e.y - e.sp.y) > 14;
   if (leash) { evade(e); return; }
   if (e.def.boss) bossLogic(e, dt);
   if (e.winding) { e.winding -= dt; if (e.winding <= 0) e.winding = 0; return; }
@@ -5476,7 +5479,9 @@ function deserialize(d) {
   if (d.explored) p.explored = d.explored.split('').map(Number);
   p.hp = undefined; p.res = undefined; p.maxhp = 0; recalc(p); p.hp = clamp(d.hp || p.maxhp, 1, p.maxhp); p.res = p.cls === 'warden' ? 0 : p.resMax;
   PetX.fix(p);
-  return { p, map: d.map || 'world', x: d.x, y: d.y };
+  let mx = d.x, my = d.y; if ((d.map || 'world') === 'world' && !p.flags.wv && typeof mx === 'number') [mx, my] = WP(mx, my);
+  p.flags.wv = 2;
+  return { p, map: d.map || 'world', x: mx, y: my };
 }
 // ---------- hero slots: the other heroes ride inside the save as a roster, so the local save and the cloud save stay one record ----------
 const HERO_MAX = 8;
@@ -5582,7 +5587,7 @@ function startGame(p, map, x, y) {
   G.player = p; G.mode = 'play'; G.map = null; G.region = null;
   G.pet = null;
   for (const k in G.maps) { G.maps[k].ents = G.maps[k].ents.filter(e => e.kind !== 'player' && e.kind !== 'pet'); }
-  enterMap(map || 'world', x ?? 64.5, y ?? 74.5);
+  enterMap(map || 'world', x ?? WP(64.5, 74.5)[0], y ?? WP(64.5, 74.5)[1]);
   if (p.cls === 'ranger' && p.pets.length && p.petOut && !p.petDead) summonPet(p.petHpF, true);
   G.dirty = true; saveGame();
   Social.onStart();
@@ -6109,7 +6114,7 @@ const Net = {
   },
   live(g) { return g && !g.dead && g.mapId === (G.player.mapId || 'world'); },
   friendNear(pt, r) { if (this.role !== 'host') return false; return this.oth.some(g => Math.hypot(g.x - pt.x, g.y - pt.y) < r); },
-  aggroFriend(e) { for (const g of this.oth) { if (g.dead) continue; const ag = clamp(4.6 + (e.lvl - g.lvl) * .6, 2.2, 8); if (dist(e, g) < ag) return g; } return null; },
+  aggroFriend(e) { for (const g of this.oth) { if (g.dead) continue; const ag = aggroR(e, g); if (ag > 0 && dist(e, g) < ag) return g; } return null; },
   friendsFighting(e) { const f = e.thr && e.thr.f; if (!f) return false; for (const pk in f) if (this.live(Social.ghosts.get(pk))) return true; return false; },
   keepFighting(e) { return this.role === 'host' && this.shared(e) && this.friendsFighting(e); },
   pickTarget(e) {
@@ -6317,7 +6322,7 @@ const UIx = {
     const t = p.target, tf = $('#tf');
     if (t && !t.dead) {
       tf.hidden = false; setTxt($('#tfName'), t.name); tf.classList.toggle('elite', !!(t.def && t.def.elite)); tf.classList.toggle('friendly', t.kind !== 'mob');
-      setTxt($('#tfLvl'), t.kind === 'mob' ? (t.def.boss ? 'Boss' : (t.def.elite ? 'Elite ' : '') + 'Lv ' + t.lvl) : '');
+      setTxt($('#tfLvl'), t.kind === 'mob' ? (t.def.boss ? 'Boss' : (t.def.elite ? 'Elite ' : '') + 'Lv ' + t.lvl + (t.def.neutral && t.state === 'idle' ? ' · Neutral' : '')) : '');
       $('#tfLvl').style.color = t.kind === 'mob' ? levelColor(p.lvl, t.lvl) : '#fff';
       $('#tfHp').style.transform = `scaleX(${clamp(t.hp / t.maxhp, 0, 1)})`; setTxt($('#tfHpT'), t.kind === 'mob' ? Math.ceil(t.hp) + ' / ' + t.maxhp : '');
       setTxt($('#tfAur'), t.auras ? t.auras.map(a => ({ stun: 'Stunned', root: a.frost ? 'Frozen' : 'Snared', slow: 'Slowed', burn: a.bleed ? 'Bleeding' : 'Burning', quarry: 'Your quarry' }[a.type])).filter(Boolean).join(' · ') : '');
@@ -6574,16 +6579,16 @@ const UIx = {
   renderMap() {
     const p = G.player, m = G.map, b = $('#pBody');
     b.innerHTML = `<canvas id="mapC"></canvas><div class="legend"><span><i style="background:#fff"></i>You</span><span><i style="background:#ffd36a"></i>Quest giver</span><span><i style="background:#ffd36a55;border:1px solid #ffd36a"></i>Quest area</span><span><i style="background:#5aff7a"></i>Shrine</span><span><i style="background:#ffa040"></i>Beacon</span></div>`;
-    const c = $('#mapC'), sc = 5; c.width = m.w * sc; c.height = m.h * sc; const x = c.getContext('2d');
+    const c = $('#mapC'), sc = m.id === 'world' ? 5 * XW.OW / m.w : 5; c.width = m.w * sc; c.height = m.h * sc; const x = c.getContext('2d');
     x.imageSmoothingEnabled = false; x.drawImage(m.mini, 0, 0, c.width, c.height);
     if (m.id === 'world') {
-      x.fillStyle = 'rgba(0,0,0,.72)'; for (let j = 0; j < 12; j++) for (let i = 0; i < 16; i++) if (!p.explored[j * 16 + i]) x.fillRect(i * 8 * sc, j * 8 * sc, 8 * sc, 8 * sc);
+      x.fillStyle = 'rgba(0,0,0,.72)'; for (let j = 0; j < 12; j++) for (let i = 0; i < 16; i++) if (!p.explored[j * 16 + i]) x.fillRect(i * XW.EC * sc, j * XW.EC * sc, XW.EC * sc, XW.EC * sc);
       for (const q of QUESTS) { const st = qState(p, q.id); if (st === 'active' && q.area && (q.area.map || 'world') === m.id) { x.fillStyle = 'rgba(255,211,106,.22)'; x.strokeStyle = '#ffd36a'; x.lineWidth = 2; x.beginPath(); x.arc(q.area.x * sc, q.area.y * sc, q.area.r * sc, 0, TAU); x.fill(); x.stroke(); } }
       const labels = [['Brightwater', 64, 58], ['Whisperwood', 60, 22], ['Sootcap Ridge', 18, 38], ['The Mirefen', 108, 50], ['Gravewatch Hollow', 108, 5], ['Goldenreach', 44, 88]];
       x.font = `800 ${sc * 3.2}px Cinzel,serif`; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#000';
-      for (const [n, lx, ly] of labels) { x.strokeText(n, lx * sc, ly * sc); x.fillStyle = '#ffe9b0'; x.fillText(n, lx * sc, ly * sc); }
+      for (const [n, lx0, ly0] of labels) { const [lx, ly] = WP(lx0, ly0); x.strokeText(n, lx * sc, ly * sc); x.fillStyle = '#ffe9b0'; x.fillText(n, lx * sc, ly * sc); }
       x.font = `700 ${sc * 2.2}px Cinzel,serif`; x.lineWidth = 3;
-      for (const l of LANDMARKS) { if (l.quiet || !p.explored[Math.floor(l.y / 8) * 16 + Math.floor(l.x / 8)] || ['Watch Camp', 'Grell\'s Hut', 'Crypt Gate', 'Grukka\'s Camp'].includes(l.n)) continue; const ly = l.y + 5; x.strokeText(l.n, l.x * sc, ly * sc); x.fillStyle = '#f0dcc0'; x.fillText(l.n, l.x * sc, ly * sc); }
+      for (const l of LANDMARKS) { if (l.quiet || !p.explored[Math.floor(l.y / XW.EC) * 16 + Math.floor(l.x / XW.EC)] || ['Watch Camp', 'Grell\'s Hut', 'Crypt Gate', 'Grukka\'s Camp'].includes(l.n)) continue; const ly = l.y + 5; x.strokeText(l.n, l.x * sc, ly * sc); x.fillStyle = '#f0dcc0'; x.fillText(l.n, l.x * sc, ly * sc); }
       for (const o of m.objects) if (o.type === 'beacon') { const lit = beaconLit(p, o.id), cx = o.x * sc, cy = o.y * sc; x.fillStyle = lit ? (BEACONS[o.id].sea ? '#7affe8' : BEACONS[o.id].green ? '#7aff9a' : '#ffa040') : '#6a6470'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx, cy - 9); x.quadraticCurveTo(cx + 7, cy - 1, cx, cy + 5); x.quadraticCurveTo(cx - 7, cy - 1, cx, cy - 9); x.fill(); x.stroke(); }
     }
     for (const s of m.shrines) if (!s.hide) { x.fillStyle = '#5aff7a'; x.beginPath(); x.arc(s.x * sc, s.y * sc, 4, 0, TAU); x.fill(); }
@@ -6895,7 +6900,7 @@ const UIx = {
         this.lookEditor($('#lkBox'), sel, look, (l) => { looks[sel] = l; const h = $('#lkTitle'); if (h) h.textContent = 'Your ' + raceOf(l).name + ' ' + C.name; });
         $('#tGo').onclick = () => {
           SFX.unlock(); const nm = ($('#nm').value || '').trim().replace(/[<>]/g, '').slice(0, 16) || pick(['Aldric', 'Seren', 'Bryn', 'Kael', 'Mira', 'Tobin', 'Ysolde', 'Rowan']);
-          this.pendingName = ''; const cur = this.bestSave(); const p = newPlayer(sel, nm, looks[sel]); p.hid = heroId(); G.roster = cur ? rosterOf(cur).concat(bareSave(cur)) : []; startGame(p, 'world', 64.5, 75.5); this.startHUD(); SFX.level();
+          this.pendingName = ''; const cur = this.bestSave(); const p = newPlayer(sel, nm, looks[sel]); p.hid = heroId(); G.roster = cur ? rosterOf(cur).concat(bareSave(cur)) : []; startGame(p, 'world', ...WP(64.5, 75.5)); this.startHUD(); SFX.level();
         };
         $('#tBack').onclick = () => { this.pendingName = $('#nm').value; step = 1; SFX.click(); render(); };
         return;
@@ -7565,7 +7570,7 @@ const PET_TAL = [
 const petHas = (rec, id) => !!(rec && rec.tal && rec.tal.includes(id));
 function petRank(rec) { const l = (rec && rec.loy) | 0; let i = 0; while (i + 1 < PET_RANKS.length && l >= PET_RANKS[i + 1][0]) i++; return i; }
 function petLv(rec, p) { return clamp((rec && rec.lv) || p.lvl, 1, p.lvl); }
-const petNeed = (lv) => Math.round((XP_NEED[lv] || XP_NEED[XP_NEED.length - 1]) * .6);
+const petNeed = (lv) => Math.round((XP_PET[lv] || XP_PET[XP_PET.length - 1]) * .6);
 const PetX = {
   // every beast you already had keeps up with you when this arrives
   fix(p) { for (const r of p.pets || []) { if (!r.lv) r.lv = p.lvl; if (r.xp === undefined) r.xp = 0; if (r.loy === undefined) r.loy = 0; if (!Array.isArray(r.tal)) r.tal = []; } },
@@ -8453,7 +8458,7 @@ Object.assign(UIx, {
   };
 }
 // the Hearth in Brightwater doubles as the group finder
-function phase4Ctx(p, m) { if (m.id === 'world' && Math.hypot(59.5 - p.x, 70.5 - p.y) < 2.8) G.ctx = { label: 'Find a group', sub: 'The Hearth', fn: () => UIx.show('finder') }; }
+function phase4Ctx(p, m) { if (m.id === 'world' && Math.hypot(WP(59.5, 70.5)[0] - p.x, WP(59.5, 70.5)[1] - p.y) < 2.8) G.ctx = { label: 'Find a group', sub: 'The Hearth', fn: () => UIx.show('finder') }; }
 function phase4Tick(dt) {
   const p = G.player; if (!p) return;
   if (p.emo && (p.moving || p.dead || inCombat(p))) { const was = p.emo.k === 'sit'; p.emo = null; if (was) Social.sendPresence(true); }
@@ -10837,11 +10842,503 @@ function frame(now) {
     UIx.frame(dt); drawMinimap(dt);
   } else {
     titleT += dt; G.t += dt; G.map = G.maps.world;
-    G.cam.x = 64 + Math.cos(titleT * .05) * 14; G.cam.y = 62 + Math.sin(titleT * .05) * 10;
+    G.cam.x = WP(64, 62)[0] + Math.cos(titleT * .05) * 14; G.cam.y = WP(64, 62)[1] + Math.sin(titleT * .05) * 10;
     for (const f of G.fx) f.t += dt; G.fx = G.fx.filter(f => f.t < f.dur && (f.ring || (f.x += f.vx * dt, f.y += f.vy * dt, true)));
     render();
   }
 }
+
+// ---- a roomier world (Dec 2026). genWorld and the phase modules still build the old 128x96 map; phase7Expand then
+// rebuilds it half again as large. Named places ("clusters") keep their exact shape and move as one piece, while the open
+// ground between them is stretched, so there are longer roads and quiet stretches between places. WP() maps any old world
+// point to the new map, and every world coordinate table goes through it once, right after the build.
+const XW = {
+  S: 1.5, OW: 128, OH: 96, EC: 12, done: false,
+  C: [
+    { id: 'town', at: [63, 76], sh: [{ r: [45, 57, 82, 95] }, { c: [42.5, 74.5, 6] }] },
+    { id: 'emberwatch', sh: [{ c: [80.5, 50.5, 6.4] }] },
+    { id: 'elder', sh: [{ c: [48.5, 22.5, 8.2] }] },
+    { id: 'watch', sh: [{ c: [64.5, 41.5, 6.4] }] },
+    { id: 'sootcap', sh: [{ c: [19.5, 50, 9.8] }] },
+    { id: 'delve', sh: [{ c: [15.5, 25.5, 7.2] }] },
+    { id: 'grukka', sh: [{ c: [37.5, 56.5, 4] }] },
+    { id: 'grell', sh: [{ c: [104, 70.5, 5.6] }] },
+    { id: 'crypt', sh: [{ c: [110.5, 14.5, 6.6] }] },
+    { id: 'den', sh: [{ c: [36.5, 37.5, 4.4] }] },
+    { id: 'mire', sh: [{ c: [111.5, 84.5, 9.6] }] },
+  ],
+  // the roads, as genWorld and phase3World drew them: w = road width, d = packed dirt width
+  R: [
+    { w: 2.2, d: 1.25, k: 1, p: [[64, 70], [64, 58], [63, 47], [64, 41]] },
+    { w: 2.2, d: 1.25, k: 2, p: [[64, 41], [70, 33], [80, 25], [92, 21], [104, 19], [110, 17]] },
+    { w: 2.2, d: 1.25, k: 3, p: [[64, 70], [50, 68], [38, 61], [28, 53], [21, 50]] },
+    { w: 2.2, d: 1.25, k: 4, p: [[64, 70], [78, 70], [94, 68], [104, 71]] },
+    { w: 2.2, d: 1.25, k: 5, p: [[64, 70], [64, 82], [58, 86]] },
+    { w: 1.05, d: .6, k: 6, p: [[64, 60], [70, 59], [76, 57], [80.5, 54.5]] },
+    { w: 1.05, d: .6, k: 7, p: [[50, 68], [46, 71], [42.5, 76.5]] },
+    { w: 1.05, d: .6, k: 8, p: [[63, 40], [58, 34], [54, 29], [51, 25.5]] },
+    { w: 1.05, d: .6, k: 9, p: [[20, 45], [18, 38], [15.5, 31], [14.5, 27.5]] },
+    { w: 2.2, d: 1.6, k: 10, p: [[21, 50], [12, 49.5], [5, 49.5]] },
+  ],
+};
+for (const c of XW.C) { const a = c.at || [c.sh[0].c[0], c.sh[0].c[1]]; c.off = [Math.round(a[0] * (XW.S - 1)), Math.round(a[1] * (XW.S - 1))]; }
+function xwIn(s, x, y) { if (s.r) return x >= s.r[0] && x < s.r[2] && y >= s.r[1] && y < s.r[3]; return Math.hypot(x - s.c[0], y - s.c[1]) < s.c[2]; }
+// the cluster an old world point belongs to, if any
+function xwOwner(x, y) { for (const c of XW.C) if (c.sh.some(s => xwIn(s, x, y))) return c; return null; }
+// old world point -> new world point
+function WP(x, y) { const c = xwOwner(x, y); return c ? [x + c.off[0], y + c.off[1]] : [x * XW.S, y * XW.S]; }
+// new world point -> the old point it came from, and its cluster (null for stretched ground)
+function WPinv(X, Y) {
+  for (const c of XW.C) { const x = X - c.off[0], y = Y - c.off[1]; if (xwOwner(x, y) === c) return { x, y, c }; }
+  const x = X / XW.S, y = Y / XW.S, o = xwOwner(x, y); return { x, y, c: null, halo: !!o };
+}
+// a radius around an old point: places keep their size, open ground stretches
+const WR = (x, y, r) => xwOwner(x, y) ? r : r * XW.S;
+function phase7Expand() {
+  const O = G.maps.world, S = XW.S, OW = O.w, OH = O.h, W = Math.round(OW * S), H = Math.round(OH * S);
+  if (XW.done || OW !== XW.OW) return;
+  const m = makeMap('world', W, H), n = makeNoise(77), n2 = makeNoise(4242), r = mulberry32(7007);
+  const oi = (x, y) => y * OW + x, ni = (x, y) => y * W + x;
+  const SOLID_D = new Set([D_.TREE, D_.PINE, D_.DEAD, D_.ROCK, D_.BUSH, D_.TOMB, D_.PILLAR, D_.FENCE, D_.CRATE, D_.MENHIR, D_.LAMP]);
+  const gD = O._gD || O.ground, dD = O._dD || O.deco;
+  m.elev = new Float32Array(W * H); m.ramps = []; m.raised = [];
+  const kind = new Uint8Array(W * H), src = new Int32Array(W * H).fill(-1); // kind: 1 copied from a place, 2 stretched, 3 ring round a place
+  const rg = new Uint8Array(W * H), REG = ['town', 'river', 'grave', 'swamp', 'ridge', 'forest', 'meadow'];
+  // 1) ground: places are copied tile for tile; open ground is laid fresh by the old region rules, sampled at the stretched point
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+    const i = ni(X, Y), q = WPinv(X + .5, Y + .5);
+    if (q.c) {
+      const ox = Math.floor(q.x), oy = Math.floor(q.y), j = oi(ox, oy); kind[i] = 1; src[i] = j;
+      m.ground[i] = O.ground[j]; m.deco[i] = O.deco[j]; m.solid[i] = O.solid[j]; m.road[i] = O.road[j]; if (O.elev) m.elev[i] = O.elev[j];
+      rg[i] = REG.indexOf(worldRegion(ox, oy));
+      continue;
+    }
+    const x = q.x - .5 / S, y = q.y - .5 / S, reg = worldRegion(x, y); rg[i] = REG.indexOf(reg);
+    kind[i] = q.halo ? 3 : 2; const ox = clamp(Math.floor(q.x), 0, OW - 1), oy = clamp(Math.floor(q.y), 0, OH - 1); src[i] = oi(ox, oy);
+    let g = T_.GRASS;
+    if (reg === 'forest') g = T_.FOREST;
+    else if (reg === 'ridge') g = fbm(n2, x * .15, y * .15) > .52 ? T_.DIRT : T_.ROCKY;
+    else if (reg === 'swamp') g = T_.MUD;
+    else if (reg === 'grave') g = T_.GRAVE;
+    else if (reg === 'river' || reg === 'town' && Math.abs(x - riverX(y)) < 1.7) { g = T_.WATER; m.solid[i] = 1; }
+    if (reg === 'swamp' && fbm(n, x * .18, y * .18) > .6) { g = T_.SWAMPW; m.solid[i] = 1; }
+    m.ground[i] = g;
+  }
+  m.regionAt = (x, y) => { x = Math.floor(x); y = Math.floor(y); if (x < 0 || y < 0 || x >= W || y >= H) return worldRegion(x / S, y / S); return REG[rg[y * W + x]]; };
+  // 2) roads, redrawn along the stretched line; where a road runs through a place it follows the place's own road
+  const brush = (cx, cy, rw, rd) => {
+    const R2 = Math.ceil(rw);
+    for (let dy = -R2; dy <= R2; dy++) for (let dx = -R2; dx <= R2; dx++) {
+      const x = Math.round(cx + dx), y = Math.round(cy + dy); if (!inB(m, x, y)) continue; const i = ni(x, y); if (kind[i] === 1) continue;
+      const d = Math.hypot(dx, dy); if (d > rw) continue;
+      m.road[i] = 1;
+      if (d <= rd) { if (m.ground[i] === T_.WATER) { m.ground[i] = T_.BRIDGE; m.solid[i] = 0; } else { m.ground[i] = T_.DIRT; m.solid[i] = 0; } }
+      else if (m.ground[i] === T_.SWAMPW) { m.ground[i] = T_.MUD; m.solid[i] = 0; }
+    }
+  };
+  for (const rd of XW.R) {
+    const pts = []; // dense samples of the old line, each mapped
+    for (let k = 0; k < rd.p.length - 1; k++) { const [ax, ay] = rd.p[k], [bx, by] = rd.p[k + 1], L = Math.hypot(bx - ax, by - ay), N = Math.max(2, Math.ceil(L * 4)); for (let s = 0; s < N; s++) { const t = s / N; pts.push(WP(ax + (bx - ax) * t, ay + (by - ay) * t)); } }
+    pts.push(WP(...rd.p[rd.p.length - 1]));
+    let s0 = 0;
+    for (let k = 0; k < pts.length - 1; k++) {
+      const [ax, ay] = pts[k], [bx, by] = pts[k + 1], L = Math.hypot(bx - ax, by - ay), N = Math.max(1, Math.ceil(L * 3));
+      for (let s = 0; s < N; s++, s0++) { const t = s / N, wob = rd.w > 2 ? (n(s0 * .07, rd.k) - .5) * 1.4 : 0; brush(ax + (bx - ax) * t + wob, ay + (by - ay) * t, rd.w, rd.d); }
+    }
+  }
+  // widen bridges so the river edge isn't ragged
+  for (let Y = 1; Y < H - 1; Y++) for (let X = 0; X < W; X++) { const i = ni(X, Y); if (kind[i] !== 1 && m.ground[i] === T_.BRIDGE) for (const dy of [-1, 1]) { const j = ni(X, Y + dy); if (kind[j] !== 1 && m.ground[j] === T_.WATER && m.road[j]) { m.ground[j] = T_.BRIDGE; m.solid[j] = 0; } } }
+  // 3) trees, rocks and flowers by the old region rules
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+    const i = ni(X, Y); if (kind[i] === 1 || m.solid[i]) continue;
+    const reg = REG[rg[i]], x = X / S, y = Y / S, edge = Math.min(X, Y, W - 1 - X, H - 1 - Y);
+    let d = 0;
+    if (edge < 2 || (edge < 4 && r() < .55)) d = reg === 'swamp' || reg === 'grave' ? D_.DEAD : reg === 'ridge' ? D_.ROCK : (reg === 'forest' ? D_.PINE : D_.TREE);
+    else if (m.road[i]) { }
+    else if (reg === 'meadow' || reg === 'town') { const f = n(x * .1, y * .1); if (f > .7 && r() < .4) d = D_.TREE; else if (r() < .012) d = D_.BUSH; else if (r() < .06) d = D_.FLOWER; else if (r() < .05) d = D_.TALL; }
+    else if (reg === 'forest') { const f = fbm(n, x * .13, y * .13); if (r() < (f > .48 ? .38 : .06)) d = r() < .6 ? D_.PINE : D_.TREE; else if (r() < .03) d = D_.SHROOM; else if (r() < .04) d = D_.TALL; else if (r() < .01) d = D_.STUMP; }
+    else if (reg === 'ridge') { const f = n(x * .2 + 9, y * .2); if (f > .66 && r() < .45) d = D_.ROCK; else if (r() < .013) d = D_.DEAD; else if (r() < .018) d = D_.BONES; }
+    else if (reg === 'swamp') { const nearW = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => inB(m, X + a, Y + b) && m.ground[ni(X + a, Y + b)] === T_.SWAMPW); if (nearW && r() < .3) d = D_.REEDS; else if (r() < .04) d = D_.DEAD; else if (r() < .03) d = D_.SHROOM; }
+    else if (reg === 'grave') { if (X >= 144 && X <= 180 && Y >= 12 && Y <= 48 && X % 3 === 0 && Y % 3 === 1 && r() < .6) d = D_.TOMB; else if (r() < .03) d = D_.DEAD; else if (r() < .013) d = D_.BONES; }
+    if (d) { m.deco[i] = d; if (SOLID_D.has(d)) m.solid[i] = 1; }
+  }
+  // 4) what the story and the later phases changed out on open ground: copy it across (cleared ground stays clear, a placed rock is placed once)
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+    const i = ni(X, Y); if (kind[i] !== 2 || m.road[i]) continue; const j = src[i], ox = j % OW, oy = (j - ox) / OW;
+    if (O.road[j]) continue;
+    const prim = Math.floor((ox + .5) * S) === X && Math.floor((oy + .5) * S) === Y;
+    if (O.ground[j] !== gD[j] && O.ground[j] !== T_.WATER) { m.ground[i] = O.ground[j]; if (m.ground[i] !== T_.SWAMPW) m.solid[i] = 0; else m.solid[i] = 1; }
+    if (O.deco[j] !== dD[j]) {
+      if (!O.deco[j]) { if (m.deco[i] && m.ground[i] !== T_.WATER && m.ground[i] !== T_.SWAMPW) { m.deco[i] = 0; m.solid[i] = 0; } }
+      else if (prim) { m.deco[i] = O.deco[j]; m.solid[i] = SOLID_D.has(O.deco[j]) ? 1 : 0; }
+      else if (m.deco[i]) { m.deco[i] = 0; m.solid[i] = 0; }
+    }
+    if (prim && O.solid[j] && !O.deco[j] && O.ground[j] !== T_.WATER && O.ground[j] !== T_.SWAMPW) m.solid[i] = 1;
+  }
+  // 5) structures, raised floors and caves move with their place
+  const offOf = (x, y) => { const c = xwOwner(x, y); return c ? c.off : null; };
+  for (const s of O.structs) { const off = offOf(s.x + s.w / 2, s.y + s.h / 2); if (off) m.structs.push({ ...s, x: s.x + off[0], y: s.y + off[1] }); }
+  for (const R of O.raised) { const off = offOf((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2) || [0, 0]; m.raised.push({ ...R, x0: R.x0 + off[0], x1: R.x1 + off[0], y0: R.y0 + off[1], y1: R.y1 + off[1] }); }
+  for (const R of O.ramps) { const off = offOf((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2) || [0, 0]; m.ramps.push({ ...R, x0: R.x0 + off[0], x1: R.x1 + off[0], y0: R.y0 + off[1], y1: R.y1 + off[1] }); }
+  m.caves = (O.caves || []).map(c => { const [x, y] = WP(c.x, c.y); return { ...c, x, y }; });
+  m.kind = kind;
+  // 6) everything that stands on a point
+  const free = (x, y, rr = .3) => { if (canStand(m, x, y, rr)) return [x, y]; for (let d = 1; d <= 5; d++) for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue; const a = Math.floor(x) + dx + .5, b = Math.floor(y) + dy + .5; if (canStand(m, a, b, rr)) return [a, b]; } return [x, y]; };
+  const mv = (o, nudge) => { const [x, y] = WP(o.x, o.y); const [a, b] = nudge && !xwOwner(o.x, o.y) ? free(x, y) : [x, y]; o.x = a; o.y = b; return o; };
+  m.objects = O.objects.map(o => mv(o, ['herb', 'ore', 'glowcap'].includes(o.type)));
+  m.portals = O.portals.map(o => mv(o, true));
+  m.shrines = O.shrines.map(o => mv(o, true));
+  m.lights = O.lights.map(o => mv(o));
+  m.critSpots = (O.critSpots || []).map(o => mv(o, true));
+  if (O.stable) m.stable = mv(O.stable);
+  m.spawns = O.spawns.map(o => { const k = o.x, l = o.y; mv(o, true); o.ox = k; o.oy = l; return o; });
+  // 7) every world coordinate table
+  const seen = new Set(), pt = (o, nudge) => { if (!o || seen.has(o)) return; seen.add(o); mv(o, nudge); };
+  const arr = (a) => { if (!a || seen.has(a)) return; seen.add(a); const [x, y] = WP(a[0], a[1]); a[0] = x; a[1] = y; };
+  for (const v of NPCS) if (v.map === 'world') pt(v, true);
+  for (const v of VILLAGERS) if ((v.map || 'world') === 'world') pt(v, true);
+  for (const q of QUESTS) if (q.area && (q.area.map || 'world') === 'world' && !seen.has(q.area)) { q.area.r = WR(q.area.x, q.area.y, q.area.r); pt(q.area); }
+  for (const l of LANDMARKS) if (!seen.has(l)) { l.r = WR(l.x, l.y, l.r); pt(l); }
+  for (const f of FLIGHTS) pt(f);
+  pt(BOARD_POS);
+  for (const k in INTERIOR_EXIT) arr(INTERIOR_EXIT[k]);
+  arr(HOME_DOOR); arr(HOME_OUT);
+  for (const o of FEST_SPOTS.lan.concat(FEST_SPOTS.deco)) pt(o); pt(FEST_SPOTS.tree);
+  for (const id in G.maps) { if (id === 'world') continue; for (const po of G.maps[id].portals || []) if (po.to === 'world' && !seen.has(po)) { seen.add(po); const [x, y] = WP(po.tx, po.ty); po.tx = x; po.ty = y; } }
+  // 8) make sure every place can still be walked to from town, then finish the map like genWorld does
+  G.maps.world = m;
+  const [hx, hy] = WP(64, 74);
+  connectMap(m, Math.floor(hx), Math.floor(hy), [...m.objects, ...m.shrines, ...m.portals, ...m.critSpots, ...NPCS.filter(v => v.map === 'world').map(v => ({ x: v.x, y: v.y + .8 }))]);
+  p7Camps(m); p7Features(m); delete m._reach; delete m._dr;
+  fixLandings(m);
+  m.th = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m.th[y * W + x] = heightAt(m, x + .5, y + .5);
+  XW.done = true;
+  return m;
+}
+// ---- camps, campfires and secrets for the roomier world. Enemies live in camps with space between them; open ground has
+// campfires by the roads to rest at, and hidden caches, locked chests and old notes off the roads.
+const P7_LORE = [
+  { reg: 'meadow', t: 'A farmer\'s tally stick', x: ['Notches for every sack of barley, and a row of crosses at the end.', 'Someone has scratched beside the crosses: "The boars took the low field again. Third year. I am done with it."'] },
+  { reg: 'forest', t: 'A ranger\'s note, pinned to a pine', x: ['"Wolves are moving in packs of three now, and they keep to the old trails. If you hear one howl, the other two are already behind you."', 'The note is signed with a drawing of an arrow.'] },
+  { reg: 'forest', t: 'Initials cut in an old stone', x: ['Two sets of initials and a heart, worn almost flat by the rain.', 'Under them, newer and deeper: "Still here. Still waiting."'] },
+  { reg: 'ridge', t: 'A goblin map scratched on slate', x: ['Crooked lines for the ridge roads, a pot drawn where Sootcap Camp should be, and a big angry face over the dwarf hall.', 'In the corner, very small, someone has drawn a beacon with a flame in it.'] },
+  { reg: 'swamp', t: 'A soggy page from a journal', x: ['"The lights over the water are not will-o\'-wisps. I followed one for an hour and it led me back to the drowned tower every time."', 'The rest of the page has run into blue smears.'] },
+  { reg: 'grave', t: 'A grave marker with no name', x: ['The stone has been scrubbed clean of its name, on purpose.', 'Only the last line is left: "He kept the lamp. Remember him for that."'] },
+  { reg: 'meadow', t: 'A traveler\'s warning', x: ['"Do not sleep on the open road. Sleep by a fire, with your back to a tree and your boots on."'] },
+  { reg: 'ridge', t: 'A dwarf\'s mile marker', x: ['A squat stone with runes on all four sides. The dwarf runes count the miles to Coalbeard Delve.', 'Somebody has added, in Common: "and every one of them uphill."'] },
+];
+const P7_SEC = []; // filled by p7Features: { id, type, reg, lvl, trap, lore }
+function p7Pct(p, kind, o) {
+  const c = p.cls, d = (p.lvl - (o.lvl || 1)) * 4;
+  let b = kind === 'pick' ? (c === 'rogue' ? 82 : c === 'ranger' ? 62 : 42) : kind === 'force' ? (c === 'warden' ? 76 : c === 'shaman' || c === 'druid' ? 56 : 46) : (c === 'rogue' ? 86 : c === 'ranger' ? 66 : 46);
+  return clamp(Math.round(b + d), 10, 95);
+}
+const p7Sec = p => (p.flags.sec || (p.flags.sec = {}));
+const p7Need = (p, f) => p.lvl >= MAX_LVL ? 0 : Math.round(XP_NEED[p.lvl] * f);
+
+function p7Camps(m) {
+  const W = m.w, H = m.h, r = mulberry32(4040), N = W * H;
+  // what town can walk to, and how far each tile is from a road
+  const reach = new Uint8Array(N), [hx, hy] = WP(64, 74), st = [Math.floor(hy) * W + Math.floor(hx)]; reach[st[0]] = 1;
+  while (st.length) { const i = st.pop(), x = i % W, y = (i - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = ny * W + nx; if (!reach[j] && !m.solid[j]) { reach[j] = 1; st.push(j); } } }
+  const dr = new Uint8Array(N).fill(99), q = []; for (let i = 0; i < N; i++) if (m.road[i] && m.kind[i] !== 1) { dr[i] = 0; q.push(i); }
+  for (let h = 0; h < q.length; h++) { const i = q[h], x = i % W, y = (i - x) / W; if (dr[i] >= 12) continue; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = ny * W + nx; if (dr[j] > dr[i] + 1) { dr[j] = dr[i] + 1; q.push(j); } } }
+  m._reach = reach; m._dr = dr;
+  const keep = m.spawns.filter(s => ['chief', 'brood', 'drowned'].includes(s.mob));
+  m.spawns = keep.slice();
+  const anchors = [...m.portals, ...m.shrines, ...NPCS.filter(n => n.map === 'world'), ...m.objects.filter(o => ['beacon', 'spot', 'board', 'fire'].includes(o.type)), ...FLIGHTS];
+  const camps = []; let cid = 0;
+  const okT = (x, y, o) => { if (x < 3 || y < 3 || x >= W - 3 || y >= H - 3) return false; const i = y * W + x; if (!reach[i] || m.solid[i]) return false; if (!o.road && dr[i] < (o.rd ?? 5)) return false; if (m.kind[i] === 1 && !o.inPlace) return false; if (m.regionAt(x, y) === 'town' || m.regionAt(x, y) === 'river') return false; return canStand(m, x + .5, y + .5, .4); };
+  const camp = (mobs, lv, box, o = {}) => {
+    for (let t = 0; t < 900; t++) {
+      let x, y;
+      if (box.c) { const a = r() * TAU, d = Math.sqrt(r()) * box.c[2]; x = Math.floor(box.c[0] + Math.cos(a) * d); y = Math.floor(box.c[1] + Math.sin(a) * d); }
+      else { x = Math.floor(box[0] + r() * (box[2] - box[0])); y = Math.floor(box[1] + r() * (box[3] - box[1])); }
+      if (!okT(x, y, o)) continue;
+      if (o.reg && !o.reg.includes(m.regionAt(x, y))) continue;
+      const cx = x + .5, cy = y + .5;
+      if (anchors.some(a => Math.hypot(a.x - cx, a.y - cy) < (o.ad ?? 8))) continue;
+      if (camps.some(c => Math.hypot(c.x - cx, c.y - cy) < (o.sp ?? 11))) continue;
+      if (m.spawns.some(s => Math.hypot(s.x - cx, s.y - cy) < (o.sp2 ?? 5))) continue;
+      const pts = []; let bad = false;
+      for (let k = 0; k < mobs.length && !bad; k++) {
+        if (mobs.length === 1) { pts.push([cx, cy]); break; }
+        let got = null;
+        for (let u = 0; u < 30 && !got; u++) { const a = (k / mobs.length) * TAU + r() * .8, d = (o.spread || 1.7) + r() * .8, px = Math.floor(cx + Math.cos(a) * d) + .5, py = Math.floor(cy + Math.sin(a) * d) + .5, j = Math.floor(py) * W + Math.floor(px); if (reach[j] && canStand(m, px, py, .35) && !pts.some(q2 => Math.hypot(q2[0] - px, q2[1] - py) < 1.1)) got = [px, py]; }
+        if (!got) bad = true; else pts.push(got);
+      }
+      if (bad) continue;
+      const id = ++cid; camps.push({ id, x: cx, y: cy });
+      mobs.forEach((mb, k) => m.spawns.push({ mob: mb, lv, x: pts[k][0], y: pts[k][1], camp: id }));
+      if (o.rare) m.spawns[m.spawns.length - 1].rare = o.rare;
+      if (o.web) for (let k = 0; k < 7; k++) { const a = r() * TAU, d = 1 + r() * 2.6, X = Math.floor(cx + Math.cos(a) * d), Y = Math.floor(cy + Math.sin(a) * d), j = Y * W + X; if (inB(m, X, Y) && !m.solid[j] && !m.deco[j] && !m.road[j]) m.deco[j] = D_.COBWEB; }
+      if (o.tent) { const tx = Math.floor(cx) - 1, ty = Math.floor(cy) - 3; let free = true; for (let j = ty; j < ty + 2; j++) for (let i = tx; i < tx + 2; i++) if (!inB(m, i, j) || m.solid[j * W + i] || m.road[j * W + i] || m.kind[j * W + i] === 1) free = false; if (free) { m.structs.push({ type: 'tent', x: tx, y: ty, w: 2, h: 2, roof: o.tent }); for (let j = ty; j < ty + 2; j++) for (let i = tx; i < tx + 2; i++) { m.solid[j * W + i] = 1; m.deco[j * W + i] = 0; } } m.objects.push({ type: 'fire', x: cx, y: cy, camp: id }); m.lights.push({ x: cx, y: cy, r: 3, c: '255,150,60' }); m.solid[Math.floor(cy) * W + Math.floor(cx)] = 1; }
+      return true;
+    }
+    return false;
+  };
+  const S = XW.S, sb = (x0, y0, x1, y1) => [x0 * S, y0 * S, x1 * S, y1 * S];
+  const area = id => { const q2 = QUESTS.find(z => z.id === id); return q2 && q2.area ? { c: [q2.area.x, q2.area.y, q2.area.r * .75] } : null; };
+  const inA = (id, n, mobs, lv, o = {}) => { const a = area(id); if (a) for (let k = 0; k < n; k++) camp(mobs, lv, a, { inPlace: 1, ad: 5, rd: 3, sp: 7, ...o }); };
+  // meadows: boar herds and tallstriders (both leave you alone unless you start it)
+  inA('boars', 2, ['boar', 'boar', 'boar'], [1, 2]); inA('hides', 1, ['boar', 'boar'], [1, 2]);
+  for (let k = 0; k < 3; k++) camp(['boar', 'boar', 'boar'], [1, 2], sb(42, 46, 86, 60), k === 0 ? { rare: 'ironhide' } : {});
+  for (let k = 0; k < 2; k++) camp(['boar', 'boar'], [1, 2], sb(34, 62, 52, 94));
+  for (let k = 0; k < 2; k++) camp(['boar', 'boar'], [2, 3], sb(76, 72, 87, 94));
+  for (let k = 0; k < 3; k++) camp(['tallstrider', 'tallstrider', 'tallstrider'], [1, 2], sb(3, 78, 34, 95));
+  // Whisperwood: wolf packs, spider nests, lone bears and lynxes
+  inA('wolves', 2, ['wolf', 'wolf', 'wolf'], [3, 4]);
+  for (let k = 0; k < 2; k++) camp(['wolf', 'wolf', 'wolf'], [3, 4], sb(36, 28, 86, 46), { reg: ['forest'] });
+  for (let k = 0; k < 3; k++) camp(['bear'], [4, 5], sb(36, 26, 86, 46), { reg: ['forest'], sp: 9 });
+  for (let k = 0; k < 5; k++) camp(['lynx'], [3, 5], sb(38, 6, 86, 44), { reg: ['forest'], sp: 9, rare: k === 0 ? 'duskmane' : undefined });
+  inA('silk', 2, ['spider', 'spider', 'spider'], [4, 5], { web: 1 });
+  for (let k = 0; k < 2; k++) camp(['spider', 'spider', 'spider'], [4, 5], sb(38, 4, 86, 27), { reg: ['forest'], web: 1 });
+  for (let k = 0; k < 2; k++) camp(['gryphon', 'gryphon'], [5, 6], sb(3, 3, 34, 21));
+  // Sootcap Ridge: the goblin camp in four fires' worth of raiders, two more raiding camps out on the ridge, embers and the red wolf
+  inA('goblins', 4, ['goblin', 'goblin', 'hexer'], [5, 6], { road: 1, ad: 3, sp: 5, spread: 1.5 });
+  for (let k = 0; k < 2; k++) camp(['goblin', 'goblin', 'hexer'], [5, 6], sb(5, 30, 33, 68), { reg: ['ridge'], tent: '#6a5a3a', sp: 14 });
+  for (let k = 0; k < 2; k++) camp(['ember_elemental', 'ember_elemental'], [6, 7], sb(4, 36, 33, 72), { reg: ['ridge'] });
+  camp(['cinderjaw'], [6, 6], sb(8, 38, 32, 64), { reg: ['ridge'] });
+  // the Mirefen: lurkers in pairs, raptor packs, bog witches
+  inA('lurkers', 2, ['lurker', 'lurker'], [6, 7], { reg: ['swamp'] });
+  for (let k = 0; k < 4; k++) camp(['lurker', 'lurker'], [6, 7], sb(92, 40, 125, 93), { reg: ['swamp'], rare: k === 0 ? 'mirefang' : undefined });
+  for (let k = 0; k < 2; k++) camp(['raptor', 'raptor', 'raptor'], [6, 7], sb(92, 42, 125, 93), { reg: ['swamp'] });
+  for (let k = 0; k < 3; k++) camp(['bog_witch'], [7, 8], sb(92, 42, 126, 94), { reg: ['swamp'], sp: 9 });
+  // Gravewatch Hollow: the restless dead in threes, frost trolls alone, the pale spider
+  inA('dead', 3, ['skulker', 'skulker', 'shade'], [8, 9], { reg: ['grave'] });
+  for (let k = 0; k < 2; k++) camp(['skulker', 'shade', 'skulker'], [8, 9], sb(91, 3, 125, 37), { reg: ['grave'] });
+  for (let k = 0; k < 3; k++) camp(['frost_troll'], [8, 9], sb(91, 3, 126, 37), { reg: ['grave'], sp: 9 });
+  camp(['hollowsilk'], [9, 9], sb(96, 8, 120, 32), { reg: ['grave'] });
+  m.camps = camps;
+}
+function p7Features(m) {
+  const W = m.w, H = m.h, r = mulberry32(5150), reach = m._reach, dr = m._dr;
+  const taken = [...m.portals, ...m.shrines, ...m.objects.filter(o => o.type !== 'herb' && o.type !== 'ore'), ...NPCS.filter(n => n.map === 'world'), ...FLIGHTS];
+  const free = (x, y, d) => !taken.some(o => Math.hypot(o.x - x, o.y - y) < d) && !m.spawns.some(s => Math.hypot(s.x - x, s.y - y) < 5);
+  // campfires: beside the long roads, where the stretched ground leaves the most room between places
+  let fk = 0;
+  for (const rd of XW.R) {
+    if (rd.w < 2) continue;
+    const pts = []; for (let k = 0; k < rd.p.length - 1; k++) { const [ax, ay] = rd.p[k], [bx, by] = rd.p[k + 1], L = Math.hypot(bx - ax, by - ay); for (let s = 0; s < L * 2; s++) { const t = s / (L * 2); pts.push(WP(ax + (bx - ax) * t, ay + (by - ay) * t)); } }
+    let run = 0;
+    for (let k = 1; k < pts.length; k++) {
+      run += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); if (run < 20) continue;
+      const [x, y] = pts[k], [px, py] = pts[k - 1], L = Math.hypot(x - px, y - py) || 1, nx = -(y - py) / L, ny = (x - px) / L;
+      let done = false;
+      for (const side of [1, -1]) for (const d of [3.5, 4.5]) {
+        if (done) break;
+        const fx = Math.floor(x + nx * d * side) + .5, fy = Math.floor(y + ny * d * side) + .5, i = Math.floor(fy) * W + Math.floor(fx);
+        if (!inB(m, Math.floor(fx), Math.floor(fy)) || m.kind[i] === 1 || m.road[i] || !reach[i] || !canStand(m, fx, fy, .45) || !free(fx, fy, 11)) continue;
+        const id = 'cf' + (++fk); m.objects.push({ type: 'fire', rest: 1, id, x: fx, y: fy }); m.lights.push({ x: fx, y: fy, r: 3.4, c: '255,160,80' }); m.solid[i] = 1; taken.push({ x: fx, y: fy });
+        for (const [a, b] of [[-1, 1], [1, 1]]) { const j = (Math.floor(fy) + b) * W + Math.floor(fx) + a; if (!m.solid[j] && !m.road[j]) { m.deco[j] = D_.STUMP; } }
+        done = true; run = 0;
+      }
+    }
+  }
+  // secrets, off the roads: a few in each region
+  const plan = [['meadow', 4], ['forest', 5], ['ridge', 4], ['swamp', 4], ['grave', 3]];
+  const lvlOf = { meadow: 3, forest: 5, ridge: 7, swamp: 8, grave: 9 };
+  let sk = 0, lk = 0;
+  for (const [reg, n] of plan) {
+    let got = 0;
+    for (let t = 0; t < 4000 && got < n; t++) {
+      const x = 3 + Math.floor(r() * (W - 6)), y = 3 + Math.floor(r() * (H - 6)), i = y * W + x, fx = x + .5, fy = y + .5;
+      if (m.regionAt(x, y) !== reg || m.kind[i] === 1 || !reach[i] || dr[i] < 6 || !canStand(m, fx, fy, .45) || !free(fx, fy, 12)) continue;
+      const kinds = ['cache', 'chest', 'lore'], ty = kinds[(sk + got) % 3] === 'lore' && lk >= P7_LORE.length ? 'cache' : kinds[(sk + got) % 3];
+      const o = { type: 'p7' + ty, id: 's' + (++sk), x: fx, y: fy, lvl: lvlOf[reg], reg };
+      if (ty === 'chest') { o.trap = r() < .4 ? 1 : 0; m.solid[i] = 1; }
+      if (ty === 'lore') { const L = P7_LORE.find((z, k) => z.reg === reg && !z.used) || P7_LORE.find(z => !z.used); if (!L) continue; L.used = 1; o.lore = P7_LORE.indexOf(L); lk++; m.solid[i] = 1; }
+      m.objects.push(o); taken.push(o); got++;
+    }
+  }
+}
+
+// ---- how the wilds behave: shorter aggro, neutral beasts, sneaking and ambushes, campfire rests, and the chance actions on chests
+for (const k of ['boar', 'ironhide', 'lynx', 'duskmane', 'tallstrider', 'bear', 'gryphon']) if (MOBS[k]) MOBS[k].neutral = 1;
+function aggroR(e, who) { if (e.def.neutral) return 0; let r = clamp(3.2 + (e.lvl - who.lvl) * .5, 1.6, 5.5); if (who.sneak) r *= .55; return r; }
+{
+  const prevMX = mobXP;
+  mobXP = function (p, m) { return Math.round(prevMX(p, m) * (m.def.boss ? .75 : .5)); };
+  const prevD = damage;
+  damage = function (src, tgt, amt, o = {}) {
+    if (src && src === G.player && src.sneak && tgt && tgt.kind === 'mob' && !tgt.dead && tgt.state === 'idle' && !o.dot && !tgt.def.boss) {
+      amt *= src.cls === 'rogue' ? 2 : 1.6; floatText(tgt.x, tgt.y - 2.1, 'Ambush!', '#ffd36a', 18, true); p7SneakSet(false, true);
+    }
+    return prevD(src, tgt, amt, o);
+  };
+  const prevDM = p2DmgMul;
+  p2DmgMul = function (src, tgt) { let k = prevDM(src, tgt); if (src && src === G.player && G.t < (src.restT || 0)) k *= 1.05; return k; };
+}
+function p7SneakSet(on, quiet) {
+  const p = G.player; if (!p) return; if (on && (p.dead || inCombat(p) || G.flight)) { if (!quiet) UI.toast('You can\'t sneak in a fight', '#ff6a5a'); return; }
+  p.sneak = !!on; const b = $('#sneakBtn'); if (b) b.classList.toggle('on', p.sneak);
+  if (!quiet) UI.toast(p.sneak ? 'Sneaking: slower, harder to notice. Your first hit on an unaware enemy is an ambush.' : 'You stop sneaking', '#c8d0ff');
+}
+function p7Toast(p, txt, f) { const xp = p7Need(p, f); if (xp) gainXP(p, xp); UI.toast(txt, '#ffd36a'); }
+// the chance panel: each action shows its odds as a percent; one press, one outcome
+function p7Chest(o) {
+  const p = G.player, s = p7Sec(p), st = s[o.id] || '';
+  if (st === 'open') return UI.toast('Empty', '#c8c8c8');
+  if (inCombat(p)) return UI.toast('Not while you\'re fighting', '#ff6a5a');
+  UI.show('lore', { title: o.trap && st !== 'safe' ? 'A trapped chest' : 'A locked chest', text: [o.trap && st !== 'safe' ? 'An iron-bound chest. A thin wire runs from the lid into the lock: someone wanted whoever opens it to regret it.' : 'An old iron-bound chest, still locked. Whoever hid it out here meant to come back.'] });
+  const b = $('#pBody'), row = b.querySelector('.row'), add = (mk, txt, fn, dis) => { const x = document.createElement('button'); x.className = 'qopt'; x.innerHTML = `<span class="mk">${mk}</span>${esc(txt)}`; if (dis) x.disabled = true; x.onclick = () => { SFX.click(); fn(); }; b.insertBefore(x, row); };
+  const wait = Math.max(0, Math.ceil((o.jamT || 0) - G.t));
+  if (o.trap && st !== 'safe') { add('✋', `Disarm the trap (${p7Pct(p, 'disarm', o)}% chance)`, () => p7Try(o, 'disarm')); add('⚠', 'Open it anyway and take the hit', () => p7Spring(o, true)); return; }
+  add('🗝', `Pick the lock (${p7Pct(p, 'pick', o)}% chance)` + (wait ? `, try again in ${wait}s` : ''), () => p7Try(o, 'pick'), wait > 0);
+  add('💪', `Force it open (${p7Pct(p, 'force', o)}% chance, noisy if it fails)` + (wait ? `, try again in ${wait}s` : ''), () => p7Try(o, 'force'), wait > 0);
+}
+function p7Try(o, kind) {
+  const p = G.player, s = p7Sec(p), pc = p7Pct(p, kind, o), ok = Math.random() * 100 < pc;
+  if (kind === 'disarm') {
+    if (ok) { s[o.id] = 'safe'; UI.toast('You ease the wire out. The trap is safe.', '#9fe8ff'); SFX.click(); p7Chest(o); }
+    else p7Spring(o, false);
+    markSave(); return;
+  }
+  if (ok) return p7Open(o, kind === 'force' ? 'You wrench the lid open.' : 'The lock clicks open.');
+  o.jamT = G.t + (kind === 'force' ? 20 : 8);
+  if (kind === 'force') { UI.toast('The lock holds, and the noise carries.', '#ff9a5a'); for (const e of G.map.ents) if (e.kind === 'mob' && !e.dead && e.state === 'idle' && !e.def.neutral && dist(e, o) < 11) enterCombat(e); }
+  else UI.toast('Your pick slips. Give it a moment and try again.', '#ffb070');
+  UIx.close();
+}
+function p7Spring(o, chose) {
+  const p = G.player, s = p7Sec(p); s[o.id] = 'safe';
+  const hit = Math.round(p.maxhp * (chose ? .22 : .18)); p.hp = Math.max(1, p.hp - hit); p.flash = .2; floatText(p.x, p.y - 1.4, hit + '', '#ff5a4a', 16); burst(o.x, o.y - .4, '#9aff6a', 16, 2.4); SFX.hurt();
+  UI.toast(chose ? 'A needle bites your hand. The trap is spent.' : 'The wire snaps and a needle bites your hand. At least the trap is spent.', '#ff9a5a');
+  markSave(); p7Chest(o);
+}
+function p7Open(o, msg) {
+  const p = G.player, s = p7Sec(p); s[o.id] = 'open'; UIx.close();
+  const gold = 8 + o.lvl * 5 + Math.floor(Math.random() * (6 + o.lvl * 2)); p.gold += gold; p.potions = (p.potions || 0) + 1;
+  let txt = msg + ' Inside: ' + gold + ' gold and a potion';
+  if (Math.random() < .55) { const it = genItem(pick(SLOTS), Math.max(o.lvl, p.lvl) + 1, Math.random() < .15 ? 3 : 2, p.cls, 'Meadow'); addItem(p, it); txt += ', and ' + it.name; }
+  burst(o.x, o.y - .5, '#ffd36a', 18, 2.6); SFX.loot(); p7Toast(p, txt + '.', .08); UI.questsChanged(); markSave();
+}
+function p7Cache(o) {
+  const p = G.player, s = p7Sec(p); if (s[o.id] === 'open') return; s[o.id] = 'open';
+  const gold = 4 + o.lvl * 3 + Math.floor(Math.random() * 8); p.gold += gold;
+  const herb = Object.keys(HERBS).find(k => HERBS[k].reg === o.reg); if (herb) Mats.add(p, herb, 2);
+  burst(o.x, o.y - .3, '#ffe9a0', 14, 2); SFX.loot(); p7Toast(p, 'A hidden cache: ' + gold + ' gold' + (herb ? ' and two ' + HERBS[herb].name : '') + '.', .06); markSave();
+}
+function p7Lore(o) {
+  const p = G.player, s = p7Sec(p), L = P7_LORE[o.lore]; if (!L) return;
+  const first = s[o.id] !== 'open'; s[o.id] = 'open';
+  UI.show('lore', { title: L.t, text: L.x }); if (first) { const xp = p7Need(p, .04); if (xp) gainXP(p, xp); markSave(); }
+}
+function p7RestStart(o) {
+  const p = G.player; if (inCombat(p)) return UI.toast('Not while you\'re fighting', '#ff6a5a');
+  p.path = null; p7SneakSet(false, true); p.cast = { id: 'rest', t: 0, total: 3, name: 'Resting by the fire', node: o };
+}
+function p7RestDone(p, o) {
+  p.hp = p.maxhp; if (isManaCls(p.cls)) p.res = p.resMax; if (G.pet && !G.pet.dead) G.pet.hp = G.pet.maxhp;
+  p.restT = G.t + 600; burst(o.x, o.y - .6, '#ffb040', 16, 2);
+  const pet = p.cls === 'ranger' && G.pet && !G.pet.dead && activePet(p), comp = p.flags.comp && COMPANIONS.find(c => c.id === p.flags.comp);
+  const lines = pet ? [pet.name + ' curls up by the fire and watches the dark for you.', pet.name + ' nudges your hand until you share some of your supper.', pet.name + ' stretches out so close to the flames you worry about its fur.']
+    : comp ? ['Your ' + comp.n + ' settles beside the fire, glad of the warmth.', 'Your ' + comp.n + ' chases sparks until it falls asleep.']
+    : ['The fire pops and settles. For a while the road can wait.', 'You warm your hands and listen to the wind in the grass.', 'Someone left dry wood stacked here. Good people still travel these roads.'];
+  const s = p7Sec(p), first = s[o.id] !== 'open'; s[o.id] = 'open';
+  UI.toast(pick(lines) + ' Rested: 5% more damage for 10 minutes.', '#ffd9a0');
+  if (first) { const xp = p7Need(p, .05); if (xp) gainXP(p, xp); }
+  markSave();
+}
+// passive notice: hidden caches only show once you spot them, and some heroes are better at spotting
+function p7Notice(p, m) {
+  const s = p7Sec(p);
+  for (const o of m.objects) if (o.type === 'p7cache' && !s[o.id] && Math.hypot(o.x - p.x, o.y - p.y) < 4.5) {
+    const ch = (p.cls === 'rogue' || p.cls === 'ranger' ? .45 : .25) + (p.sneak ? .2 : 0);
+    if (Math.random() < ch * .5) { s[o.id] = 'seen'; burst(o.x, o.y - .2, '#ffe9a0', 12, 1.6); UI.toast('You spot something hidden nearby.', '#ffe9a0'); SFX.quest(); }
+  }
+}
+{
+  const prevUP = updatePlayer;
+  updatePlayer = function (dt) {
+    prevUP(dt);
+    const p = G.player, m = G.map; if (!p || !m || p.dead) return;
+    if (p.sneak && (inCombat(p) || G.flight)) p7SneakSet(false, true);
+    if (m.id !== 'world') return;
+    G.p7T = (G.p7T || 0) - dt;
+    if (G.p7T <= 0) {
+      G.p7T = .5; p7Notice(p, m);
+      const lm = landmarkAt(p.x, p.y), lv = p.flags.lmv || (p.flags.lmv = []);
+      if (lm && !lm.quiet && !lv.includes(lm.n)) { lv.push(lm.n); p7Toast(p, 'Discovered: ' + lm.n, .06); markSave(); }
+      const ex = p.explored.reduce((a, b) => a + (b ? 1 : 0), 0);
+      if (p.flags.exN === undefined || ex < p.flags.exN) p.flags.exN = ex;
+      else if (ex > p.flags.exN) { const k = ex - p.flags.exN; p.flags.exN = ex; const xp = p7Need(p, .005 * k); if (xp) gainXP(p, xp); }
+    }
+    if (G.ctx || p.cast) return;
+    const s = p7Sec(p);
+    for (const o of m.objects) {
+      const d = Math.hypot(o.x - p.x, o.y - p.y); if (d > 1.9) continue;
+      if (o.type === 'fire' && o.rest) { G.ctx = { label: 'Rest', sub: 'Campfire', fn: () => p7RestStart(o) }; return; }
+      if (o.type === 'p7chest' && s[o.id] !== 'open') { G.ctx = { label: 'Open', sub: o.trap && s[o.id] !== 'safe' ? 'A trapped chest' : 'A locked chest', fn: () => p7Chest(o) }; return; }
+      if (o.type === 'p7cache' && s[o.id] === 'seen') { G.ctx = { label: 'Search', sub: 'Something hidden', fn: () => p7Cache(o) }; return; }
+      if (o.type === 'p7lore') { G.ctx = { label: 'Read', sub: P7_LORE[o.lore] ? P7_LORE[o.lore].t : '', fn: () => p7Lore(o) }; return; }
+    }
+  };
+  const prevI = phase5Items;
+  phase5Items = function (items, m, p, t, v) {
+    prevI(items, m, p, t, v); if (m.id !== 'world' || !p) return; const s = p7Sec(p);
+    for (const o of m.objects) {
+      if (!o.type.startsWith('p7') || !inView(o, v, 1)) continue; const st = s[o.id];
+      if (o.type === 'p7chest') items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 34, h: 34, draw: (c, sx, sy) => p7DrawChest(c, sx, sy, st === 'open', o.trap && !st, t) });
+      else if (o.type === 'p7cache' && st) items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 30, h: 24, draw: (c, sx, sy) => p7DrawCache(c, sx, sy, st === 'open', t) });
+      else if (o.type === 'p7lore') items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 24, h: 40, draw: (c, sx, sy) => p7DrawLore(c, sx, sy, st === 'open', t, P7_LORE[o.lore] && P7_LORE[o.lore].reg) });
+    }
+  };
+  const prevT = phase5Tap;
+  phase5Tap = function (cx, cy, px, py, d, SC) {
+    const p = G.player, m = G.map;
+    if (m && m.id === 'world' && p) {
+      const s = p7Sec(p);
+      for (const o of m.objects) {
+        const want = o.type === 'p7chest' || o.type === 'p7lore' || (o.type === 'p7cache' && s[o.id] === 'seen') || (o.type === 'fire' && o.rest); if (!want) continue;
+        const sc = toScreen(o.x, o.y); if (Math.hypot(px - sc[0], py - (sc[1] - 12 * SC)) > Math.max(26 * d, 22 * SC)) continue;
+        if (Math.hypot(o.x - p.x, o.y - p.y) < 1.9) { if (o.type === 'p7chest') p7Chest(o); else if (o.type === 'p7lore') p7Lore(o); else if (o.type === 'p7cache') p7Cache(o); else p7RestStart(o); }
+        else { p.path = findPath(m, p.x, p.y, o.x, o.y + .9); p.approach = false; }
+        return true;
+      }
+    }
+    return prevT(cx, cy, px, py, d, SC);
+  };
+}
+function p7DrawChest(c, x, y, open, trap, t) {
+  c.save(); c.lineWidth = 1.5; c.strokeStyle = '#1a0e06';
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x, y, 13, 5, 0, 0, TAU); c.fill();
+  c.fillStyle = '#7a4a24'; c.fillRect(x - 11, y - 14, 22, 13); c.strokeRect(x - 11, y - 14, 22, 13);
+  c.fillStyle = '#5a5a62'; c.fillRect(x - 11, y - 9, 22, 2.5); c.fillRect(x - 3, y - 14, 6, 13);
+  if (open) { c.fillStyle = '#5a3418'; c.fillRect(x - 11, y - 24, 22, 9); c.strokeRect(x - 11, y - 24, 22, 9); c.fillStyle = '#2a1a0c'; c.fillRect(x - 9, y - 15, 18, 3); }
+  else { c.fillStyle = '#8a5a2c'; c.beginPath(); c.moveTo(x - 11, y - 14); c.quadraticCurveTo(x, y - 22, x + 11, y - 14); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#e0c060'; c.fillRect(x - 2, y - 12, 4, 4); }
+  if (!open && Math.sin(t * 2.4 + x) > .7) { c.fillStyle = 'rgba(255,230,140,.9)'; c.beginPath(); c.arc(x + 8, y - 18, 1.6, 0, TAU); c.fill(); }
+  c.restore();
+}
+function p7DrawCache(c, x, y, open, t) {
+  c.save(); c.lineWidth = 1.2; c.strokeStyle = '#2a2622';
+  for (const [dx, dy, r] of [[-5, -2, 4], [3, -1, 5], [-1, -6, 4], [6, -5, 3]]) { c.fillStyle = '#8b8580'; c.beginPath(); c.arc(x + dx, y + dy, r, 0, TAU); c.fill(); c.stroke(); }
+  if (!open) { const a = .5 + .5 * Math.sin(t * 3); c.fillStyle = `rgba(255,236,160,${a})`; c.beginPath(); c.arc(x, y - 10, 2, 0, TAU); c.fill(); }
+  c.restore();
+}
+function p7DrawLore(c, x, y, read, t, reg) {
+  c.save(); c.lineWidth = 1.5; c.strokeStyle = '#1a1410';
+  if (reg === 'forest') { c.fillStyle = '#5a3a22'; c.fillRect(x - 2, y - 26, 4, 26); c.fillStyle = '#efe2c0'; c.fillRect(x - 6, y - 24, 12, 10); c.strokeRect(x - 6, y - 24, 12, 10); }
+  else { c.fillStyle = '#8a8478'; c.beginPath(); c.moveTo(x - 7, y); c.lineTo(x - 6, y - 18); c.quadraticCurveTo(x, y - 24, x + 6, y - 18); c.lineTo(x + 7, y); c.closePath(); c.fill(); c.stroke(); c.strokeStyle = '#4a463e'; c.beginPath(); for (const yy of [-15, -11, -7]) { c.moveTo(x - 4, y + yy); c.lineTo(x + 4, y + yy); } c.stroke(); }
+  if (!read && Math.sin(t * 2 + y) > .5) { c.fillStyle = 'rgba(255,230,150,.85)'; c.beginPath(); c.arc(x, y - 30, 1.8, 0, TAU); c.fill(); }
+  c.restore();
+}
+{
+  const css = document.createElement('style');
+  css.textContent = '#sneakBtn{position:absolute;left:calc(var(--sl) + 14px);bottom:calc(var(--sb) + 222px);width:46px;height:46px;border-radius:50%;background:#1c140ee6;border:1.5px solid #8a6a3a;color:#ffe9a8;display:grid;place-items:center;box-shadow:0 2px 8px #0008;z-index:3;padding:0}#sneakBtn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#sneakBtn.on{background:#2a2a52f0;border-color:#a8b0ff;color:#d8dcff;box-shadow:0 0 12px #8a90ff88}'
+    + '@media (orientation:landscape) and (max-height:500px){#sneakBtn{bottom:calc(var(--sb) + 200px)}}';
+  document.head.appendChild(css);
+  const mk = () => {
+    const hud = $('#hud'); if (!hud || $('#sneakBtn')) return;
+    const bt = document.createElement('button'); bt.id = 'sneakBtn'; bt.setAttribute('aria-label', 'Sneak');
+    bt.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 19c-1.6 0-2.5-1-2.5-2.3 0-1.6 1.2-2.7 2.7-2.7 1.4 0 2.3 1 2.3 2.3 0 1.6-1 2.7-2.5 2.7z"/><path d="M15 14c-1.6 0-2.5-1-2.5-2.3C12.5 10 13.7 9 15.2 9c1.4 0 2.3 1 2.3 2.3 0 1.6-1 2.7-2.5 2.7z"/><path d="M5 12.5l1-1.5M9 12l-.2-1.8M17 7.5l.8-1.6M13 7l-.5-1.7"/></svg>';
+    bt.onclick = (ev) => { ev.stopPropagation(); SFX.click(); const p = G.player; if (p) p7SneakSet(!p.sneak); };
+    hud.appendChild(bt);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mk); else mk();
+  addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 'v' && G.mode === 'play' && G.player && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { const p = G.player; p7SneakSet(!p.sneak); } });
+}
+
 function boot() {
   R.c = $('#cv'); R.x = R.c.getContext('2d', { alpha: false }); R.light = document.createElement('canvas'); R.lx = R.light.getContext('2d');
   SFX = SFXx; try { G.sound = localStorage.getItem('emberreach-sound') !== '0'; } catch (e) { } MUSIC.init();
