@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612260100">
+<meta name="emberreach-build" content="202612260200">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -5302,7 +5302,7 @@ function updatePlayer(dt) {
   for (const o of m.objects) if (o.type === 'board' && Math.hypot(o.x - p.x, o.y - p.y) < 2.4) { G.ctx = { label: 'Read', sub: 'Hearth Board', fn: () => UIx.show('board') }; }
   for (const e of m.ents) if (e.kind === 'critter' && e.wild && dist(e, p) < 1.8) G.ctx = { label: 'Befriend', sub: e.name, fn: () => befriend(e) };
   for (const o of m.objects) if ((o.type === 'beacon' || o.type === 'spot') && Math.hypot(o.x - p.x, o.y - p.y) < 2.6) { const q = QUESTS.find(q => q.type === 'use' && q.use === o.id && qState(p, q.id) === 'active' && (!q.after || qDone(p, q.after))); if (q) G.ctx = { label: q.verb, sub: o.type === 'spot' ? o.name : BEACONS[o.id].name, fn: () => useBeacon(o, q), use: 1 }; }
-  for (const po of m.portals) if (Math.hypot(po.x - p.x, po.y - p.y) < 2.2 && !(G.ctx && G.ctx.use) && !(po.secret && !qDone(p, po.needQ))) { G.ctx = { label: po.verb || (po.to !== 'world' ? 'Enter' : 'Leave'), sub: po.label + (po.minLvl && p.lvl < (po.sugLvl || 9) ? ` (level ${po.sugLvl || 9} suggested)` : ''), fn: () => { if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a'); if (po.needQ && !['done', 'turned'].includes(qState(p, po.needQ))) return UI.toast(po.needMsg, '#9ad8ff'); enterMap(po.to, po.tx, po.ty); SFX.portal(); markSave(); } }; }
+  for (const po of m.portals) if (Math.hypot(po.x - p.x, po.y - p.y) < 2.2 && !(G.ctx && G.ctx.use) && !p7Hid(po, p)) { G.ctx = { label: po.verb || (po.to !== 'world' ? 'Enter' : 'Leave'), sub: po.label + (po.minLvl && p.lvl < (po.sugLvl || 9) ? ` (level ${po.sugLvl || 9} suggested)` : ''), fn: () => { if (inCombat(p)) return UI.toast('Can\'t do that in combat', '#ff6a5a'); if (po.needQ && !['done', 'turned'].includes(qState(p, po.needQ))) return UI.toast(po.needMsg, '#9ad8ff'); enterMap(po.to, po.tx, po.ty); SFX.portal(); markSave(); } }; }
   if (!G.ctx) { const f = flightHere(p); if (f) G.ctx = { label: 'Fly', sub: 'Gryphon flights', fn: () => UIx.show('flights') }; }
   if (!G.ctx) phase4Ctx(p, m);
 }
@@ -10460,9 +10460,9 @@ function render() {
     }
   }
   phase5Items(items, m, p, t, v);
-  for (const cv of m.caves || []) if (inView(cv, v, 4)) { const po = m.portals.find(q => q.cave && Math.hypot(q.x - cv.x, q.y - cv.y) < 2); items.push({ x: cv.x, y: cv.y, z: 0, w: 190, h: 110, draw: (c, sx, sy) => { const q = ISO.worldPx(po.x, po.y, 0), b = ISO.worldPx(cv.x, cv.y, 0); ISO.liveCave(c, [sx, sy], t, cv.c, [sx + q[0] - b[0], sy + q[1] - b[1]], Math.floor(cv.x)); } }); }
+  for (const cv of m.caves || []) if (inView(cv, v, 4) && !(cv.hid && p7Hid(cv, p))) { const po = m.portals.find(q => q.cave && Math.hypot(q.x - cv.x, q.y - cv.y) < 2); items.push({ x: cv.x, y: cv.y, z: 0, w: 190, h: 110, draw: (c, sx, sy) => { const q = ISO.worldPx(po.x, po.y, 0), b = ISO.worldPx(cv.x, cv.y, 0); ISO.liveCave(c, [sx, sy], t, cv.c, [sx + q[0] - b[0], sy + q[1] - b[1]], Math.floor(cv.x)); } }); }
   for (const po of m.portals) {
-    if (!inView(po, v, 2) || (po.secret && !qDone(p, po.needQ))) continue;
+    if (!inView(po, v, 2) || p7Hid(po, p)) continue;
     if (po.trap && !po.up && heightAt(m, po.x, po.y) > .1) { const z = heightAt(m, po.x, po.y), wet = po.needQ && !['done', 'turned'].includes(qState(p, po.needQ)); items.push({ x: po.x, y: po.y - .6, z, w: 40, h: 24, draw: c => ISO.liveTrap(c, ISO.worldPx(po.x, po.y, z), t, false, wet) }); continue; }
     if (po.door || po.trap) { if (po.up) items.push({ x: po.x, y: po.y, z: 0, w: 30, h: 80, draw: (c, sx, sy) => ISO.liveLadder(c, [sx, sy]) }); if (Math.random() < .08) G.fx.push({ x: po.x + rnd(-.3, .3), y: po.y - .2, gy: po.y, vx: 0, vy: -.4, t: 0, dur: 1.2, col: po.cave ? '#d8c8ff' : '#ffe0a0', sz: .05 }); continue; }
     const col = po.to === 'crypt' ? '120,255,140' : po.to === 'barrow' ? '255,150,60' : po.to === 'delve' ? '150,210,255' : '255,220,140';
@@ -10474,7 +10474,7 @@ function render() {
   const ground = c => {
     for (const s of m.shrines) if (!s.hide && inView(s, v, 1)) ISO.shrineGlow(c, ISO.worldPx(s.x, s.y), t);
     for (const o of m.objects) if (o.kind === 'circle' && inView(o, v, 3)) ISO.liveBinding(c, ISO.worldPx(o.x, o.y), t, qDone(G.player, 'keeper') ? 2 : qDone(G.player, 'captain') ? 1 : 0);
-    for (const po of m.portals) if ((po.door || po.trap) && inView(po, v, 2) && !(po.secret && !qDone(G.player, po.needQ)) && !(po.trap && !po.up && heightAt(m, po.x, po.y) > .1)) { const q = ISO.worldPx(po.x, po.y, heightAt(m, po.x, po.y)); if (po.trap) ISO.liveTrap(c, q, t, po.up, po.needQ && !['done', 'turned'].includes(qState(G.player, po.needQ))); else ISO.liveDoor(c, q, t, po.cave ? '190,160,255' : '255,200,120', !!m.indoor); }
+    for (const po of m.portals) if ((po.door || po.trap) && inView(po, v, 2) && !p7Hid(po, G.player) && !(po.trap && !po.up && heightAt(m, po.x, po.y) > .1)) { const q = ISO.worldPx(po.x, po.y, heightAt(m, po.x, po.y)); if (po.trap) ISO.liveTrap(c, q, t, po.up, po.needQ && !['done', 'turned'].includes(qState(G.player, po.needQ))); else ISO.liveDoor(c, q, t, po.cave ? '190,160,255' : '255,200,120', !!m.indoor); }
     for (const tl of G.tele) {
       const q = ISO.worldPx(tl.x, tl.y), f = tl.t / tl.total, rx = tl.r * 45.25, ry = tl.r * 22.6;
       if (tl.totem) { const fade = Math.min(1, (tl.total - tl.t) * 2, tl.t * 4), rr = tl.totem.range; ISO.ground(c, q[0], q[1], rr * 45.25, rr * 22.6, null, `rgba(${tl.col},${.22 * fade})`, 1.2); continue; }
@@ -10723,7 +10723,7 @@ function drawMinimap(dt) {
   for (const e of Social.drawList(m.id)) { if (e.kind === 'fpet') continue; const [a0, b0] = pt(e.x, e.y), [a, b] = edge(a0, b0, 4 * d); x.fillStyle = e.kind === 'camp' ? '#ffa040' : Social.inGroupWith(e) ? '#4ab8ff' : '#9fe0ff'; x.strokeStyle = '#000'; x.lineWidth = d; x.beginPath(); x.arc(a, b, 3.2 * d, 0, TAU); x.fill(); x.stroke(); }
   for (const fl of Social.flares) if (fl.m === m.id) { const [a0, b0] = pt(fl.x, fl.y), [a, b] = edge(a0, b0, 5 * d), r = (4 + (G.t * 6 % 6)) * d; x.strokeStyle = '#ffb060'; x.lineWidth = 1.5 * d; x.beginPath(); x.arc(a, b, r, 0, TAU); x.stroke(); }
   for (const s of m.shrines) if (!s.hide && near(s.x, s.y, 24)) { const [a, b] = pt(s.x, s.y); x.fillStyle = '#5aff7a'; x.fillRect(a - 1.5 * d, b - 1.5 * d, 3 * d, 3 * d); }
-  for (const po of m.portals) if (near(po.x, po.y, 24)) { const [a, b] = pt(po.x, po.y); x.fillStyle = '#c08aff'; x.beginPath(); x.arc(a, b, 3 * d, 0, TAU); x.fill(); }
+  for (const po of m.portals) if (near(po.x, po.y, 24) && !p7Hid(po, G.player)) { const [a, b] = pt(po.x, po.y); x.fillStyle = '#c08aff'; x.beginPath(); x.arc(a, b, 3 * d, 0, TAU); x.fill(); }
   const [a, b] = pt(p.x, p.y); x.save(); x.translate(a, b); x.rotate(Math.atan2(p._my || 0, p._mx === undefined ? 1 : p._mx) + th); x.fillStyle = '#fff'; x.strokeStyle = '#000'; x.lineWidth = d; x.beginPath(); x.moveTo(5 * d, 0); x.lineTo(-4 * d, -4 * d); x.lineTo(-2 * d, 0); x.lineTo(-4 * d, 4 * d); x.closePath(); x.fill(); x.stroke(); x.restore();
   // N sits on the rim on the side where north is, and stays upright
   const nr = H - 9 * d; pxText(x, 'N', H + sn * nr, H - cs * nr + 4 * d, '#ffe9a8', 11 * d, 3 * d);
@@ -11009,7 +11009,7 @@ function phase7Expand() {
   G.maps.world = m;
   const [hx, hy] = WP(64, 74);
   connectMap(m, Math.floor(hx), Math.floor(hy), [...m.objects, ...m.shrines, ...m.portals, ...m.critSpots, ...NPCS.filter(v => v.map === 'world').map(v => ({ x: v.x, y: v.y + .8 }))]);
-  p7Camps(m); p7Features(m); delete m._reach; delete m._dr;
+  p7Camps(m); p7Features(m); p7Caves(m); delete m._reach; delete m._dr;
   fixLandings(m);
   m.th = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) m.th[y * W + x] = heightAt(m, x + .5, y + .5);
   XW.done = true;
@@ -11153,6 +11153,66 @@ function p7Features(m) {
   }
 }
 
+// ---- hidden caves: one off the roads in each wild region. The way in stays hidden until you notice it, like a cache;
+// inside, a few rooms of the region's creatures, a lore note and a chest at the back.
+const P7_CAVES = [
+  { reg: 'forest', id: 'mossback', name: 'Mossback Hollow', seed: 3301, lvl: 5, mote: '#b8e0a0', light: '150,210,140', nook: r => r() < .5 ? D_.SHROOM : D_.ROCK, floorDeco: () => D_.SHROOM, out: 'Out to the woods',
+    mobs: [['spider', [5, 5]], ['spider', [5, 6]], ['wolf', [5, 6]], ['spider', [5, 6]], ['wolf', [6, 6]], ['spider', [6, 6]]] },
+  { reg: 'ridge', id: 'cinderhole', name: 'Cinderhole', seed: 4402, lvl: 7, mote: '#ffb070', light: '255,150,80', nook: r => r() < .3 ? D_.BONES : D_.ROCK, floorDeco: () => D_.BONES, out: 'Out to the ridge',
+    mobs: [['goblin', [7, 7]], ['wisp', [7, 8]], ['ember_elemental', [7, 8]], ['goblin', [7, 8]], ['wisp', [8, 8]], ['ember_elemental', [8, 8]]] },
+  { reg: 'swamp', id: 'drownedhollow', name: 'The Drowned Hollow', seed: 5503, lvl: 8, mote: '#9affe0', light: '120,220,190', nook: r => r() < .5 ? D_.SHROOM : D_.ROCK, floorDeco: () => D_.SHROOM, out: 'Out to the fen',
+    mobs: [['lurker', [8, 8]], ['fenwisp', [8, 9]], ['drowned', [8, 9]], ['lurker', [8, 9]], ['fenwisp', [9, 9]], ['drowned', [9, 9]]] },
+  { reg: 'grave', id: 'bonecleft', name: 'The Bone Cleft', seed: 6604, lvl: 9, mote: '#c8d8ff', light: '150,180,255', nook: r => r() < .5 ? D_.BONES : D_.ROCK, floorDeco: () => D_.BONES, out: 'Out to the hollow',
+    mobs: [['skulker', [9, 9]], ['shade', [9, 10]], ['ghoul', [9, 10]], ['skulker', [9, 10]], ['shade', [10, 10]], ['ghoul', [10, 10]]] },
+];
+P7_LORE.push(
+  { reg: 'cave', used: 1, t: 'Scratches on the wall', x: ['Someone sheltered here a long time ago. There are tally marks on the stone, dozens of them, and a sketch of a fox with a crooked ear.', 'Under the last mark: "Rain stopped. Going home. Whoever finds this, the dry corner is at the back."'] },
+  { reg: 'cave', used: 1, t: 'A Sootcap war drawing', x: ['Charcoal pictures cover the wall: goblins dancing around a fire, a bigger goblin with a crown, and a very small dwarf running away.', 'Someone has added a later picture in a different hand. The fire is grey, and all the goblins are sitting close to it, holding their knees.'] },
+  { reg: 'cave', used: 1, t: 'A fisher\'s last note', x: ['Pinned under a stone, the ink run with damp: "The water came up through the floor, not down from the sky. The fen is breathing in."', '"I have left the boat at the mouth. If the tide goes out again, it is yours."'] },
+  { reg: 'cave', used: 1, t: 'A Warden\'s cairn', x: ['A small cairn of stones with a rusted ember badge on top. The badge is a Warden\'s, older than any you have seen in town.', 'Cut into the flat stone beneath: "Here I held the dead back for one night. One night was enough. Tell Aldric."'] },
+);
+const P7_CAVE_LORE0 = P7_LORE.length - 4;
+function p7Caves(m) {
+  const W = m.w, reach = m._reach, dr = m._dr, r = mulberry32(8181);
+  const taken = [...m.portals, ...m.shrines, ...m.objects.filter(o => o.type !== 'herb' && o.type !== 'ore'), ...NPCS.filter(n => n.map === 'world'), ...FLIGHTS];
+  const ok = (x, y) => { const i = y * W + x; return inB(m, x, y) && m.kind[i] !== 1 && !m.road[i] && reach[i] && !m.solid[i] && !isWaterT(m, x, y); };
+  P7_CAVES.forEach((C, ci) => {
+    for (let t = 0; t < 6000; t++) {
+      const x0 = 3 + Math.floor(r() * (W - 8)), y0 = 3 + Math.floor(r() * (m.h - 8));
+      if (m.regionAt(x0 + 1, y0 + 1) !== C.reg || dr[(y0 + 2) * W + x0 + 1] < 8) continue;
+      let good = true; for (let y = y0; y < y0 + 4 && good; y++) for (let x = x0; x < x0 + 3; x++) if (!ok(x, y)) { good = false; break; }
+      const px = x0 + 1.5, py = y0 + 2.6;
+      if (!good || !canStand(m, px, py + .4, .4) || taken.some(o => Math.hypot(o.x - px, o.y - py) < 12) || m.spawns.some(s => Math.hypot(s.x - px, s.y - py) < 7)) continue;
+      for (let y = y0; y < y0 + 2; y++) for (let x = x0; x < x0 + 3; x++) m.deco[y * W + x] = 0;
+      for (const [dx, dy] of [[-1, 1], [3, 0], [-1, -1], [3, 2]]) { const i = (y0 + dy) * W + x0 + dx; if (inB(m, x0 + dx, y0 + dy) && !m.road[i] && m.kind[i] !== 1) { m.deco[i] = D_.ROCK; m.solid[i] = 1; } }
+      const hid = 'cv' + (ci + 1);
+      (m.caves = m.caves || []).push({ x: x0 + 1.5, y: y0 + 1.9, c: C.light, hid, x0, y0 });
+      m.portals.push({ x: px, y: py, r: .9, to: 'p7' + C.id, tx: 15.5, ty: 26.6, label: C.name, minLvl: C.lvl - 2, sugLvl: C.lvl + 1, door: 1, cave: 1, hid });
+      taken.push({ x: px, y: py });
+      G.maps['p7' + C.id] = p7CaveMap(C, ci, [px, py + .9]);
+      break;
+    }
+  });
+}
+function p7CaveMap(C, ci, out) {
+  const rooms = [[15, 25.5, 3.2, 2.8], [8.5, 17.5, 4, 3.3], [21.5, 16, 3.6, 3.2], [15, 7.5, 5.6, 4]];
+  const m = genCave('p7' + C.id, 30, 30, C.seed, rooms, [[0, 1], [0, 2], [1, 3], [2, 3]],
+    { mote: C.mote, rocks: .4, minN: 5, litter: .06, nook: C.nook, floorDeco: C.floorDeco, name: C.name, out, outLabel: C.out });
+  m.p7 = 1; m.p7name = C.name; REGIONS[m.id] = { name: C.name, lv: C.lvl + '-' + (C.lvl + 1), tint: null };
+  for (const [x, y] of [[8.5, 17.5], [21.5, 16], [15, 6.5], [15, 24]]) m.lights.push({ x, y, r: 2.6, c: C.light, z: 2.2 });
+  const spots = [[10, 19], [7, 15.5], [20, 14.5], [23, 17.5], [12, 8], [18.5, 8.5]];
+  C.mobs.forEach(([mob, lv], k) => { const [a, b] = m.near(...spots[k]); m.spawns.push({ mob, lv, x: a, y: b, noRespawn: 1 }); });
+  m.links();
+  const [cx, cy] = m.near(15, 5.5), [lx, ly] = m.near(6.5, 18.5);
+  m.objects.push({ type: 'p7chest', id: 'cv' + (ci + 1) + 'c', x: cx, y: cy, lvl: C.lvl + 1, reg: C.reg, trap: ci % 2 });
+  m.objects.push({ type: 'p7lore', id: 'cv' + (ci + 1) + 'l', x: lx, y: ly, lore: P7_CAVE_LORE0 + ci });
+  m.solid[idx(m, Math.floor(cx), Math.floor(cy))] = 1; m.solid[idx(m, Math.floor(lx), Math.floor(ly))] = 1;
+  return m;
+}
+// a hidden way in stays out of sight, off the map and closed until this hero has noticed it
+function p7Hid(po, p) { return (po.secret && !qDone(p, po.needQ)) || (po.hid && !(p && p7Sec(p)[po.hid])); }
+function p7CaveOpen(m, cv) { if (cv.open) return; cv.open = 1; for (let y = cv.y0; y < cv.y0 + 2; y++) for (let x = cv.x0; x < cv.x0 + 3; x++) m.solid[y * m.w + x] = 1; const p = G.player; if (p && m === G.map && isSolid(m, p.x, p.y)) { const po = m.portals.find(o => o.hid === cv.hid); p.x = po.x; p.y = po.y + .4; } }
+
 // ---- how the wilds behave: shorter aggro, neutral beasts, sneaking and ambushes, campfire rests, and the chance actions on chests
 for (const k of ['boar', 'ironhide', 'lynx', 'duskmane', 'tallstrider', 'bear', 'gryphon']) if (MOBS[k]) MOBS[k].neutral = 1;
 function aggroR(e, who) { if (e.def.neutral) return 0; let r = clamp(3.2 + (e.lvl - who.lvl) * .5, 1.6, 5.5); if (who.sneak) r *= .55; return r; }
@@ -11247,6 +11307,13 @@ function p7Notice(p, m) {
     const ch = (p.cls === 'rogue' || p.cls === 'ranger' ? .45 : .25) + (p.sneak ? .2 : 0);
     if (Math.random() < ch * .5) { s[o.id] = 'seen'; burst(o.x, o.y - .2, '#ffe9a0', 12, 1.6); UI.toast('You spot something hidden nearby.', '#ffe9a0'); SFX.quest(); }
   }
+  for (const cv of m.caves || []) {
+    if (!cv.hid) continue;
+    if (s[cv.hid]) { p7CaveOpen(m, cv); continue; }
+    if (Math.hypot(cv.x - p.x, cv.y + .7 - p.y) > 5.5) continue;
+    const ch = (p.cls === 'rogue' || p.cls === 'ranger' ? .5 : .3) + (p.sneak ? .2 : 0);
+    if (Math.random() < ch * .5) { s[cv.hid] = 'seen'; p7CaveOpen(m, cv); const po = m.portals.find(o => o.hid === cv.hid); burst(cv.x, cv.y, '#ffe9a0', 18, 2); SFX.quest(); p7Toast(p, 'You find a hidden cave: ' + (po ? po.label : 'a way down') + '.', .08); markSave(); }
+  }
 }
 {
   const prevUP = updatePlayer;
@@ -11254,9 +11321,9 @@ function p7Notice(p, m) {
     prevUP(dt);
     const p = G.player, m = G.map; if (!p || !m || p.dead) return;
     if (p.sneak && (inCombat(p) || G.flight)) p7SneakSet(false, true);
-    if (m.id !== 'world') return;
+    if (m.id !== 'world' && !m.p7) return;
     G.p7T = (G.p7T || 0) - dt;
-    if (G.p7T <= 0) {
+    if (G.p7T <= 0 && m.id === 'world') {
       G.p7T = .5; p7Notice(p, m);
       const lm = landmarkAt(p.x, p.y), lv = p.flags.lmv || (p.flags.lmv = []);
       if (lm && !lm.quiet && !lv.includes(lm.n)) { lv.push(lm.n); p7Toast(p, 'Discovered: ' + lm.n, .06); markSave(); }
@@ -11276,7 +11343,7 @@ function p7Notice(p, m) {
   };
   const prevI = phase5Items;
   phase5Items = function (items, m, p, t, v) {
-    prevI(items, m, p, t, v); if (m.id !== 'world' || !p) return; const s = p7Sec(p);
+    prevI(items, m, p, t, v); if ((m.id !== 'world' && !m.p7) || !p) return; const s = p7Sec(p);
     for (const o of m.objects) {
       if (!o.type.startsWith('p7') || !inView(o, v, 1)) continue; const st = s[o.id];
       if (o.type === 'p7chest') items.push({ x: o.x, y: o.y, z: heightAt(m, o.x, o.y), w: 34, h: 34, draw: (c, sx, sy) => p7DrawChest(c, sx, sy, st === 'open', o.trap && !st, t) });
@@ -11287,7 +11354,7 @@ function p7Notice(p, m) {
   const prevT = phase5Tap;
   phase5Tap = function (cx, cy, px, py, d, SC) {
     const p = G.player, m = G.map;
-    if (m && m.id === 'world' && p) {
+    if (m && (m.id === 'world' || m.p7) && p) {
       const s = p7Sec(p);
       for (const o of m.objects) {
         const want = o.type === 'p7chest' || o.type === 'p7lore' || (o.type === 'p7cache' && s[o.id] === 'seen') || (o.type === 'fire' && o.rest); if (!want) continue;
