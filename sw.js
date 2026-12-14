@@ -1,5 +1,5 @@
-// Emberreach service worker, build 202612260200
-const CACHE = 'emberreach-202612260200';
+// Emberreach service worker, build 202612260210
+const CACHE = 'emberreach-202612260210';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('emberreach-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

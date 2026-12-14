@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612260200">
+<meta name="emberreach-build" content="202612260210">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -3218,12 +3218,12 @@ const ISO = (() => {
       else if (d === D_.FENCE) { const ax = (m.deco[i - 1] === D_.FENCE || m.deco[i + 1] === D_.FENCE); S.push({ t: 'fence', x, y, ax }); }
     }
     for (const s of m.structs) {
-      if (s.type === 'tent') S.push({ t: 'tent', B: { x: s.x, y: s.y, w: s.w, h: s.h, ridge: s.w >= s.h ? 'y' : 'x', look: { roof: s.roof || '#7a6a4a' } } });
-      else if (s.type === 'fountain') S.push({ t: 'fountain', B: { x: s.x, y: s.y, w: s.w, h: s.h } });
+      if (s.type === 'tent') S.push({ t: 'tent', B: { x: s.x, y: s.y, ax: s.ax, ay: s.ay, w: s.w, h: s.h, ridge: s.w >= s.h ? 'y' : 'x', look: { roof: s.roof || '#7a6a4a' } } });
+      else if (s.type === 'fountain') S.push({ t: 'fountain', B: { x: s.x, y: s.y, ax: s.ax, ay: s.ay, w: s.w, h: s.h } });
       else {
-        if (s.type === 'house' && s.x === 54 && s.y === 61) s.inn = 1;
+        if (s.type === 'house' && (s.ax ?? s.x) === 54 && (s.ay ?? s.y) === 61) s.inn = 1;
         if (s.type === 'house' && s.w * s.h <= 12) s.small = 1;
-        const look = bLook(s); S.push({ t: 'bld', B: { x: s.x, y: s.y, w: s.w, h: s.h, ridge: s.w >= s.h ? 'x' : 'y', look, feats: bFeats(s, look), type: s.type } });
+        const look = bLook(s); S.push({ t: 'bld', B: { x: s.x, y: s.y, ax: s.ax, ay: s.ay, w: s.w, h: s.h, ridge: s.w >= s.h ? 'x' : 'y', look, feats: bFeats(s, look), type: s.type } });
       }
     }
     for (const sh of m.shrines) if (!sh.hide) S.push({ t: 'pt', kind: 'shrine', v: 0, x: sh.x, y: sh.y, shrine: 1 });
@@ -3354,7 +3354,7 @@ const ISO = (() => {
         if (e.t === 'bld') pts.push([x0 - .4, y0 - .4, 0], [x1 + .4, y1 + .4, e.B.look.z2], [x0 - .4, y1 + .4, e.B.look.z2], [x1 + .4, y0 - .4, e.B.look.z2]);
         Object.assign(s, { box: 1, x0, y0, x1, y1, z0: s.z0b || 0, z1: top !== null ? top : zt, bb: boundsV(pts, mg), draw, cast, tall, uid: VS.length });
         // buildings, tents and fountains can be redrawn one by one, for each of the four views
-        if (e.B) { const ak = (m.id || 'map') + '_' + (e.t === 'bld' ? e.B.type || 'bld' : e.t) + '_' + e.B.x + '_' + e.B.y + '_r' + ROT, od = s.draw; s.akey = ak; s.draw = c => { const A = !ART_OPT.bare && ART.world[ak]; if (!A) return od(c); if (s.win) od(mkCanvas(2, 2).getContext('2d')); c.drawImage(A, s.bb[0], s.bb[1], s.bb[2] - s.bb[0], s.bb[3] - s.bb[1]); }; }
+        if (e.B) { const ak = (m.id || 'map') + '_' + (e.t === 'bld' ? e.B.type || 'bld' : e.t) + '_' + (e.B.ax ?? e.B.x) + '_' + (e.B.ay ?? e.B.y) + '_r' + ROT, od = s.draw; s.akey = ak; s.draw = c => { const A = !ART_OPT.bare && ART.world[ak]; if (!A) return od(c); if (s.win) od(mkCanvas(2, 2).getContext('2d')); c.drawImage(A, s.bb[0], s.bb[1], s.bb[2] - s.bb[0], s.bb[3] - s.bb[1]); }; }
       }
       VS.push(s);
     }
@@ -10977,7 +10977,7 @@ function phase7Expand() {
   }
   // 5) structures, raised floors and caves move with their place
   const offOf = (x, y) => { const c = xwOwner(x, y); return c ? c.off : null; };
-  for (const s of O.structs) { const off = offOf(s.x + s.w / 2, s.y + s.h / 2); if (off) m.structs.push({ ...s, x: s.x + off[0], y: s.y + off[1] }); }
+  for (const s of O.structs) { const off = offOf(s.x + s.w / 2, s.y + s.h / 2); if (off) m.structs.push({ ...s, x: s.x + off[0], y: s.y + off[1], ax: s.ax ?? s.x, ay: s.ay ?? s.y }); }
   for (const R of O.raised) { const off = offOf((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2) || [0, 0]; m.raised.push({ ...R, x0: R.x0 + off[0], x1: R.x1 + off[0], y0: R.y0 + off[1], y1: R.y1 + off[1] }); }
   for (const R of O.ramps) { const off = offOf((R.x0 + R.x1) / 2, (R.y0 + R.y1) / 2) || [0, 0]; m.ramps.push({ ...R, x0: R.x0 + off[0], x1: R.x1 + off[0], y0: R.y0 + off[1], y1: R.y1 + off[1] }); }
   m.caves = (O.caves || []).map(c => { const [x, y] = WP(c.x, c.y); return { ...c, x, y }; });
