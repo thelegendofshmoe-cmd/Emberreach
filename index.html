@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612260210">
+<meta name="emberreach-build" content="202612260220">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -67,7 +67,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #mmWrap{width:112px;display:grid;gap:4px;justify-items:center}
 #viewBtns{display:flex;gap:6px}#viewBtns button{width:32px;height:32px;border-radius:50%;border:2px solid var(--gold2);background:#1c1820e0;color:#f3e3b8;font-size:19px;line-height:1;padding:0;box-shadow:0 2px 6px #0008;touch-action:manipulation}#viewBtns button:active{transform:scale(.92);background:#3a3024}
 #mmBtn{position:relative;padding:0;border:0;background:none;border-radius:50%;cursor:pointer;display:block}#mmBtn:active{transform:scale(.96)}#mmHint{position:absolute;left:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:linear-gradient(#33261b,#1a130e);border:1.5px solid var(--gold2);display:grid;place-items:center}#mmHint svg{width:15px;height:15px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#mm{display:block;width:100px;height:100px;border-radius:50%;border:2px solid var(--gold2);background:#000;box-shadow:0 2px 8px #0008;image-rendering:pixelated}
+#mm{display:block;width:100px;height:100px;border-radius:50%;border:2px solid var(--gold2);background:#000;box-shadow:0 2px 8px #0008}
 #mmZone{font-size:11px;font-weight:800;text-align:center;text-shadow:0 1px 2px #000,0 0 3px #000;line-height:1.1;color:var(--gold)}
 #menu{display:grid;grid-template-columns:auto;gap:6px}
 .mb{width:50px;height:50px;border-radius:10px;background:linear-gradient(#33261b,#1a130e);border:1.5px solid var(--gold2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;padding:0;box-shadow:0 2px 6px #0008}
@@ -1773,9 +1773,52 @@ function sheetPick(S, F, o) {
 }
 function drawSheetFrame(c, S, F, o, f) {
   f = f || sheetPick(S, F, o);
-  c.drawImage(S.img, f.i * S.fw, f.row * S.fh, S.fw, S.fh, -S.feet[0] / S.ppu, -S.feet[1] / S.ppu, S.fw / S.ppu, S.fh / S.ppu);
+  const L = sheetMip(S, f, c);
+  if (L) c.drawImage(L.cv, f.i * L.cw, f.row * L.ch, S.fw * L.k, S.fh * L.k, -S.feet[0] / S.ppu, -S.feet[1] / S.ppu, S.fw / S.ppu, S.fh / S.ppu);
+  else c.drawImage(S.img, f.i * S.fw, f.row * S.fh, S.fw, S.fh, -S.feet[0] / S.ppu, -S.feet[1] / S.ppu, S.fw / S.ppu, S.fh / S.ppu);
   return f;
 }
+// Smaller copies of a sheet's frames. A big painted frame shrunk to a small figure in one step with the browser's
+// quick filter shimmers and looks jagged, so each frame is halved, and halved again, with the careful filter the
+// first time it is shown that small, and that copy is reused. The figure is then never shrunk more than 2x at once.
+// Only frames that are shown are made, and the copies of sheets not seen for a while are let go past the limit.
+const MIP = { px: 0, max: 14e6, list: new Set(), tick: 0 };
+function sheetMip(S, f, c) {
+  if (IS_NODE || !S.img || !c.getTransform) return null;
+  let T; try { T = c.getTransform(); } catch (e) { return null; }
+  // device pixels per sheet pixel, along the frame's longer stretch
+  const s = Math.max(Math.hypot(T.a, T.b), Math.hypot(T.c, T.d)) / S.ppu;
+  if (!(s > 0) || s >= .5) return null;
+  let lv = 0; while (lv < 5 && Math.pow(.5, lv + 1) >= s && Math.min(S.fw, S.fh) * Math.pow(.5, lv + 1) >= 12) lv++;
+  if (!lv) return null;
+  const M = S.mips || (S.mips = []); S.mipT = ++MIP.tick; MIP.list.add(S);
+  return mipLevel(S, M, lv, f.row, f.i);
+}
+// level lv of sheet S with frame (row, i) filled in (made from the level above, so each step only halves)
+function mipLevel(S, M, lv, row, i) {
+  let L = M[lv];
+  if (!L) {
+    const k = Math.pow(.5, lv), cw = Math.ceil(S.fw * k) + 2, ch = Math.ceil(S.fh * k) + 2, rows = Math.max(1, Math.round(S.img.height / S.fh));
+    const cv = mkCanvas(cw * SHEET_COLS, ch * rows); if (!cv.width) return null;
+    L = M[lv] = { cv, x: cv.getContext('2d'), k, cw, ch, done: new Uint8Array(SHEET_COLS * rows), px: cv.width * cv.height };
+    MIP.px += L.px; mipTrim(S);
+  }
+  const id = row * SHEET_COLS + i;
+  if (!L.done[id]) {
+    L.done[id] = 1;
+    const P = lv > 1 ? mipLevel(S, M, lv - 1, row, i) : null, src = P ? P.cv : S.img, pk = P ? P.k : 1, sx = P ? i * P.cw : i * S.fw, sy = P ? row * P.ch : row * S.fh;
+    const x = L.x; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(src, sx, sy, S.fw * pk, S.fh * pk, i * L.cw, row * L.ch, S.fw * L.k, S.fh * L.k);
+  }
+  return L;
+}
+// past the limit, the copies of the sheets drawn longest ago are let go (they are made again if needed)
+function mipTrim(keepS) {
+  if (MIP.px <= MIP.max) return;
+  const old = [...MIP.list].filter(S => S !== keepS).sort((a, b) => a.mipT - b.mipT);
+  for (const S of old) { if (MIP.px <= MIP.max * .75) break; mipDrop(S); }
+}
+function mipDrop(S) { if (!S.mips) return; for (const L of S.mips) if (L) { MIP.px -= L.px; dropCanvas(L.cv); } S.mips = null; MIP.list.delete(S); }
 // a painted hero frame's hands, when its sheet lists them: [main x, main y, main angle, off x, off y, off angle] in figure units
 function sheetHands(S, f) { const H = S && S.hands && S.hands[f.row]; return H && H[f.i] || null; }
 // the body bob of an animal's frame, so pet gear rides along
@@ -2230,12 +2273,25 @@ function drawFigLit(c, F, o, strong) {
   if (!T || !isFinite(s) || s <= 0 || Math.abs(T.b) > 1e-3 || Math.abs(T.c) > 1e-3 || Math.abs(T.d - s) > 1e-3 * s) return drawFig(c, F, o);
   const beast = F.type === 'beast', k = (F.sc || 1) * (o.sc || 1), X0 = -30 * k, Y0 = (beast ? -44 : -68) * k, BW = 60 * k, BH = (beast ? 50 : 76) * k;
   let pw = Math.ceil(BW * s) + 2, ph = Math.ceil(BH * s) + 2;
-  const fx = T.e - Math.floor(T.e), fy = T.f - Math.floor(T.f), ink = 1.25 * (o.lw || 1) * s * k; let ox = -X0 * s + 1 + fx, oy = -Y0 * s + 1 + fy;
+  // a painted figure whose whole look is one sheet frame is lit once per frame and scale, then reused
+  const hit = litCached(F, o, strong, s, k, -X0 * s + 1, -Y0 * s + 1, pw, ph);
+  if (hit) {
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); if (o.alpha !== undefined) c.globalAlpha *= o.alpha;
+    c.drawImage(hit.cv, Math.round(T.e - hit.ox), Math.round(T.f - hit.oy)); c.restore(); return;
+  }
+  const fx = T.e - Math.floor(T.e), fy = T.f - Math.floor(T.f); let ox = -X0 * s + 1 + fx, oy = -Y0 * s + 1 + fy;
   // only the part that lands on the canvas
   const cw = c.canvas && c.canvas.width, chh = c.canvas && c.canvas.height;
   if (isFinite(cw) && isFinite(chh) && cw > 0) { const dx0 = Math.round(T.e - ox), dy0 = Math.round(T.f - oy), vx0 = Math.max(dx0, 0), vy0 = Math.max(dy0, 0), vx1 = Math.min(dx0 + pw, cw), vy1 = Math.min(dy0 + ph, chh); if (vx1 <= vx0 || vy1 <= vy0) return; ox -= vx0 - dx0; oy -= vy0 - dy0; pw = vx1 - vx0; ph = vy1 - vy0; }
   if (pw > 2200 || ph > 2200 || pw < 6) return drawFig(c, F, o);
-  const A = litScratch('a', pw, ph), B = litScratch('b', pw, ph), ax = A.getContext('2d'), bx = B.getContext('2d');
+  const A = litScratch('a', pw, ph);
+  litPaint(A, F, o, strong, s, k, ox, oy, pw, ph);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); if (o.alpha !== undefined) c.globalAlpha *= o.alpha;
+  c.drawImage(A, 0, 0, pw, ph, Math.round(T.e - ox), Math.round(T.f - oy), pw, ph); c.restore();
+}
+// the figure with its form light, foot shade and rim light, painted into canvas A with the feet at (ox, oy)
+function litPaint(A, F, o, strong, s, k, ox, oy, pw, ph) {
+  const beast = F.type === 'beast', B = litScratch('b', pw, ph), ax = A.getContext('2d'), bx = B.getContext('2d'), ink = 1.25 * (o.lw || 1) * s * k;
   ax.setTransform(1, 0, 0, 1, 0, 0); ax.globalCompositeOperation = 'source-over'; ax.globalAlpha = 1; ax.clearRect(0, 0, pw, ph);
   ax.setTransform(s, 0, 0, s, ox, oy); drawFig(ax, F, { ...o, alpha: undefined }); ax.setTransform(1, 0, 0, 1, 0, 0);
   const tint = F.tint || '#5a4a8a', figH = (beast ? 26 : 50) * k * s, top = oy - figH;
@@ -2252,9 +2308,31 @@ function drawFigLit(c, F, o, strong) {
   bx.drawImage(A, 0, 0, pw, ph, 0, 0, pw, ph); bx.globalCompositeOperation = 'source-in'; bx.fillStyle = strong ? 'rgba(255,240,206,.75)' : 'rgba(255,236,196,.6)'; bx.fillRect(0, 0, pw, ph);
   bx.globalCompositeOperation = 'destination-out'; bx.drawImage(A, 0, 0, pw, ph, d, d * .8, pw, ph); bx.globalCompositeOperation = 'source-over';
   ax.globalCompositeOperation = 'source-atop'; ax.drawImage(B, 0, 0, pw, ph, ink * .9, ink * .75, pw, ph); ax.globalCompositeOperation = 'source-over';
-  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); if (o.alpha !== undefined) c.globalAlpha *= o.alpha;
-  c.drawImage(A, 0, 0, pw, ph, Math.round(T.e - ox), Math.round(T.f - oy), pw, ph); c.restore();
 }
+// Finished lit frames of painted townsfolk, enemies and animals. Their whole look is one frame of their sheet (plus
+// pet gear that follows the frame), so the same frame at the same size always comes out the same. Heroes, whose
+// weapons glow and swing between frames, are still painted fresh each time. A size is only kept once it has held
+// for a moment, so zooming doesn't fill the store with sizes that are gone a moment later. Oldest go first past the limit.
+const LITK = { m: new Map(), px: 0, max: 7e6, ids: new WeakMap(), id: 0, seen: new Map(), pool: [] };
+function litCached(F, o, strong, s, k, ox, oy, pw, ph) {
+  if (IS_NODE || !F.sk || F.hart || pw > 1200 || ph > 1200) return null;
+  const S = SHEETS[F.sk]; if (!S || SHEET_WAIT.has(F.sk)) return null;
+  const now = performance.now(), sq = Math.round(s * 1000) / 1000, sk = sq + '/' + k;
+  let t0 = LITK.seen.get(sk); if (t0 === undefined) { if (LITK.seen.size > 24) LITK.seen.clear(); LITK.seen.set(sk, t0 = now); }
+  if (now - t0 < 300) return null;
+  const f = sheetPick(S, F, o);
+  let id = LITK.ids.get(F); if (!id) LITK.ids.set(F, id = ++LITK.id);
+  const key = id + '|' + f.row + ',' + f.i + '|' + (o.flip ? 1 : 0) + (o.back ? 1 : 0) + (strong ? 1 : 0) + (o.detail ? 1 : 0) + '|' + (o.lw || 1) + '|' + sk + '|' + ART_GEN;
+  let e = LITK.m.get(key);
+  if (e && e.S === S) { LITK.m.delete(key); LITK.m.set(key, e); return e; }
+  if (e) litDrop(key, e);
+  const cv = LITK.pool.pop() || mkCanvas(1, 1); cv.width = pw; cv.height = ph; if (!cv.width) return null;
+  litPaint(cv, F, { ...o, alpha: undefined }, strong, s, k, ox, oy, pw, ph);
+  e = { cv, ox, oy, S, px: pw * ph }; LITK.m.set(key, e); LITK.px += e.px;
+  if (LITK.px > LITK.max) for (const [kk, ee] of LITK.m) { if (LITK.px <= LITK.max * .8) break; if (ee !== e) litDrop(kk, ee); }
+  return e;
+}
+function litDrop(key, e) { LITK.m.delete(key); LITK.px -= e.px; if (LITK.pool.length < 24) LITK.pool.push(e.cv); else dropCanvas(e.cv); }
 
 // ---------- ink and light isometric renderer ----------
 // The world is drawn as a pen-and-ink illustration seen from one of four corners.
@@ -3413,7 +3491,8 @@ const ISO = (() => {
   // ---------- ground chunks ----------
   const GCOL = {};
   { const G2 = (a, b) => [hx(a), hx(b)]; Object.assign(GCOL, { 14: G2('#94643c', '#a8774a'), 0: G2('#7f9160', '#9aa266'), 11: G2('#5f7550', '#78885a'), 1: G2('#b08a66', '#c4a079'), 2: G2('#8f8474', '#9d9282'), 3: G2('#6d93a8', '#85aab9'), 4: G2('#76694e', '#8a7a5a'), 5: G2('#78826f', '#8a9480'), 6: G2('#93826e', '#a8957e'), 7: G2('#5d5868', '#6d6878'), 8: G2('#1a1620', '#1a1620'), 9: G2('#8a6a48', '#a07a52'), 10: G2('#8a6a48', '#9a7a56'), 12: G2('#5c705c', '#6a7f68'), 13: G2('#1a1620', '#1a1620') }); }
-  const GRS = () => Math.min(RS, 1.5);
+  // the ground is painted at the same sharpness as everything else, so it isn't stretched soft when zoomed in close
+  const GRS = () => RS;
   function tileAt(m, wx, wy) { const x = Math.floor(wx), y = Math.floor(wy); if (x < 0 || y < 0 || x >= m.w || y >= m.h) return -1; return m.ground[y * m.w + x]; }
   function buildChunk(m, V, cx, cy) {
     const CN = V.CN, x0 = cx * CN, y0 = cy * CN, x1 = Math.min(V.VW, x0 + CN), y1 = Math.min(V.VH, y0 + CN), edgeX = x1 >= V.VW, edgeY = y1 >= V.VH;
@@ -3435,13 +3514,46 @@ const ISO = (() => {
       const pat = c.createPattern(img, 'repeat'), TP = img.width / 4, w0 = toV(0, 0), w1 = toV(1, 0), w2 = toV(0, 1), p0 = PV(w0[0], w0[1], 0), p1 = PV(w1[0], w1[1], 0), p2 = PV(w2[0], w2[1], 0);
       pat.setTransform(new DOMMatrix([(p1[0] - p0[0]) / TP, (p1[1] - p0[1]) / TP, (p2[0] - p0[0]) / TP, (p2[1] - p0[1]) / TP, p0[0], p0[1]])); GA[tid] = pat;
     }
-    for (let gy = y0; gy < y1; gy += cs) for (let gx = x0; gx < x1; gx += cs) {
-      const [wx, wy] = toW(gx + cs / 2, gy + cs / 2), jx = (vnoise(wx * 2.3, wy * 2.3) - .5) * .55, jy = (vnoise(wx * 2.3 + 5, wy * 2.3 + 3) - .5) * .55;
-      let t = tileAt(m, wx + jx, wy + jy); if (t < 0) t = tileAt(m, wx, wy); if (t < 0) continue;
-      const pr = GCOL[t] || GCOL[0], n = nfbm(wx * .35, wy * .35);
-      let cc = col(mix(pr[0], pr[1], n), sT); cc = jit(cc, (vnoise(wx * 1.7, wy * 1.7) - .5) * .1);
+    // each cell's ground type, from its middle with the wobble (ix, iy count cells across the whole view)
+    const cellT = (ix, iy) => {
+      const [wx, wy] = toW((ix + .5) * cs, (iy + .5) * cs), jx = (vnoise(wx * 2.3, wy * 2.3) - .5) * .55, jy = (vnoise(wx * 2.3 + 5, wy * 2.3 + 3) - .5) * .55;
+      let t = tileAt(m, wx + jx, wy + jy); if (t < 0) t = tileAt(m, wx, wy); return t;
+    };
+    const cellFill = (ix, iy, t) => {
+      if (GA[t]) return GA[t];
+      const [wx, wy] = toW((ix + .5) * cs, (iy + .5) * cs), pr = GCOL[t] || GCOL[0], n = nfbm(wx * .35, wy * .35);
+      return rgb(jit(col(mix(pr[0], pr[1], n), sT), (vnoise(wx * 1.7, wy * 1.7) - .5) * .1));
+    };
+    const ix0 = Math.round(x0 * 3), iy0 = Math.round(y0 * 3), ix1 = Math.round(x1 * 3), iy1 = Math.round(y1 * 3), TW = ix1 - ix0 + 2, TT = new Int8Array((iy1 - iy0 + 2) * TW);
+    for (let iy = iy0 - 1; iy <= iy1; iy++) for (let ix = ix0 - 1; ix <= ix1; ix++) TT[(iy - iy0 + 1) * TW + ix - ix0 + 1] = cellT(ix, iy);
+    const TA = (ix, iy) => TT[(iy - iy0 + 1) * TW + ix - ix0 + 1];
+    for (let iy = iy0; iy < iy1; iy++) for (let ix = ix0; ix < ix1; ix++) {
+      const t = TA(ix, iy); if (t < 0) continue; const gx = ix * cs, gy = iy * cs;
       if (t === 3 || t === 12) waterCells.push([gx, gy, t]);
-      poly(c, [[gx, gy, 0], [gx + cs + .012, gy, 0], [gx + cs + .012, gy + cs + .012, 0], [gx, gy + cs + .012, 0]], GA[t] || rgb(cc), 0);
+      poly(c, [[gx, gy, 0], [gx + cs + .012, gy, 0], [gx + cs + .012, gy + cs + .012, 0], [gx, gy + cs + .012, 0]], cellFill(ix, iy, t), 0);
+    }
+    // Where two kinds of open ground meet (grass, dirt, mud, rocky ground, fields), the square cells left a stair-step
+    // edge. Each cell on such an edge gets two soft, uneven dabs of its own ground that reach into its neighbors, so
+    // the edge reads as painted. Dabs come from the cell's place in the world, not the piece being drawn, and the ring
+    // of cells just outside this piece is included, so neighboring pieces agree where they meet.
+    if (!dark && !m.indoor) {
+      const SOFT = [1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0], soft = t => t >= 0 && SOFT[t] === 1, dabs = [];
+      for (let iy = iy0 - 1; iy <= iy1 && iy < iy1 + 1; iy++) for (let ix = ix0 - 1; ix <= ix1; ix++) {
+        const t = TA(ix, iy); if (!soft(t)) continue;
+        let edge = false;
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const jx = ix + a, jy = iy + b; if (jx < ix0 - 1 || jy < iy0 - 1 || jx > ix1 || jy > iy1) continue; const u = TA(jx, jy); if (u !== t && soft(u)) { edge = true; break; } }
+        if (edge) dabs.push([hash(ix * 7 + 3, iy * 13 + 5), ix, iy, t]);
+      }
+      dabs.sort((a, b) => a[0] - b[0]);
+      for (const [h0, ix, iy, t] of dabs) {
+        let q = Math.floor(h0 * 2147483646) + 1; const r = () => (q = (q * 16807) % 2147483647) / 2147483647;
+        const fill = cellFill(ix, iy, t);
+        for (let k = 0; k < 2; k++) {
+          const mx = (ix + .5 + (r() - .5) * .5) * cs, my = (iy + .5 + (r() - .5) * .5) * cs, rad = cs * (.5 + r() * .22), a0 = r() * TAU, pts = [];
+          for (let j = 0; j < 9; j++) { const an = a0 + j / 9 * TAU, rr = rad * (.78 + r() * .34); pts.push([mx + Math.cos(an) * rr, my + Math.sin(an) * rr, 0]); }
+          poly(c, pts, fill, 0);
+        }
+      }
     }
     // per-tile detail
     for (let ty = Math.floor(y0); ty < y1; ty++) for (let tx = Math.floor(x0); tx < x1; tx++) {
@@ -3495,9 +3607,11 @@ const ISO = (() => {
     const k = cx + ',' + cy + '@' + GRS() + '#' + ART_GEN; let ch = V.chunks.get(k);
     if (ch) { ch.used = FRN; const r = KEEP.get(ch); if (r) r.used = FRN; return ch; }
     if (!build) return null;
+    const t0 = IS_NODE ? 0 : performance.now();
     ch = buildChunk(m, V, cx, cy); ch.used = FRN; V.chunks.set(k, ch); keep(ch, ch.img, () => V.chunks.delete(k));
+    if (!IS_NODE) PRE.chunkMs = PRE.chunkMs * .8 + (performance.now() - t0) * .2;
     const all = []; for (const vv of m.iso.R) if (vv) for (const [kk, c2] of vv.chunks) all.push([c2.used, vv, kk]);
-    const cap = Math.max(30, (V.need || 0) + 12, (V.needL || 0) + 12);
+    const cap = Math.max(30, (V.need || 0) + 12, (V.needL || 0) + 12) + PRE.extra;
     if (all.length > cap) { all.sort((a, b) => a[0] - b[0]); for (let i = 0; i < all.length - cap && all[i][0] < FRN; i++) { const c2 = all[i][1].chunks.get(all[i][2]); all[i][1].chunks.delete(all[i][2]); unkeep(c2); } }
     return ch;
   }
@@ -3523,6 +3637,56 @@ const ISO = (() => {
   function rotate(d, snap) { if (snap) VIEW.fade = { img: snap, t: 0 }; ROT = (ROT + d + 4) % 4; VIEW.warm = true; }
   function zoomStep() { VIEW.zi = (VIEW.zi + 1) % ZOOMS.length; VIEW.warm = true; return VIEW.zi; }
 
+  // a building or prop's finished picture, made now if it isn't there yet
+  function staticImg(s) {
+    if (s.sp) return sprImg(s.sp);
+    if (!s.img || s.imgRS !== RS || s.imgGen !== ART_GEN) {
+      const t0 = IS_NODE ? 0 : performance.now();
+      if (s.win) s.win.length = 0; s.img = render3(s.bb, 500 + s.uid * 7, s.draw); s.imgRS = RS; s.imgGen = ART_GEN;
+      if (!IS_NODE) PRE.statMs = PRE.statMs * .8 + (performance.now() - t0) * .2;
+    }
+    keep(s, s.img, () => { s.img = null; });
+    return s.img;
+  }
+  const staticReady = (s) => s.sp ? s.sp.img && s.sp.gen === ART_GEN : s.img && s.imgRS === RS && s.imgGen === ART_GEN;
+  // ---------- making ground and buildings ahead of time ----------
+  // Ground pieces and buildings used to be made in the middle of a frame the moment they were needed, which made
+  // small hitches when walking into new places. Now, after each frame, the pieces just ahead of where the camera is
+  // heading are made while there is spare time before the next frame (one piece at a time, and only if the last
+  // ones fitted in the time left). Anything still missing when it comes on screen is made then, as before.
+  const PRE = { t0: 0, chunkMs: 6, statMs: 2, extra: 10, job: null, vx: 0, vy: 0, lox: null, loy: null, on: false };
+  function preQueue(m, V, vx0, vx1, vy0, vy1, ox, oy) {
+    if (IS_NODE) return;
+    // where the camera is heading (screen px per frame, smoothed), so pieces in that direction go first
+    if (PRE.lox !== null) { const dx = ox - PRE.lox, dy = oy - PRE.loy; if (Math.abs(dx) < 200 && Math.abs(dy) < 200) { PRE.vx = PRE.vx * .85 + dx * .15; PRE.vy = PRE.vy * .85 + dy * .15; } }
+    PRE.lox = ox; PRE.loy = oy;
+    PRE.job = { m, V, vx0, vx1, vy0, vy1, rot: ROT, rs: RS, gen: ART_GEN, frn: FRN };
+    if (!PRE.on) { PRE.on = true; setTimeout(preRun, 0); }
+  }
+  function preRun() {
+    PRE.on = false; const J = PRE.job; if (!J || VIEW.m !== J.m || ROT !== J.rot || RS !== J.rs || ART_GEN !== J.gen || viewOf(J.m) !== J.V) return;
+    const left = () => 13 - (performance.now() - PRE.t0);
+    // world px the camera moves per frame, turned into view tiles; look about half a second ahead
+    const SC = VIEW.SC, mx = -PRE.vx / SC * 30, my = -PRE.vy / SC * 30, a = mx / HW, b = my / HH, lv = [(a + b) / 2, (b - a) / 2];
+    const cx0 = (J.vx0 + J.vx1) / 2 + lv[0], cy0 = (J.vy0 + J.vy1) / 2 + lv[1], hw = (J.vx1 - J.vx0) / 2 + 3, hh = (J.vy1 - J.vy0) / 2 + 3, V = J.V, CN = V.CN;
+    let built = 0;
+    while (built < 3) {
+      // the missing ground piece nearest to where the view is heading
+      let best = null, bd = Infinity;
+      for (let cy = Math.max(0, Math.floor((cy0 - hh) / CN)); cy <= Math.min(V.ch - 1, Math.floor((cy0 + hh) / CN)); cy++) for (let cx = Math.max(0, Math.floor((cx0 - hw) / CN)); cx <= Math.min(V.cw - 1, Math.floor((cx0 + hw) / CN)); cx++) {
+        const d = Math.hypot((cx + .5) * CN - cx0, (cy + .5) * CN - cy0); if (d >= bd) continue;
+        if (!chunkOf(J.m, V, cx, cy, false)) { best = [cx, cy]; bd = d; }
+      }
+      if (best) { if (left() < PRE.chunkMs * 1.2) break; chunkOf(J.m, V, best[0], best[1], true); built++; continue; }
+      // then buildings and props a little past the screen edge in that direction
+      const px0 = VIEW.rx0 + Math.min(0, mx * 2) - 60, px1 = VIEW.rx1 + Math.max(0, mx * 2) + 60, py0 = VIEW.ry0 + Math.min(0, my * 2) - 60, py1 = VIEW.ry1 + Math.max(0, my * 2) + 140;
+      let st = null;
+      for (const s of V.order) if (s.bb[2] > px0 && s.bb[0] < px1 && s.bb[3] > py0 && s.bb[1] < py1 && !staticReady(s)) { st = s; break; }
+      if (!st || left() < PRE.statMs * 1.2) break;
+      staticImg(st); built++;
+    }
+    if (built && left() > 2) { PRE.on = true; setTimeout(preRun, 0); }
+  }
   // ---------- one frame of the world ----------
   // items: { x, y, z, w, h (screen px half-width and height), draw(c, sx, sy), ghost?(c, sx, sy) } in world coords
   const GROUND_LAYER = { cv: null, x: null, M: 160 };
@@ -3551,21 +3715,39 @@ const ISO = (() => {
       }
       return { want, need, vx0, vx1, vy0, vy1 };
     };
-    let budget = VIEW.warm ? 99 : 2; VIEW.warm = false; FRN++;
+    let budget = VIEW.warm ? 99 : 2; VIEW.warm = false; FRN++; if (!IS_NODE) PRE.t0 = performance.now();
     // The ground is drawn into one picture a little bigger than the screen and reused while the camera stays
     // within its margin; it is redrawn when the camera moves past that, or the view changes.
     const bg = m.indoor ? m.indoor.bg : m.dark ? '#0b0a10' : m.bgCol || '#5d6a58', GLy = GROUND_LAYER;
     let vis;
     if (!IS_NODE) {
       const M = GLy.M, oxr = Math.round(ox), oyr = Math.round(oy), key = [SC, GRS(), W, H, bg].join('|');
-      if (!GLy.cv || GLy.V !== V || GLy.key !== key || GLy.dirty || Math.abs(oxr - GLy.ox) > M || Math.abs(oyr - GLy.oy) > M) {
-        if (!GLy.cv) { GLy.cv = mkCanvas(1, 1); GLy.x = GLy.cv.getContext('2d', { alpha: false }); }
-        const L = GLy.cv, lx = GLy.x; if (L.width !== W + 2 * M || L.height !== H + 2 * M) { L.width = W + 2 * M; L.height = H + 2 * M; }
-        lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalAlpha = 1; lx.globalCompositeOperation = 'source-over'; lx.fillStyle = bg; lx.fillRect(0, 0, L.width, L.height);
-        lx.setTransform(SC, 0, 0, SC, oxr + M, oyr + M); lx.imageSmoothingEnabled = true;
-        const r = chunkBox(lx, (-oxr - M) / SC, (W + M - oxr) / SC, (-oyr - M) / SC, (H + M - oyr) / SC, [rx0, rx1, ry0, ry1]);
-        Object.assign(GLy, { V, key, ox: oxr, oy: oyr, dirty: r.want.length > 0, want: r.want });
-        V.needL = Math.max(V.needL || 0, r.need);
+      const same = GLy.cv && GLy.V === V && GLy.key === key && !GLy.dirty, ddx = oxr - GLy.ox, ddy = oyr - GLy.oy;
+      if (!same || Math.abs(ddx) > M || Math.abs(ddy) > M) {
+        if (!GLy.cv) { GLy.cv = mkCanvas(1, 1); GLy.x = GLy.cv.getContext('2d', { alpha: false }); GLy.cv2 = mkCanvas(1, 1); GLy.x2 = GLy.cv2.getContext('2d', { alpha: false }); }
+        const LW = W + 2 * M, LH = H + 2 * M;
+        // moved on with the view unchanged: slide the old picture over and paint only the strips that came into view
+        const slide = same && GLy.cv.width === LW && GLy.cv.height === LH && Math.abs(ddx) < LW / 2 && Math.abs(ddy) < LH / 2;
+        const L = slide ? GLy.cv2 : GLy.cv, lx = slide ? GLy.x2 : GLy.x; if (L.width !== LW || L.height !== LH) { L.width = LW; L.height = LH; }
+        lx.setTransform(1, 0, 0, 1, 0, 0); lx.globalAlpha = 1; lx.globalCompositeOperation = 'source-over'; lx.imageSmoothingEnabled = true;
+        const strips = [];
+        if (slide) {
+          lx.drawImage(GLy.cv, ddx, ddy);
+          if (ddx > 0) strips.push([0, 0, ddx, LH]); else if (ddx < 0) strips.push([LW + ddx, 0, -ddx, LH]);
+          const sx0 = Math.max(0, ddx), sx1 = Math.min(LW, LW + ddx);
+          if (ddy > 0) strips.push([sx0, 0, sx1 - sx0, ddy]); else if (ddy < 0) strips.push([sx0, LH + ddy, sx1 - sx0, -ddy]);
+        } else strips.push([0, 0, LW, LH]);
+        let want = [], need = 0;
+        for (const [a, b2, w2, h2] of strips) {
+          if (w2 <= 0 || h2 <= 0) continue;
+          lx.save(); lx.setTransform(1, 0, 0, 1, 0, 0); lx.beginPath(); lx.rect(a, b2, w2, h2); lx.clip(); lx.fillStyle = bg; lx.fillRect(a, b2, w2, h2);
+          lx.setTransform(SC, 0, 0, SC, oxr + M, oyr + M);
+          const r = chunkBox(lx, (a - oxr - M) / SC, (a + w2 - oxr - M) / SC, (b2 - oyr - M) / SC, (b2 + h2 - oyr - M) / SC, [rx0, rx1, ry0, ry1]);
+          lx.restore(); want = want.concat(r.want); need = Math.max(need, r.need);
+        }
+        if (slide) { const t = GLy.cv; GLy.cv = GLy.cv2; GLy.cv2 = t; const tx = GLy.x; GLy.x = GLy.x2; GLy.x2 = tx; }
+        else V.needL = Math.max(V.needL || 0, need);
+        Object.assign(GLy, { V, key, ox: oxr, oy: oyr, dirty: want.length > 0, want });
       }
       x.drawImage(GLy.cv, oxr - GLy.ox - M, oyr - GLy.oy - M);
       vis = chunkBox(null, rx0, rx1, ry0, ry1); vis.want = GLy.want;
@@ -3576,11 +3758,8 @@ const ISO = (() => {
     }
     V.need = Math.max(V.need || 0, vis.need);
     const { want, vx0, vx1, vy0, vy1 } = vis;
-    // build one ring of chunks ahead of the camera when there is time
-    if (budget > 0 && !want.length) {
-      const ccx = Math.floor((vx0 + vx1) / 2 / V.CN), ccy = Math.floor((vy0 + vy1) / 2 / V.CN);
-      outer: for (let r = 1; r <= 3; r++) for (let cy = ccy - r; cy <= ccy + r; cy++) for (let cx = ccx - r; cx <= ccx + r; cx++) { if (cx < 0 || cy < 0 || cx >= V.cw || cy >= V.ch) continue; if (!chunkOf(m, V, cx, cy, false)) { chunkOf(m, V, cx, cy, true); break outer; } }
-    }
+    // ground and buildings just ahead of the camera are made between frames, in spare time (see PRE)
+    if (!want.length) preQueue(m, V, vx0, vx1, vy0, vy1, ox, oy);
     if (o.ground) o.ground(x);
     // statics on screen, already in draw order
     const list = [];
@@ -3602,9 +3781,7 @@ const ISO = (() => {
     for (let i = 0; i < list.length; i++) {
       const s = list[i];
       if (s.chr) { s.it.draw(x, s.q[0], s.q[1]); continue; }
-      let img;
-      if (s.sp) img = sprImg(s.sp);
-      else { if (!s.img || s.imgRS !== RS || s.imgGen !== ART_GEN) { if (s.win) s.win.length = 0; s.img = render3(s.bb, 500 + s.uid * 7, s.draw); s.imgRS = RS; s.imgGen = ART_GEN; } img = s.img; keep(s, img, () => { s.img = null; }); }
+      const img = staticImg(s);
       x.drawImage(img, s.bb[0] + img._dx / img._rs, s.bb[1] + img._dy / img._rs, img.width / img._rs, img.height / img._rs);
       if (s.shrine) shrineRune(x, [s.ox, s.oy], t);
       if (s.win && s.win.length) {
@@ -10701,10 +10878,17 @@ function questGoal(p) {
   for (const q of QUESTS) if (canAccept(p, q)) { const n = NPCS.find(n => n.id === q.giver); return { x: n.x, y: n.y, map: n.map, label: n.name.split(' ').slice(-1)[0] }; }
   return null;
 }
-// minimap: turned with the camera, so up on the minimap is always up on the screen
+// minimap: turned with the camera, so up on the minimap is always up on the screen. It is redrawn about 30 times
+// a second so it glides with the hero, from a copy of the map made 4x bigger with crisp tiles, and turned with
+// smoothing on, so tile edges stay clean at any angle instead of stair-stepping.
 let mmT = 0;
+function miniSmooth(m) {
+  if (m.miniS && m.miniS._src === m.mini) return m.miniS;
+  const k = 4, cv = mkCanvas(m.w * k, m.h * k), x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(m.mini, 0, 0, cv.width, cv.height);
+  cv._src = m.mini; cv._k = k; return m.miniS = cv;
+}
 function drawMinimap(dt) {
-  mmT -= dt; if (mmT > 0) return; mmT = .12;
+  mmT -= dt; if (mmT > 0) return; mmT = 1 / 30;
   const c = $('#mm'), x = c.getContext('2d'), m = G.map, p = G.player, W = c.width, H = W / 2, sc = W / 44, d = R.dpr; if (!p) return;
   // the angle that turns the world direction pointing up the screen to the top of the minimap
   const U = ISO.dirToWorld(0, -1), th = -Math.PI / 2 - Math.atan2(U[1], U[0]), cs = Math.cos(th), sn = Math.sin(th);
@@ -10712,8 +10896,8 @@ function drawMinimap(dt) {
   // keep a far marker on the minimap's round edge
   const edge = (a, b, r) => { const dx = a - H, dy = b - H, L = Math.hypot(dx, dy), M = H - r; return L > M ? [H + dx / L * M, H + dy / L * M] : [a, b]; };
   const near = (wx, wy, r) => Math.hypot(wx - p.x, wy - p.y) <= r;
-  x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = false; x.fillStyle = '#000'; x.fillRect(0, 0, W, W);
-  { const x0 = Math.max(0, Math.floor(p.x - 23)), y0 = Math.max(0, Math.floor(p.y - 23)), x1 = Math.min(m.w, Math.ceil(p.x + 23)), y1 = Math.min(m.h, Math.ceil(p.y + 23)); if (x1 > x0 && y1 > y0) { x.save(); x.translate(H, H); x.rotate(th); x.drawImage(m.mini, x0, y0, x1 - x0, y1 - y0, (x0 - p.x) * sc, (y0 - p.y) * sc, (x1 - x0) * sc, (y1 - y0) * sc); x.restore(); } }
+  x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.fillStyle = '#000'; x.fillRect(0, 0, W, W);
+  { const x0 = Math.max(0, Math.floor(p.x - 23)), y0 = Math.max(0, Math.floor(p.y - 23)), x1 = Math.min(m.w, Math.ceil(p.x + 23)), y1 = Math.min(m.h, Math.ceil(p.y + 23)); if (x1 > x0 && y1 > y0) { const MS = miniSmooth(m), k = MS._k; x.save(); x.translate(H, H); x.rotate(th); x.drawImage(MS, x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k, (x0 - p.x) * sc, (y0 - p.y) * sc, (x1 - x0) * sc, (y1 - y0) * sc); x.restore(); } }
   for (const q of QUESTS) if (qState(p, q.id) === 'active' && q.area && (q.area.map || 'world') === m.id) { const [a, b] = pt(q.area.x, q.area.y); x.fillStyle = 'rgba(255,211,106,.25)'; x.strokeStyle = 'rgba(255,211,106,.8)'; x.lineWidth = d; x.beginPath(); x.arc(a, b, q.area.r * sc, 0, TAU); x.fill(); x.stroke(); }
   for (const e of m.ents) {
     if (e.dead || !near(e.x, e.y, 23)) continue; const [a, b] = pt(e.x, e.y);
