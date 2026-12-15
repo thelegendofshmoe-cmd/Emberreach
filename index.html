@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<meta name="emberreach-build" content="202612260220">
+<meta name="emberreach-build" content="202612260300">
 <title>Emberreach</title>
 <meta name="claude:search" content="Emberreach is a pocket-sized fantasy role-playing adventure for phones. You pick a Warden, Pyromancer, Ranger, Druid, Rogue, Cleric or Shaman, take quests from townsfolk, fight monsters with abilities on cooldowns, collect gear in rarity colors, level up to 10 with talents and face a crypt boss. It is drawn as an isometric ink-and-watercolor world with warm lantern light, stairs to raised terraces and a camera that turns between four corner views. Heroes and Ranger pets have detailed customizable portraits, with touch controls, in the style of a classic online fantasy adventure game.">
 <meta name="theme-color" content="#120d0b">
@@ -795,13 +795,50 @@ function loadArt() {
     const list = m && m.art; if (!list || typeof list !== 'object') return;
     const jobs = [];
     for (const key in list) {
-      const file = list[key]; if (!/^[a-z][\w.-]*$/i.test(key) || typeof file !== 'string' || !/^[\w.-]+\.png$/i.test(file)) continue;
+      const file = list[key]; if (!/^[a-z][\w.-]*$/i.test(key) || typeof file !== 'string' || !/^[\w.-]+\.(png|webp)$/i.test(file)) continue;
       jobs.push(artImage('sprites/' + set + '/' + file + '?b=' + b, img => { ART[set][key] = img; }));
     }
     // one redraw once the whole folder is in
     Promise.all(jobs).then(ok => { if (!ok.some(Boolean)) return; ART_GEN++; if (set === 'gear') for (const k in SPRITES) if (SPRITES[k]) SPRITES[k]._c = null; });
   });
 }
+// painted buildings and props (sprites/world/p_*.webp), placed by paintedPlaces(). w, h: tiles it stands on;
+// W: drawn width in view px; ar: height / width of the picture; b: a tall thin piece that stands on the bottom corner
+// of its tiles; sh: how high its shadow reaches. Each picture is drawn once into a cached frame, never scaled per frame.
+const PAINT = {
+  manor: { w: 5, h: 3, W: 286.7, ar: 0.829 },
+  keep: { w: 5, h: 5, W: 345.6, ar: 0.8847 },
+  lodge: { w: 4, h: 3, W: 250.9, ar: 0.644 },
+  waterwheel: { w: 3, h: 3, W: 226.6, ar: 0.9259 },
+  stonehouse: { w: 4, h: 3, W: 246.4, ar: 0.9957 },
+  stable: { w: 4, h: 4, W: 286.7, ar: 0.7508, sh: 0.6 },
+  mine: { w: 4, h: 3, W: 250.9, ar: 0.8917 },
+  smelter: { w: 3, h: 3, W: 220.8, ar: 1.0295 },
+  smithy: { w: 3, h: 3, W: 220.8, ar: 1.1273 },
+  mason: { w: 3, h: 3, W: 215.0, ar: 0.7404 },
+  supplytent: { w: 3, h: 3, W: 220.8, ar: 0.7362 },
+  watchtower: { w: 2, h: 2, W: 118.8, ar: 1.4886, b: 1 },
+  ballista: { w: 3, h: 3, W: 215.0, ar: 0.9283 },
+  gate: { w: 4, h: 3, W: 250.9, ar: 0.8872 },
+  lavabridge: { w: 4, h: 3, W: 257.6, ar: 0.6715, sh: 0.3 },
+  altar: { w: 3, h: 3, W: 211.2, ar: 0.8481, sh: 0.6 },
+  portal: { w: 3, h: 2, W: 192.0, ar: 0.9387, sh: 0.9 },
+  obelisk: { w: 2, h: 2, W: 97.5, ar: 1.2556, b: 1 },
+  beacon: { w: 2, h: 2, W: 108.8, ar: 1.3123, b: 1 },
+  firepillar: { w: 1, h: 1, W: 51.5, ar: 2.1137, b: 1 },
+  bannerwood: { w: 1, h: 1, W: 61.6, ar: 1.6562, b: 1 },
+  totem: { w: 1, h: 1, W: 57.1, ar: 1.7857, b: 1 },
+  banneriron: { w: 1, h: 1, W: 60.6, ar: 1.6829, b: 1 },
+  brazierpillar: { w: 1, h: 1, W: 73.0, ar: 1.3035, b: 1 },
+  palisade: { w: 2, h: 1, W: 120.0, ar: 0.7554, sh: 0.7 },
+  hornpost: { w: 1, h: 1, W: 57.6, ar: 1.5338, b: 1 },
+  chevaux: { w: 2, h: 1, W: 120.0, ar: 0.8825, sh: 0.5 },
+  brazier: { w: 1, h: 1, W: 48.3, ar: 1.6207, b: 1 },
+  weaponrack: { w: 2, h: 1, W: 120.0, ar: 1.0653, sh: 0.8 },
+  spiritchain: { w: 1, h: 1, W: 80.3, ar: 1.27, b: 1 },
+  crates: { w: 2, h: 1, W: 115.2, ar: 0.9142, sh: 0.5 },
+  catapult: { w: 2, h: 2, W: 147.2, ar: 1.0546, sh: 0.9 },
+};
 // a picture painted in light tones, colored by multiplying it with a color (pet gear, enemy bolts, sparks, rings)
 const ART_TINT = new Map();
 function artTint(img, col) {
@@ -3304,6 +3341,7 @@ const ISO = (() => {
         const look = bLook(s); S.push({ t: 'bld', B: { x: s.x, y: s.y, ax: s.ax, ay: s.ay, w: s.w, h: s.h, ridge: s.w >= s.h ? 'x' : 'y', look, feats: bFeats(s, look), type: s.type } });
       }
     }
+    for (const a of m.paint || []) S.push({ t: 'art', A: a });
     for (const sh of m.shrines) if (!sh.hide) S.push({ t: 'pt', kind: 'shrine', v: 0, x: sh.x, y: sh.y, shrine: 1 });
     for (const r of m.raised || []) {
       S.push({ t: 'plat', x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, z: r.h, deck: r.kind === 'terrace' });
@@ -3408,6 +3446,13 @@ const ISO = (() => {
         const key = fence ? (alongY ? 'fenceY' : 'fenceX') : 'wall' + e.v, rel = boundsV([[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, zt], [1, 1, zt], [1, 0, zt], [0, 1, zt]], 6);
         const sp = sprShared(key, rel, 77 + e.v, fence ? drawFence(alongY) : drawWallBlock(e.v)), q = PV(x0, y0, 0);
         s = { box: 1, x0, y0, x1, y1, z0: 0, z1: zt, sp, ox: q[0], oy: q[1], bb: [rel[0] + q[0], rel[1] + q[1], rel[2] + q[0], rel[3] + q[1]], cast: fence ? [boxPts(x0 + (alongY ? .44 : 0), x1 - (alongY ? .44 : 0), y0 + (alongY ? 0 : .44), y1 - (alongY ? 0 : .44), 0, .7)] : [boxPts(x0, x1, y0, y1, 0, zt)], tall: !fence };
+      } else if (e.t === 'art') {
+        // a painted piece: the same picture from all four sides, standing on its tiles
+        const A = e.A, P = PAINT[A.art], [x0, y0, x1, y1] = vbox(A.x, A.y, A.x + A.w, A.y + A.h), l = PV(x0, y1)[0], r = PV(x1, y0)[0], fw = r - l;
+        const W = P.W, H = W * P.ar, cx = (l + r) / 2, by = (PV(x0, y0)[1] + PV(x1, y1)[1]) / 2 + (P.b ? fw / 4 : W / 4) - 1, bb = [cx - W / 2, by - H, cx + W / 2, by];
+        const zt = Math.max(.4, H / HU * .8), sz = P.sh ?? Math.min(zt * .5, 1.6), o = .12;
+        s = { box: 1, art: A.art, x0, y0, x1, y1, z0: 0, z1: zt, bb, tall: zt > 1.2 ? 1 : 0, uid: VS.length, cast: [boxPts(x0 + o, x1 - o, y0 + o, y1 - o, 0, sz)],
+          draw: c => { const I = ART.world['p_' + A.art]; if (I) { c.imageSmoothingQuality = 'high'; c.drawImage(I, bb[0], bb[1], W, H); } } };
       } else {
         let x0, y0, x1, y1, zt, draw, cast, tall = 0, mg = 10, top = null;
         if (e.B) {
@@ -4951,7 +4996,7 @@ function populateMap(m) {
 }
 function initWorld() {
   G.maps.world = genWorld(); G.maps.crypt = genCrypt(); G.maps.barrow = genBarrow(); G.maps.delve = genDelve(); G.maps.inn = genInn(); G.maps.cellar = genCellar(); G.maps.shop = genShop(); G.maps.chapel = genChapel(); G.maps.cottage = genCottage(); G.maps.pim = genPim(); G.maps.den = genDen(); G.maps.mirelight = genMirelight(); G.maps.grotto = genGrotto(); G.maps.lampvault = genLampVault(); G.maps.badlands = genBadlands(); G.maps.rifts = genRifts();
-  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world); phase4bWorld(); phase5World(); phase5bWorld(); phase5cWorld(); phase6World(); phase7Expand();
+  phase1World(G.maps.world); phase2World(G.maps.world); phase3World(G.maps.world); phase4bWorld(); phase5World(); phase5bWorld(); phase5cWorld(); phase6World(); phase7Expand(); paintedPlaces();
   for (const k in G.maps) { bakeMap(G.maps[k]); populateMap(G.maps[k]); }
 }
 function enterMap(id, x, y) {
@@ -4959,6 +5004,8 @@ function enterMap(id, x, y) {
   const pt = G.pet;
   if (old && old.ents) old.ents = old.ents.filter(e => e !== p && e !== pt);
   G.map = G.maps[id];
+  // a painted piece may now stand where an older save left the hero: step to the nearest open ground
+  if (G.map.paint && !canStand(G.map, x, y, .3)) { const m = G.map; let best = null; for (let r = 1; r <= 6 && !best; r++) for (let dy = -r; dy <= r && !best; dy++) for (let dx = -r; dx <= r; dx++) { const a = Math.floor(x) + dx + .5, b = Math.floor(y) + dy + .5; if (canStand(m, a, b, .3)) { best = [a, b]; break; } } if (best) [x, y] = best; }
   if (INTERIOR_EXIT[id] && (!old || old.id !== id)) populateMap(G.map);
   G.landmark = null;
   G.map.ents.push(p); if (pt) { G.map.ents.push(pt); pt.x = x - 1; pt.y = y + .3; pt.path = null; pt.forced = null; if (!canStand(G.map, pt.x, pt.y, pt.r)) { pt.x = x; pt.y = y; } } p.x = x; p.y = y; p.mapId = id; p.path = null; p.target = null; p.cast = null; p.approach = false;
@@ -5464,6 +5511,7 @@ function updatePlayer(dt) {
     G.regionT = .4;
     const reg = m.regionAt(Math.floor(p.x), Math.floor(p.y));
     if (reg !== G.region && reg !== 'river') { const first = G.region === null; G.region = reg; const R = REGIONS[reg]; if (!first || true) UI.zone(R.name, R.lv ? 'Level ' + R.lv : ''); }
+    sceneTick(p, m);
     if (m.id === 'world') { const lm = landmarkAt(p.x, p.y); if (lm !== G.landmark) { G.landmark = lm; if (lm && !lm.quiet && G.t - (lm.seenT || -999) > 90) { lm.seenT = G.t; UI.zone(lm.n, lm.sub || REGIONS[reg].name); } } }
     if (m.id === 'world') { const cx = Math.floor(p.x / XW.EC), cy = Math.floor(p.y / XW.EC); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = cx + dx, Y = cy + dy; if (X >= 0 && Y >= 0 && X < 16 && Y < 12) p.explored[Y * 16 + X] = 1; } }
     for (const e of m.ents) if (e.rare && !e.dead && dist(e, p) < 13 && G.t - (e.seenT || -999) > 120) { e.seenT = G.t; UI.toast('A rare beast is near: ' + e.name + (p.cls === 'ranger' ? '. It can be tamed!' : ''), '#ffd36a'); SFX.quest(); }
@@ -11590,6 +11638,132 @@ function p7DrawLore(c, x, y, read, t, reg) {
   addEventListener('keydown', e => { if (e.key && e.key.toLowerCase() === 'v' && G.mode === 'play' && G.player && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { const p = G.player; p7SneakSet(!p.sneak); } });
 }
 
+// ---------- painted places: the painted buildings and props, and the scene paintings ----------
+// Each piece stands on whole tiles near a chosen spot. If the spot is taken (a road, water, a door, a portal,
+// someone standing there), the nearest free spot within a few tiles is used, or the piece is left out.
+const PAINT_LOG = [];
+function paintedPlaces() {
+  const LIT = { altar: [3, '255,130,40', .6], beacon: [3.2, '255,150,60', 2.2], brazier: [2.6, '255,160,70', 1.2], brazierpillar: [2.8, '255,160,70', 1.8], firepillar: [2.6, '255,140,50', 2], lavabridge: [3.4, '255,110,30', .2], mine: [2.8, '255,130,40', .6], obelisk: [2.6, '255,120,40', 1.4], portal: [3.2, '255,140,60', 1], smelter: [3.2, '255,140,50', 1], smithy: [2.8, '255,150,60', .8], spiritchain: [2.6, '255,110,40', 1], keep: [3.6, '255,140,50', 1.6], gate: [3, '255,140,50', 1.2], banneriron: [1.8, '255,160,70', 2.2], watchtower: [2.2, '255,160,70', 2.4], manor: [3, '255,150,60', 1] };
+  const near = (r, px, py) => Math.hypot(Math.max(r[0] - px, 0, px - r[2]), Math.max(r[1] - py, 0, py - r[3]));
+  const put = (m, art, x, y) => {
+    const P = PAINT[art]; if (!m || !P) return null;
+    const npcs = [...NPCS, ...VILLAGERS].filter(n => (n.map || 'world') === m.id), keep = [...m.portals, ...m.shrines, ...m.objects, ...npcs, ...(m.critSpots || [])];
+    const ok = (a, b) => {
+      const r = [a, b, a + P.w, b + P.h];
+      for (let j = b; j < b + P.h; j++) for (let i = a; i < a + P.w; i++) {
+        if (!inB(m, i, j)) return false; const k = idx(m, i, j), g = m.ground[k], d = m.deco[k];
+        if (g === T_.WATER || g === T_.SWAMPW || g === T_.WALL || g === T_.VOID || g === T_.BRIDGE || m.road[k] || (m.elev && m.elev[k])) return false;
+        if (m.solid[k] && (!d || d === D_.FENCE || d === D_.LAMP)) return false;
+      }
+      for (const s of m.structs) if (!(a + P.w <= s.x - 1 || a >= s.x + s.w + 1 || b + P.h <= s.y - 1 || b >= s.y + s.h + 1)) return false;
+      if (m.stable && !(a + P.w <= m.stable.x - 1 || a >= m.stable.x + 3 || b + P.h <= m.stable.y - 1 || b >= m.stable.y + 3)) return false;
+      for (const o of keep) if (near(r, o.x, o.y) < (o.to ? 1.8 : 1.3)) return false;
+      for (const sp of m.spawns) if (near(r, sp.x, sp.y) < .8) return false;
+      for (const q of m.paint || []) if (!(a + P.w <= q.x || a >= q.x + q.w || b + P.h <= q.y || b >= q.y + q.h)) return false;
+      return true;
+    };
+    const tries = [];
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) tries.push([dx, dy]);
+    tries.sort((p, q) => Math.hypot(p[0], p[1]) - Math.hypot(q[0], q[1]));
+    for (const [dx, dy] of tries) {
+      const a = x + dx, b = y + dy; if (!ok(a, b)) continue;
+      for (let j = b; j < b + P.h; j++) for (let i = a; i < a + P.w; i++) { const k = idx(m, i, j); m.deco[k] = 0; m.solid[k] = 1; }
+      const q = { art, x: a, y: b, w: P.w, h: P.h }; (m.paint = m.paint || []).push(q);
+      const L = LIT[art]; if (L) m.lights.push({ x: a + P.w / 2, y: b + P.h / 2, r: L[0], c: L[1], z: L[2] });
+      PAINT_LOG.push(m.id + ' ' + art + ' ' + a + ',' + b + (dx || dy ? ' (moved ' + dx + ',' + dy + ')' : ''));
+      return q;
+    }
+    PAINT_LOG.push(m.id + ' ' + art + ' LEFT OUT near ' + x + ',' + y);
+    return null;
+  };
+  const W = G.maps.world, B = G.maps.badlands, R = G.maps.rifts;
+  // Brightwater and the road out past it: a stable yard by your hearth, a lodge, a smithy, a stone house, and a mill wheel at the Old Weir
+  for (const [a, x, y] of [['stable', 112, 115], ['lodge', 110, 99], ['smithy', 74, 105], ['stonehouse', 79, 99], ['waterwheel', 137, 110]]) put(W, a, x, y);
+  // the Ashen Badlands: Bram's post on the road, the Ashtusk war camp, the cold forge and the vent
+  for (const [a, x, y] of [
+    ['watchtower', 55, 22], ['supplytent', 58, 21], ['bannerwood', 55, 25], ['crates', 52, 23],
+    ['totem', 38, 24], ['banneriron', 34, 25], ['banneriron', 41, 25], ['palisade', 33, 23], ['palisade', 36, 23], ['chevaux', 42, 30], ['weaponrack', 32, 29], ['hornpost', 42, 26], ['catapult', 43, 23], ['ballista', 29, 24],
+    ['smelter', 10, 7], ['mason', 17, 8], ['brazier', 12, 9], ['crates', 10, 12],
+    ['obelisk', 27, 44], ['brazierpillar', 29, 51], ['brazierpillar', 34, 51]]) put(B, a, x, y);
+  // the Cinder Rifts: the Emberkin town, the hatch to the Slagmaw Deeps, the Glassfield, the lava bridge, the old keep and the Deep Stair
+  for (const [a, x, y] of [
+    ['manor', 54, 14], ['smelter', 56, 21], ['altar', 44, 28], ['beacon', 42, 21], ['firepillar', 44, 18], ['firepillar', 50, 18], ['banneriron', 50, 23],
+    ['mine', 11, 21], ['portal', 22, 37], ['lavabridge', 5, 33], ['keep', 47, 46], ['brazierpillar', 54, 40],
+    ['gate', 35, 56], ['spiritchain', 28, 58], ['brazierpillar', 30, 60], ['brazierpillar', 34, 61]]) put(R, a, x, y);
+}
+// the scene paintings: a framed card the first time a hero reaches each place; kept in the journal to look at again
+const SCENES = [
+  { k: 'badlands_outpost_ridge', map: 'badlands', x: 58, y: 26, r: 7, n: 'The Ashen Road', t: 'Bram\'s post holds the ridge, the last friendly fire before the ash.' },
+  { k: 'ashen_wastes', map: 'badlands', x: 22, y: 30, r: 7, n: 'The Ashen Badlands', t: 'Grey ash to the edge of sight, and the wind never stops moving it.' },
+  { k: 'badlands_fortified_camp', map: 'badlands', x: 37, y: 28, r: 6, n: 'The Ashtusk war camp', t: 'Spikes, banners and siege engines. The warband is not passing through.' },
+  { k: 'foundry_interior', map: 'badlands', x: 14, y: 11, r: 5, n: 'The cold forge', t: 'A forge the size of a hall, gone dark long ago.' },
+  { k: 'ashen_ruins', map: 'badlands', x: 31, y: 48, r: 5, n: 'The Vent', t: 'Broken stone where the ground breathes heat.' },
+  { k: 'cinder_rifts_chasm', map: 'rifts', x: 32.5, y: 5, r: 6, n: 'The Cinder Rifts', t: 'The land splits open, and fire runs where the rivers used to be.' },
+  { k: 'cinder_citadel', map: 'rifts', x: 48, y: 21, r: 7, n: 'The Emberkin town', t: 'Black stone towers, warm windows, and keepers who never let the fires go out.' },
+  { k: 'lava_quarry_pit', map: 'rifts', x: 13, y: 24, r: 5, n: 'The Slagmaw hatch', t: 'Old quarry cuts lead down to the forges below.' },
+  { k: 'obsidian_canyon', map: 'rifts', x: 26, y: 40, r: 6, n: 'The Glassfield', t: 'Glass-black rock, sharp enough to cut a boot.' },
+  { k: 'lava_chasm_bridge', map: 'rifts', x: 7, y: 34, r: 5, n: 'The lava bridge', t: 'One narrow span over the fire. Mind your feet.' },
+  { k: 'cinder_fortress_exterior', map: 'rifts', x: 49, y: 48, r: 6, n: 'The cinder keep', t: 'A fortress built straight out of the burning rock.' },
+  { k: 'magma_cliffside', map: 'rifts', x: 55, y: 40, r: 5, n: 'The magma cliffs', t: 'The cliffs glow from inside, like coals under ash.' },
+  { k: 'cinder_rifts_vortex', map: 'heart', n: 'The Heart of the Rifts', t: 'Down here the fire turns in a slow storm around something old.' },
+  { k: 'underground_forge_hall', map: 'slagmaw', n: 'The Slagmaw Deeps', t: 'Forges that never cooled, worked by hands that never rest.' },
+];
+const SCENE_IMG = {}, sceneSrc = k => 'sprites/scenes/s_' + k + '.webp?b=' + ((document.querySelector('meta[name="emberreach-build"]') || {}).content || '0');
+function sceneImg(k) {
+  if (SCENE_IMG[k]) return SCENE_IMG[k];
+  const im = new Image(); im.decoding = 'async'; im.src = sceneSrc(k); return (SCENE_IMG[k] = im);
+}
+function sceneCss() {
+  if ($('#sceneCss')) return;
+  const s = document.createElement('style'); s.id = 'sceneCss';
+  s.textContent = '#scene{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 8%);transform:translateX(-50%);width:min(82vw,440px);pointer-events:none;opacity:0;z-index:5;text-align:center}'
+    + '#scene.on{animation:scIn 6s forwards}@keyframes scIn{0%{opacity:0;transform:translate(-50%,8px)}10%{opacity:1;transform:translate(-50%,0)}82%{opacity:1}100%{opacity:0}}'
+    + '#scene img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:2px solid #7a5a32;box-shadow:0 4px 24px #000c,0 0 30px #ff7a2a33}'
+    + '#scene b{display:block;margin-top:8px;font:800 clamp(22px,6vw,32px)/1.05 Cinzel,serif;color:#ffe9b0;text-shadow:0 2px 0 #000,0 0 12px #000}'
+    + '#scene span{display:block;margin-top:4px;font-size:14px;font-weight:700;color:#e8dcc8;text-shadow:0 1px 3px #000,0 0 8px #000}'
+    + '#story img{width:min(94vw,640px,calc((100vh - 230px) * 1.78));aspect-ratio:16/9;object-fit:cover;border-radius:10px;border:2px solid #6a4a2a;box-shadow:0 0 40px #ff8a2a33}';
+  document.head.appendChild(s);
+}
+const SceneCard = { busyT: 0 };
+function sceneTick(p, m) {
+  if (IS_NODE || !p || !m) return;
+  const seen = p.flags.scn || {};
+  for (const S of SCENES) {
+    if (S.map !== m.id || seen[S.k]) continue;
+    const d = S.x === undefined ? 0 : Math.hypot(p.x - S.x, p.y - S.y);
+    if (d > (S.r || 0) + 12) continue;
+    const im = sceneImg(S.k);            // start loading on the way in, so it's ready on arrival
+    if (d > (S.r || 0) || G.t < SceneCard.busyT || !im.complete || !im.naturalWidth || inCombat(p)) continue;
+    (p.flags.scn = seen)[S.k] = 1; markSave(); sceneShow(S, im); break;
+  }
+}
+function sceneShow(S, im) {
+  sceneCss();
+  let e = $('#scene'); if (!e) { e = document.createElement('div'); e.id = 'scene'; e.innerHTML = '<img alt=""><b></b><span></span>'; ($('#zoneText') || {}).parentNode ? $('#zoneText').parentNode.appendChild(e) : document.body.appendChild(e); }
+  e.querySelector('img').src = im.src; e.querySelector('img').alt = S.n; e.querySelector('b').textContent = S.n; e.querySelector('span').textContent = S.t;
+  const z = $('#zoneText'); if (z) z.classList.remove('on');
+  e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); SceneCard.busyT = G.t + 7; SFX.quest();
+}
+function sceneView(k) {
+  const S = SCENES.find(s => s.k === k); if (!S || IS_NODE) return;
+  storyCss(); sceneCss();
+  let d = $('#story'); if (d) d.remove();
+  d = document.createElement('div'); d.id = 'story'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', S.n);
+  d.innerHTML = `<h3>${esc(S.n)}</h3><img alt="${esc(S.n)}" src="${sceneSrc(S.k)}"><p>${esc(S.t)}</p><div class="row"><button class="btn pri">Back to the journal</button></div>`;
+  document.body.appendChild(d);
+  d.querySelector('button').onclick = () => { SFX.click(); d.remove(); UIx.show('journal'); };
+}
+{
+  const prevRJ = UIx.renderJournal;
+  UIx.renderJournal = function () {
+    prevRJ.call(this);
+    const p = G.player, seen = SCENES.filter(s => p.flags.scn && p.flags.scn[s.k]); if (!seen.length) return;
+    const b = $('#pBody'), h = document.createElement('div');
+    h.innerHTML = `<h4>Places painted (${seen.length} of ${SCENES.length})</h4>` + seen.map(s => `<button class="qopt" data-sc="${s.k}"><span class="mk">▣</span>${esc(s.n)}</button>`).join('');
+    b.appendChild(h);
+    h.querySelectorAll('[data-sc]').forEach(x => x.onclick = () => { SFX.click(); UIx.close(); sceneView(x.dataset.sc); });
+  };
+}
 function boot() {
   R.c = $('#cv'); R.x = R.c.getContext('2d', { alpha: false }); R.light = document.createElement('canvas'); R.lx = R.light.getContext('2d');
   SFX = SFXx; try { G.sound = localStorage.getItem('emberreach-sound') !== '0'; } catch (e) { } MUSIC.init();
