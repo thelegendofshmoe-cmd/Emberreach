@@ -12,3 +12,7 @@ Night window glow and cast shadows stay in code, so paint windows lit by day and
 ## In the game
 
 The game reads every picture listed in `art.json` in this folder (key = file name without .png). Buildings are kept at half size here to keep the game light on phones.
+
+## Painted pieces (p_*.webp)
+
+The 32 `p_*.webp` pictures are painted buildings and props (the watchtower, the war camp's banners and siege engines, the Emberkin manor and smelter, the keep, the gate and the rest). Each is one picture used from all four camera views, kept at 2 pixels per screen pixel. Where each one stands, and how big it is drawn, is set in the game (`PAINT` and `paintedPlaces()` in index.html). The scene paintings that show the first time you reach a place are in `sprites/scenes/`.
